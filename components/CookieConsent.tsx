@@ -58,15 +58,15 @@ export function CookieConsent({ theme, language }: CookieConsentProps) {
   const translations = {
     en: {
       title: 'Cookie preferences',
-      description: "I'd like to save how you use this site, including what you ask me (with names and contact details removed), to make digital me more like real me. Only if you accept, of course.",
+      description: "I want to track your usage of this website to make digital me more like real me. But only if you accept of course.",
       accept: 'Accept cookies',
       decline: 'Decline cookies'
     },
     sv: {
       title: 'Cookie-inställningar',
-      description: 'Jag vill spara hur du använder sajten, även vad du frågar mig (utan namn och kontaktuppgifter), för att göra digitala mig mer lik riktiga mig. Bara om du godkänner, förstås.',
-      accept: 'Acceptera cookies',
-      decline: 'Neka cookies'
+      description: 'Jag kommer att spåra din interaktion med sajten för att göra mig mer lik mig själv. Du väljer om du vill att jag ska göra det.',
+      accept: 'Acceptera',
+      decline: 'Neka'
     }
   };
 
