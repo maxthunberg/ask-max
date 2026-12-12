@@ -1,6 +1,7 @@
 "use client";
 
 import { RefObject, useEffect, useRef } from 'react';
+import { tokenCss, tokenRgb } from '@/design-system/lib/token-color';
 
 // One glowing cable from Max's head to the search field, as if he's plugged
 // into the chat. It goes up out of the head and off screen with a slight wave,
@@ -32,9 +33,26 @@ interface HeadCableProps {
 
 type Point = { x: number; y: number };
 
-const CABLE_COLOR: [number, number, number] = [115, 57, 255]; // #7339FF
-const CABLE_DARK: [number, number, number] = [77, 36, 184]; // #4D24B8
-const SIGNAL_COLOR: [number, number, number] = [230, 220, 255]; // #E6DCFF
+// Colors come from the design tokens, read when the cable starts drawing
+// (canvas can't use CSS variables): primary, primary-active, signal and the
+// metal scale for the jack
+type Rgb = [number, number, number];
+let CABLE_COLOR: Rgb = [0, 0, 0];
+let CABLE_DARK: Rgb = [0, 0, 0];
+let SIGNAL_COLOR: Rgb = [0, 0, 0];
+let METAL_DARK: [number, string][] = [];
+let METAL_LIGHT: [number, string][] = [];
+let GROOVE: Rgb = [0, 0, 0];
+let SHINE: Rgb = [0, 0, 0];
+function loadColors() {
+  CABLE_COLOR = tokenRgb('primary');
+  CABLE_DARK = tokenRgb('primary-active');
+  SIGNAL_COLOR = tokenRgb('signal');
+  GROOVE = tokenRgb('metal-900');
+  SHINE = tokenRgb('foreground');
+  METAL_DARK = ([[0, 'metal-400'], [0.3, 'metal-600'], [0.7, 'metal-800'], [1, 'metal-925']] as const).map(([o, n]) => [o, tokenCss(n)]);
+  METAL_LIGHT = ([[0, 'metal-500'], [0.22, 'metal-50'], [0.4, 'metal-200'], [0.72, 'metal-700'], [1, 'metal-850']] as const).map(([o, n]) => [o, tokenCss(n)]);
+}
 // Distance a signal "travels" while the cable is off screen between parts
 const OFF_SCREEN_GAP = 160;
 const SAMPLES = 96; // Points along a curve
@@ -80,9 +98,7 @@ function catenary(x1: number, x2: number, supportY: number, dipY: number): Point
 function drawJack(ctx: CanvasRenderingContext2D, x: number, y: number, glow: number) {
   const metal = (top: number, bottom: number, dark: boolean) => {
     const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-    const stops: [number, string][] = dark
-      ? [[0, '#bdb7d2'], [0.3, '#8e88a8'], [0.7, '#3a3550'], [1, '#1a1729']]
-      : [[0, '#a9a3c0'], [0.22, '#f7f6fc'], [0.4, '#d9d5e8'], [0.72, '#6e6886'], [1, '#24213a']];
+    const stops = dark ? METAL_DARK : METAL_LIGHT;
     stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
     return gradient;
   };
@@ -105,13 +121,13 @@ function drawJack(ctx: CanvasRenderingContext2D, x: number, y: number, glow: num
   // Grooves: dark cut with a lit edge beside it
   for (const rx of [x - 13, x - 10, x - 7]) {
     ctx.lineWidth = 0.7;
-    ctx.strokeStyle = 'rgba(29, 26, 44, 0.7)';
+    ctx.strokeStyle = rgba(GROOVE, 0.7);
     ctx.beginPath();
     ctx.moveTo(rx, y - 5.5);
     ctx.lineTo(rx, y + 5.5);
     ctx.stroke();
     ctx.lineWidth = 0.4;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = rgba(SHINE, 0.35);
     ctx.beginPath();
     ctx.moveTo(rx + 0.8, y - 5.5);
     ctx.lineTo(rx + 0.8, y + 5.5);
@@ -178,6 +194,7 @@ export function HeadCable({ headRef, fieldRef, route = 'all', started = true, he
   startedRef.current = started;
 
   useEffect(() => {
+    loadColors();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;

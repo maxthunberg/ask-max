@@ -133,28 +133,28 @@ export function HeadJack({ phase = 'plugged', onPlugged, exitRef }: HeadJackProp
       <defs>
         {/* Round metal lit from the right: dark left side, bright streak right of centre */}
         <linearGradient id="jack-metal" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#24213a" />
-          <stop offset="0.35" stopColor="#6e6886" />
-          <stop offset="0.62" stopColor="#d9d5e8" />
-          <stop offset="0.72" stopColor="#f7f6fc" />
-          <stop offset="0.86" stopColor="#a9a3c0" />
-          <stop offset="1" stopColor="#5b5574" />
+          <stop offset="0" style={{ stopColor: 'var(--color-metal-850)' }} />
+          <stop offset="0.35" style={{ stopColor: 'var(--color-metal-700)' }} />
+          <stop offset="0.62" style={{ stopColor: 'var(--color-metal-200)' }} />
+          <stop offset="0.72" style={{ stopColor: 'var(--color-metal-50)' }} />
+          <stop offset="0.86" style={{ stopColor: 'var(--color-metal-500)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-metal-750)' }} />
         </linearGradient>
         <linearGradient id="jack-metal-dark" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#1a1729" />
-          <stop offset="0.6" stopColor="#8e88a8" />
-          <stop offset="0.75" stopColor="#bdb7d2" />
-          <stop offset="1" stopColor="#3a3550" />
+          <stop offset="0" style={{ stopColor: 'var(--color-metal-925)' }} />
+          <stop offset="0.6" style={{ stopColor: 'var(--color-metal-600)' }} />
+          <stop offset="0.75" style={{ stopColor: 'var(--color-metal-400)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-metal-800)' }} />
         </linearGradient>
         {/* Flat tops catch the light from above, brightest towards the right */}
         <linearGradient id="jack-cap" x1="0" y1="0" x2="1" y2="0.4">
-          <stop offset="0" stopColor="#8e88a8" />
-          <stop offset="0.7" stopColor="#f2f0fa" />
-          <stop offset="1" stopColor="#c9c4dc" />
+          <stop offset="0" style={{ stopColor: 'var(--color-metal-600)' }} />
+          <stop offset="0.7" style={{ stopColor: 'var(--color-metal-100)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-metal-300)' }} />
         </linearGradient>
         <radialGradient id="jack-glow">
-          <stop offset="0" stopColor="#9D7AFF" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#7339FF" stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: 'var(--color-link)' }} stopOpacity="0.85" />
+          <stop offset="1" style={{ stopColor: 'var(--color-primary)' }} stopOpacity="0" />
         </radialGradient>
         <filter id="jack-shadow-blur" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="2" />
@@ -164,9 +164,9 @@ export function HeadJack({ phase = 'plugged', onPlugged, exitRef }: HeadJackProp
       {/* Shadow on the scalp, falling down to the left away from the light.
           Softer and fainter while the jack hovers above */}
       <g ref={shadowRef} style={{ opacity: plugged ? 1 : 0.25 }}>
-        <ellipse cx="11" cy="58" rx="17" ry="4" fill="#0b0618" opacity="0.5" filter="url(#jack-shadow-blur)" />
+        <ellipse cx="11" cy="58" rx="17" ry="4" style={{ fill: 'var(--color-shadow)' }} opacity="0.5" filter="url(#jack-shadow-blur)" />
         {/* Tight contact shadow where it goes into the skin, only once plugged in */}
-        <ellipse ref={contactShadowRef} cx="15" cy="57" rx="14" ry="2.2" fill="#0b0618" opacity={plugged ? 0.6 : 0} />
+        <ellipse ref={contactShadowRef} cx="15" cy="57" rx="14" ry="2.2" style={{ fill: 'var(--color-shadow)' }} opacity={plugged ? 0.6 : 0} />
       </g>
 
       {/* The jack itself */}
@@ -190,18 +190,18 @@ export function HeadJack({ phase = 'plugged', onPlugged, exitRef }: HeadJackProp
       {/* Grooves curve around the cylinder: dark cut, lit edge below it */}
       {GROOVES.map((y) => (
         <g key={y}>
-          <path d={`M5 ${y} Q16 ${y + 2.4} 27 ${y}`} fill="none" stroke="#1d1a2c" strokeWidth="1.1" opacity="0.7" />
-          <path d={`M5 ${y + 1.3} Q16 ${y + 3.7} 27 ${y + 1.3}`} fill="none" stroke="#ffffff" strokeWidth="0.6" opacity="0.35" />
+          <path d={`M5 ${y} Q16 ${y + 2.4} 27 ${y}`} fill="none" style={{ stroke: 'var(--color-metal-900)' }} strokeWidth="1.1" opacity="0.7" />
+          <path d={`M5 ${y + 1.3} Q16 ${y + 3.7} 27 ${y + 1.3}`} fill="none" style={{ stroke: 'var(--color-foreground)' }} strokeWidth="0.6" opacity="0.35" />
         </g>
       ))}
       <ellipse cx="16" cy="16" rx="11" ry="2.4" fill="url(#jack-cap)" />
 
       {/* Collar the cable goes into */}
       <rect x="10" y="4" width="12" height="12.5" fill="url(#jack-metal-dark)" />
-      <ellipse cx="16" cy="16.3" rx="6" ry="1.3" fill="#1d1a2c" opacity="0.6" />
+      <ellipse cx="16" cy="16.3" rx="6" ry="1.3" style={{ fill: 'var(--color-metal-900)' }} opacity="0.6" />
       <ellipse cx="16" cy="4" rx="6" ry="1.6" fill="url(#jack-cap)" />
       {/* The hole, with the cable's light coming out of it */}
-      <ellipse cx="16" cy="4" rx="3.2" ry="0.9" fill="#120a26" />
+      <ellipse cx="16" cy="4" rx="3.2" ry="0.9" style={{ fill: 'var(--color-metal-950)' }} />
       <circle ref={glowRef} cx="16" cy="3" r="7" fill="url(#jack-glow)" />
       <circle ref={exitRef} cx="16" cy="4" r="0.5" fill="none" />
       </g>

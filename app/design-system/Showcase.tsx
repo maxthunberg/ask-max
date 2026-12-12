@@ -1,0 +1,1005 @@
+'use client';
+
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AudioLines, Bold, BookOpen, Brain, Check, Copy, Info, Italic, Menu, MicOff, RotateCcw, TriangleAlert, Underline } from 'lucide-react';
+
+import {
+  colorGroups, containers, durations, easing, fontWeights, radii, shadows, spacing, typeScale, zIndex,
+} from '@/design-system/tokens';
+import { components, groups, type ComponentEntry } from '@/design-system/registry';
+import { catalog } from '@/design-system/a2ui';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/design-system/ui/sheet';
+import { Heading, Text } from '@/design-system/ui/typography';
+import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
+import { SkipLink } from '@/design-system/layout/skip-link';
+import { Guides } from '@/design-system/layout/guides';
+import { PhotoCaption } from '@/design-system/layout/photo-caption';
+import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
+import { HeadJack } from '@/design-system/decor/head-jack';
+import { EyeGlow } from '@/design-system/decor/eye-glow';
+import { Alert, AlertDescription, AlertTitle } from '@/design-system/ui/alert';
+import { Badge } from '@/design-system/ui/badge';
+import { Button } from '@/design-system/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/design-system/ui/card';
+import { Checkbox } from '@/design-system/ui/checkbox';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/design-system/ui/dialog';
+import { Input } from '@/design-system/ui/input';
+import { Label } from '@/design-system/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/design-system/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/design-system/ui/select';
+import { Separator } from '@/design-system/ui/separator';
+import { Shimmer, Skeleton } from '@/design-system/ui/skeleton';
+import { Slider } from '@/design-system/ui/slider';
+import { Switch } from '@/design-system/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/design-system/ui/tabs';
+import { Textarea } from '@/design-system/ui/textarea';
+import { Toggle } from '@/design-system/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/design-system/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/ui/tooltip';
+import { PromptInput } from '@/design-system/chat/prompt-input';
+import { ChatImage, ChatLink, ChatMessage } from '@/design-system/chat/chat-message';
+import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
+import { ThinkingIndicator } from '@/design-system/chat/thinking-indicator';
+import { FitCheck } from '@/design-system/chat/fit-check';
+import { QuickReply } from '@/design-system/chat/quick-reply';
+import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
+
+const byId = Object.fromEntries(components.map((c) => [c.id, c])) as Record<string, ComponentEntry>;
+
+// ---------------------------------------------------------------------------
+// Page scaffolding
+// ---------------------------------------------------------------------------
+
+function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-8 flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Heading>{title}</Heading>
+        {intro && <Text tone="muted" className="max-w-2xl">{intro}</Text>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ComponentDoc({ id, children }: { id: string; children: ReactNode }) {
+  const entry = byId[id];
+  const props = Object.entries(entry.props);
+  return (
+    <article id={id} className="scroll-mt-8 flex flex-col gap-4 border-t border-border-subtle pt-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <Heading as="h3" size="subtitle">{entry.name}</Heading>
+          <Text size="sm" tone="muted">{entry.description}</Text>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {entry.hostOnly && <Badge variant="secondary" subtle>Host UI</Badge>}
+          {entry.a2ui ? (
+            <Badge>A2UI: {entry.a2ui}</Badge>
+          ) : (
+            <Badge variant="outline">No A2UI match</Badge>
+          )}
+          {entry.a2uiNote && <Text as="span" size="xs" tone="subtle">{entry.a2uiNote}</Text>}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border-subtle bg-white/[0.03] p-6">
+        {children}
+      </div>
+      <code className="text-xs text-subtle-foreground">
+        import {'{'} {entry.exports.join(', ')} {'}'} from &quot;@/design-system/{entry.file}&quot;
+      </code>
+      {props.length > 0 && (
+        <details className="group text-sm">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Props ({props.length})</summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-subtle-foreground">
+                <tr>
+                  <th className="py-1.5 pr-4 font-semibold">Prop</th>
+                  <th className="py-1.5 pr-4 font-semibold">Type</th>
+                  <th className="py-1.5 pr-4 font-semibold">Default</th>
+                  <th className="py-1.5 font-semibold">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {props.map(([name, p]) => (
+                  <tr key={name}>
+                    <td className="py-1.5 pr-4 align-top"><code className="text-link">{name}{p.required && '*'}</code></td>
+                    <td className="py-1.5 pr-4 align-top text-muted-foreground">
+                      <code>{p.enum ? p.enum.join(' | ') : p.type}</code>
+                    </td>
+                    <td className="py-1.5 pr-4 align-top text-muted-foreground"><code>{p.default !== undefined ? String(p.default) : '–'}</code></td>
+                    <td className="py-1.5 align-top text-muted-foreground">{p.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Foundations
+// ---------------------------------------------------------------------------
+
+function Colors() {
+  return (
+    <div className="flex flex-col gap-8">
+      {colorGroups.map((group) => (
+        <div key={group.title} className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">{group.title}</h3>
+          {group.description && <Text size="sm" tone="muted">{group.description}</Text>}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {group.tokens.map((t) => (
+              <div key={t.cssVar} className="flex gap-3 rounded-lg border border-border-subtle p-3">
+                <div
+                  className="h-14 w-14 shrink-0 rounded-md border border-border"
+                  style={{ background: t.value }}
+                />
+                <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+                  <span className="font-semibold">{t.name}</span>
+                  <code className="text-xs text-link">{t.tailwind}</code>
+                  <code className="text-xs text-subtle-foreground">
+                    {t.cssVar} · {t.value}
+                  </code>
+                  <span className="text-xs text-muted-foreground">{t.usage}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Typography() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
+        {typeScale.map((t) => (
+          <div key={t.name} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-4">
+            <div className="w-32 shrink-0 text-xs text-subtle-foreground">
+              <div className="font-semibold text-muted-foreground">{t.name}</div>
+              <div>{t.size} px</div>
+            </div>
+            <div className={`min-w-0 flex-1 ${t.className}`}>Ask me anything</div>
+            <div className="flex w-56 flex-col gap-0.5 text-xs">
+              <code className="text-link">{t.component}</code>
+              <span className="text-muted-foreground">{t.usage}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-6">
+        {fontWeights.map((w) => (
+          <div key={w.value} className="flex flex-col gap-1">
+            <span className={`text-2xl ${w.className}`}>Gunilla Sans</span>
+            <span className="text-xs text-subtle-foreground">
+              {w.name} {w.value} · <code>{w.className}</code>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Shape() {
+  return (
+    <div className="grid gap-8 md:grid-cols-2">
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Radius</h3>
+        <div className="flex flex-wrap gap-4">
+          {radii.map((r) => (
+            <div key={r.name} className="flex w-24 flex-col items-center gap-2 text-center">
+              <div className={`h-16 w-16 border border-border bg-card ${r.className}`} />
+              <code className="text-xs text-link">{r.className}</code>
+              <span className="text-xs text-subtle-foreground">{r.value}</span>
+              <span className="text-xs text-muted-foreground">{r.usage}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Spacing (4 px grid)</h3>
+        <div className="flex flex-col gap-2">
+          {spacing.map((s) => (
+            <div key={s.name} className="flex items-center gap-3 text-xs">
+              <code className="w-10 text-link">{s.name}</code>
+              <div className="h-3 rounded-sm bg-primary" style={{ width: s.px }} />
+              <span className="text-subtle-foreground">{s.px}px</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 md:col-span-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Layout widths</h3>
+        <div className="flex flex-col gap-2">
+          {containers.map((w) => (
+            <div key={w.name} className="flex flex-wrap items-center gap-3 text-xs">
+              <code className="w-24 text-link">{w.className}</code>
+              <div className="h-3 rounded-sm bg-primary/40" style={{ width: `calc(${w.value} / 2)`, maxWidth: '100%' }} />
+              <span className="text-subtle-foreground">{w.value}</span>
+              <span className="text-muted-foreground">{w.usage}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Effects() {
+  return (
+    <div className="grid gap-8 md:grid-cols-3">
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Shadows</h3>
+        {shadows.map((sh) => (
+          <div key={sh.name} className={`flex flex-col gap-1 rounded-lg bg-card p-4 text-xs ${sh.className}`}>
+            <code className="text-link">{sh.className}</code>
+            <span className="text-muted-foreground">{sh.usage}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Motion</h3>
+        <Text size="xs" tone="muted">
+          Hover a row. CSS: <code className="text-link">{easing.className}</code>; framer-motion:{' '}
+          <code className="text-link">{'{ duration, ease }'}</code> from design-system/motion.
+        </Text>
+        {durations.map((d) => (
+          <div key={d.name} className="group flex flex-col gap-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <code className="text-link">{d.className}</code>
+              <span className="text-subtle-foreground">{d.ms} ms</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/10">
+              <div className={`h-2 w-4 rounded-full bg-primary transition-[width] ease-standard group-hover:w-full ${d.className}`} />
+            </div>
+            <span className="text-muted-foreground">{d.usage}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">Layers</h3>
+        <Text size="xs" tone="muted">Lowest to highest. Use as <code className="text-link">z-(--z-modal)</code>.</Text>
+        <div className="flex flex-col gap-1.5">
+          {zIndex.map((z) => (
+            <div key={z.name} className="flex items-baseline gap-3 text-xs">
+              <code className="w-28 shrink-0 text-link">--z-{z.name}</code>
+              <span className="w-8 shrink-0 text-subtle-foreground">{z.value}</span>
+              <span className="text-muted-foreground">{z.usage}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Try new values live: they're set on <html>, so the whole page follows.
+// Copy CSS gives the changed tokens to paste into styles/globals.css.
+const editableColors = colorGroups
+  .filter((g) => g.title !== 'Metal')
+  .flatMap((g) => g.tokens)
+  .filter((t) => t.value.startsWith('#'));
+
+function ThemeEditor() {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(values)) root.style.setProperty(name, value);
+  }, [values]);
+  useEffect(() => () => {
+    // Leaving the page puts everything back
+    for (const t of editableColors) document.documentElement.style.removeProperty(t.cssVar);
+    for (const r of radii) document.documentElement.style.removeProperty(`--radius-${r.name}`);
+  }, []);
+
+  const css = useMemo(
+    () => Object.entries(values).map(([name, value]) => `  ${name}: ${value};`).join('\n'),
+    [values]
+  );
+
+  const reset = () => {
+    for (const name of Object.keys(values)) document.documentElement.style.removeProperty(name);
+    setValues({});
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {editableColors.map((t) => (
+          <label key={t.cssVar} className="flex items-center gap-3 rounded-lg border border-border-subtle p-2 text-xs">
+            <input
+              type="color"
+              value={values[t.cssVar] ?? t.value}
+              onChange={(e) => setValues((v) => ({ ...v, [t.cssVar]: e.target.value }))}
+              className="h-9 w-9 shrink-0 cursor-pointer rounded-md border border-border bg-transparent"
+              aria-label={t.name}
+            />
+            <span className="flex min-w-0 flex-col">
+              <span className="font-semibold text-foreground">{t.name}</span>
+              <code className="truncate text-subtle-foreground">{values[t.cssVar] ?? t.value}</code>
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {radii.filter((r) => r.name !== 'full').map((r) => {
+          const name = `--radius-${r.name}`;
+          const current = parseInt(values[name] ?? r.value, 10);
+          return (
+            <div key={r.name} className="flex flex-col gap-2 text-xs">
+              <div className="flex justify-between">
+                <code className="text-link">{r.className}</code>
+                <span className="text-subtle-foreground">{current}px</span>
+              </div>
+              <Slider
+                value={[current]}
+                min={0}
+                max={32}
+                step={1}
+                onValueChange={([px]) => setValues((v) => ({ ...v, [name]: `${px}px` }))}
+                aria-label={`Radius ${r.name}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!css}
+            onClick={() => {
+              navigator.clipboard.writeText(`@theme {\n${css}\n}`).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy CSS'}
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!css} onClick={reset}>
+            <RotateCcw /> Reset
+          </Button>
+        </div>
+        {css && (
+          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-black/20 p-4 text-xs text-muted-foreground">
+            {`@theme {\n${css}\n}`}
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Catalog() {
+  const json = useMemo(() => JSON.stringify(catalog, null, 2), []);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {Object.keys(catalog.components).map((name) => (
+          <Badge key={name} variant="secondary" subtle>{name}</Badge>
+        ))}
+      </div>
+      <div className="flex">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => navigator.clipboard.writeText(json).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
+        >
+          {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy catalog JSON'}
+        </Button>
+      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Show JSON</summary>
+        <pre className="mt-3 max-h-120 overflow-auto rounded-lg border border-border-subtle bg-black/20 p-4 text-xs text-muted-foreground">{json}</pre>
+      </details>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+const nav = [
+  { id: 'colors', label: 'Colors' },
+  { id: 'typography', label: 'Typography' },
+  { id: 'shape', label: 'Radius, spacing, widths' },
+  { id: 'effects', label: 'Shadows, motion, layers' },
+  { id: 'theme-editor', label: 'Theme editor' },
+  { id: 'a2ui', label: 'A2UI catalog' },
+];
+
+function ShimmerDemo() {
+  const [run, setRun] = useState(0);
+  return (
+    <div className="flex items-center gap-3">
+      <span className="relative text-base">
+        Ask me anything
+        {run > 0 && <Shimmer key={run} />}
+      </span>
+      <Button variant="outline" size="sm" onClick={() => setRun((r) => r + 1)}>Play shimmer</Button>
+    </div>
+  );
+}
+
+export function Showcase() {
+  const [slider, setSlider] = useState([60]);
+  const [notify, setNotify] = useState(true);
+  const [prompt, setPrompt] = useState('');
+  const [sent, setSent] = useState<string[]>([]);
+
+  return (
+    <TooltipProvider delayDuration={200}>
+      <div className="mx-auto flex max-w-6xl gap-12 px-6 py-12">
+        <nav className="sticky top-12 hidden max-h-[calc(100vh-6rem)] w-48 shrink-0 flex-col gap-1 overflow-y-auto text-sm lg:flex">
+          <span className="mb-2 text-xs font-semibold uppercase tracking-wide text-subtle-foreground">Foundations</span>
+          {nav.map((n) => (
+            <a key={n.id} href={`#${n.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+              {n.label}
+            </a>
+          ))}
+          {groups.map((g) => (
+            <div key={g.id} className="flex flex-col gap-1">
+              <span className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-subtle-foreground">{g.title}</span>
+              {components.filter((c) => c.group === g.id).map((c) => (
+                <a key={c.id} href={`#${c.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+                  {c.name}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <main id="main-content" className="flex min-w-0 flex-1 flex-col gap-16">
+          <header className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <Heading as="h1" size="display">Design system</Heading>
+              <Badge variant="highlight">Beta</Badge>
+            </div>
+            <Text size="lg" tone="muted" className="max-w-2xl">
+              The building blocks of Ask Max. shadcn/ui components restyled with the site&apos;s tokens: the base
+              for chat cards and for UI that Digital Max puts together on the fly with A2UI.
+            </Text>
+          </header>
+
+          <Section id="colors" title="Colors" intro="All colors are CSS variables in styles/globals.css. Use the Tailwind class, never a hex value.">
+            <Colors />
+          </Section>
+
+          <Section id="typography" title="Typography" intro="Gunilla Sans, 400 to 700. Use Heading and Text, not font sizes on raw elements. Body text in chat is 16 px, cards and controls 14 px.">
+            <Typography />
+          </Section>
+
+          <Section id="shape" title="Radius, spacing and widths">
+            <Shape />
+          </Section>
+
+          <Section id="effects" title="Shadows, motion and layers">
+            <Effects />
+          </Section>
+
+          <Section
+            id="theme-editor"
+            title="Theme editor"
+            intro="Try new values on this page. Nothing is saved: copy the CSS and paste it into the @theme block in styles/globals.css to keep it."
+          >
+            <ThemeEditor />
+          </Section>
+
+          <Section
+            id="a2ui"
+            title="A2UI catalog"
+            intro="What an agent may put in an answer, generated from design-system/registry.ts by design-system/a2ui.ts. Host UI (prompt field, navigation, decor) is left out."
+          >
+            <Catalog />
+          </Section>
+
+          <Section
+            id="conversation"
+            title="Conversation"
+            intro="Ask Max's own components for the chat, built on the base components. These are what Digital Max will compose answers from."
+          >
+            <ComponentDoc id="prompt-input">
+              <div className="flex w-full max-w-hero flex-col gap-3">
+                <PromptInput
+                  value={prompt}
+                  onValueChange={setPrompt}
+                  onSubmit={() => { if (prompt.trim()) { setSent((m) => [...m, prompt.trim()]); setPrompt(''); } }}
+                  placeholder="Ask me about leadership"
+                  aria-label="Try the prompt input"
+                  actions={
+                    <Button variant="ghost" size="icon" aria-label="Voice input" className="shrink-0 [&_svg]:size-6">
+                      <AudioLines strokeWidth={1.5} />
+                    </Button>
+                  }
+                />
+                <PromptInput value="Waiting for an answer" onValueChange={() => {}} onSubmit={() => {}} loading aria-label="Loading example" />
+                {sent.length > 0 && <p className="text-xs text-subtle-foreground">Sent: {sent.join(' · ')}</p>}
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="chat-message">
+              <div className="flex w-full max-w-chat flex-col gap-4">
+                <div className="flex justify-end">
+                  <ChatMessage from="user">What do you work with?</ChatMessage>
+                </div>
+                <ChatMessage>
+                  I lead UX and build teams and tools. More on <ChatLink href="#chat-message">LinkedIn</ChatLink> and in my <strong className="font-semibold">portfolio</strong>.
+                </ChatMessage>
+                <ChatMessage>
+                  Answers can include images:
+                  <ChatImage src="/favicon.png" alt="Example image" className="max-w-[120px]" />
+                </ChatMessage>
+                <ChatMessage from="error">Something went wrong. Try again in a moment.</ChatMessage>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="link-card">
+              <LinkCardGroup title="Want to dig deeper? Here's where to look:">
+                <LinkCard href="#link-card" icon="📁" title="Portfolio" description="Selected cases and how I work" meta="maxthunberg.com" />
+                <LinkCard href="#link-card" icon="💼" title="LinkedIn" description="Background and experience" meta="linkedin.com" />
+              </LinkCardGroup>
+            </ComponentDoc>
+
+            <ComponentDoc id="thinking-indicator">
+              <ThinkingIndicator lines={['Thinking initiated 🚀', 'Grabbing a coffee first ☕', 'Drawing it on a whiteboard first ✏️']} />
+            </ComponentDoc>
+
+            <ComponentDoc id="fit-check">
+              <FitCheck
+                sections={[
+                  { title: '✅ Where we match', items: ['Example: leading design teams', 'Example: building design systems'] },
+                  { title: "⚠️ Where I might not be your guy", items: ['Example: deep backend work'] },
+                  { title: '❓ Still unclear', items: [] },
+                ]}
+              >
+                <Button>📨 Send this to the real Max</Button>
+              </FitCheck>
+            </ComponentDoc>
+
+            <ComponentDoc id="quick-reply">
+              <QuickReply>Yes, let&apos;s do the fit check! ✅</QuickReply>
+              <QuickReply>Tell me more</QuickReply>
+            </ComponentDoc>
+
+            <ComponentDoc id="prompt-card">
+              <PromptCard icon={<PromptCardIcon>💬</PromptCardIcon>} title="Continue the conversation" description={<span className="block max-w-65 truncate">“What do you work with?”</span>} />
+              <PromptCard icon={<PromptCardIcon>🤔</PromptCardIcon>} title="Why should Acme hire me?" description="Quick pitch, portfolio & CV" />
+            </ComponentDoc>
+          </Section>
+
+          <Section
+            id="components"
+            title="Components"
+            intro="The shadcn/ui base. Each component shows what it maps to in the A2UI basic catalog. Components without a match become Ask Max extensions in our own catalog."
+          >
+            <ComponentDoc id="button">
+              <Button>Primary</Button>
+              <Button variant="secondary">Secondary</Button>
+              <Button variant="outline">Outline</Button>
+              <Button variant="ghost">Ghost</Button>
+              <Button variant="link">Link</Button>
+              <Button variant="destructive">Destructive</Button>
+              <Button disabled>Disabled</Button>
+              <div className="flex w-full flex-wrap items-center gap-4">
+                <Button size="sm">Small</Button>
+                <Button>Default</Button>
+                <Button size="lg">Large</Button>
+                <Button size="icon" aria-label="Info">
+                  <Info />
+                </Button>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="badge">
+              <div className="flex flex-col gap-4">
+                {([['Solid', false], ['Subtle', true]] as const).map(([label, subtle]) => (
+                  <div key={label} className="flex flex-wrap items-center gap-3">
+                    <span className="w-14 text-xs text-subtle-foreground">{label}</span>
+                    <Badge subtle={subtle}>Default</Badge>
+                    <Badge variant="secondary" subtle={subtle}>Secondary</Badge>
+                    <Badge variant="highlight" subtle={subtle}>Beta</Badge>
+                    <Badge variant="destructive" subtle={subtle}>Error</Badge>
+                    {!subtle && <Badge variant="outline">Outline</Badge>}
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="w-14 text-xs text-subtle-foreground">size md</span>
+                  <span className="flex items-center gap-2 font-semibold">
+                    Max Thunberg <Badge variant="highlight" subtle size="md">v1.3.2 Beta</Badge>
+                  </span>
+                  <Badge subtle size="md">New</Badge>
+                  <Badge variant="destructive" subtle size="md">Offline</Badge>
+                </div>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="typography">
+              <div className="flex w-full flex-col gap-3">
+                <Heading as="p" size="display">Display</Heading>
+                <Heading as="p" size="title">Title</Heading>
+                <Heading as="p" size="subtitle">Subtitle</Heading>
+                <Heading as="p" size="label">Label</Heading>
+                <Text>Body text in the default tone.</Text>
+                <Text tone="muted">Muted, for descriptions.</Text>
+                <Text size="sm" tone="subtle">Subtle, for meta.</Text>
+                <Text size="caption" tone="link">Caption in the link color.</Text>
+                <Text size="xs" tone="highlight" weight="semibold">Extra small, highlight, semibold.</Text>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="card">
+              <Card className="w-full max-w-120">
+                <CardHeader>
+                  <CardTitle>Modernising engineering tools</CardTitle>
+                  <CardDescription>A case about UX leadership and change.</CardDescription>
+                </CardHeader>
+                <CardContent className="text-muted-foreground">
+                  Cards group related content. All chat cards (fit check, contact, links) build on this one.
+                </CardContent>
+                <CardFooter>
+                  <Button>Read the case</Button>
+                  <Button variant="ghost">Later</Button>
+                </CardFooter>
+              </Card>
+            </ComponentDoc>
+
+            <ComponentDoc id="input">
+              <div className="flex w-full max-w-sm flex-col gap-2">
+                <Label htmlFor="ds-email">Your email</Label>
+                <Input id="ds-email" type="email" placeholder="name@company.com" />
+              </div>
+              <div className="flex w-full max-w-sm flex-col gap-2">
+                <Label htmlFor="ds-disabled">Disabled</Label>
+                <Input id="ds-disabled" disabled placeholder="Not editable" />
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="textarea">
+              <div className="flex w-full max-w-lg flex-col gap-2">
+                <Label htmlFor="ds-message">Message</Label>
+                <Textarea id="ds-message" placeholder="Ask me anything…" />
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="label">
+              <div className="flex items-center gap-2">
+                <Checkbox id="ds-label-demo" />
+                <Label htmlFor="ds-label-demo">Clicking the label toggles the box</Label>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="checkbox">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <Checkbox id="ds-cb1" defaultChecked />
+                  <Label htmlFor="ds-cb1">Design leadership</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="ds-cb2" />
+                  <Label htmlFor="ds-cb2">Design systems</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="ds-cb3" disabled />
+                  <Label htmlFor="ds-cb3">Disabled</Label>
+                </div>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="switch">
+              <div className="flex items-center gap-3">
+                <Switch id="ds-switch" checked={notify} onCheckedChange={setNotify} />
+                <Label htmlFor="ds-switch">Email me when Max replies ({notify ? 'on' : 'off'})</Label>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="radio-group">
+              <RadioGroup defaultValue="call">
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="call" id="ds-r1" />
+                  <Label htmlFor="ds-r1">Book a call</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="email" id="ds-r2" />
+                  <Label htmlFor="ds-r2">Send an email</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="later" id="ds-r3" />
+                  <Label htmlFor="ds-r3">Just browsing</Label>
+                </div>
+              </RadioGroup>
+            </ComponentDoc>
+
+            <ComponentDoc id="select">
+              <div className="flex w-full max-w-xs flex-col gap-2">
+                <Label>Role</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pick a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recruiter">Recruiter</SelectItem>
+                    <SelectItem value="manager">Hiring manager</SelectItem>
+                    <SelectItem value="designer">Designer</SelectItem>
+                    <SelectItem value="other">Something else</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="toggle-group">
+              <div className="flex flex-col gap-4">
+                <ToggleGroup type="single" defaultValue="leadership" variant="outline" className="justify-start">
+                  <ToggleGroupItem value="leadership">Leadership</ToggleGroupItem>
+                  <ToggleGroupItem value="systems">Design systems</ToggleGroupItem>
+                  <ToggleGroupItem value="ai">AI</ToggleGroupItem>
+                </ToggleGroup>
+                <ToggleGroup type="multiple" defaultValue={["bold"]} className="justify-start">
+                  <ToggleGroupItem value="bold" aria-label="Bold">
+                    <Bold />
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="italic" aria-label="Italic">
+                    <Italic />
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="underline" aria-label="Underline">
+                    <Underline />
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="toggle">
+              <Toggle aria-label="Bold">
+                <Bold />
+              </Toggle>
+              <Toggle variant="outline" defaultPressed>
+                Pressed
+              </Toggle>
+            </ComponentDoc>
+
+            <ComponentDoc id="slider">
+              <div className="flex w-full max-w-sm flex-col gap-3">
+                <Label>Value: {slider[0]}</Label>
+                <Slider value={slider} onValueChange={setSlider} max={100} step={1} />
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="tabs">
+              <Tabs defaultValue="about" className="w-full max-w-lg">
+                <TabsList>
+                  <TabsTrigger value="about">About</TabsTrigger>
+                  <TabsTrigger value="cases">Cases</TabsTrigger>
+                  <TabsTrigger value="contact">Contact</TabsTrigger>
+                </TabsList>
+                <TabsContent value="about" className="text-muted-foreground">UX leader who builds teams and tools.</TabsContent>
+                <TabsContent value="cases" className="text-muted-foreground">Selected work, one case at a time.</TabsContent>
+                <TabsContent value="contact" className="text-muted-foreground">The fastest way is LinkedIn.</TabsContent>
+              </Tabs>
+            </ComponentDoc>
+
+            <ComponentDoc id="dialog">
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline">Open dialog</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Get in touch</DialogTitle>
+                    <DialogDescription>Leave your email and Max will get back to you.</DialogDescription>
+                  </DialogHeader>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="ds-dialog-email">Email</Label>
+                    <Input id="ds-dialog-email" placeholder="name@company.com" />
+                  </div>
+                  <DialogFooter className="gap-2 sm:gap-0">
+                    <DialogClose asChild>
+                      <Button variant="ghost">Cancel</Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                      <Button>Send</Button>
+                    </DialogClose>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </ComponentDoc>
+
+            <ComponentDoc id="sheet">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline">Open side panel</Button>
+                </SheetTrigger>
+                <SheetContent aria-describedby={undefined} className="gap-4 p-6">
+                  <SheetTitle className="text-xl font-semibold">Side panel</SheetTitle>
+                  <Text tone="muted">Slides in from the right. Escape or the backdrop closes it.</Text>
+                  <SheetClose asChild>
+                    <Button variant="secondary" className="self-start">Close</Button>
+                  </SheetClose>
+                </SheetContent>
+              </Sheet>
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline">Open full-screen menu</Button>
+                </SheetTrigger>
+                <SheetContent fullScreen aria-describedby={undefined}>
+                  <div className="flex h-16 items-center justify-between px-3">
+                    <SheetTitle className="text-base font-semibold">Max Thunberg</SheetTitle>
+                    <SheetClose asChild>
+                      <Button variant="ghost" size="icon-lg" aria-label="Close menu">
+                        <Menu />
+                      </Button>
+                    </SheetClose>
+                  </div>
+                  <nav className="flex flex-col gap-2 px-3 py-8">
+                    <SheetClose asChild><MenuItem>Home</MenuItem></SheetClose>
+                    <SheetClose asChild><MenuItem external>LinkedIn</MenuItem></SheetClose>
+                  </nav>
+                </SheetContent>
+              </Sheet>
+            </ComponentDoc>
+
+            <ComponentDoc id="context-menu">
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
+                  <PromptCard icon={<PromptCardIcon>💬</PromptCardIcon>} title="Right-click me" description="Or long press on touch" />
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem>Open</ContextMenuItem>
+                  <ContextMenuItem variant="destructive">🗑️ Delete conversation</ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+            </ComponentDoc>
+
+            <ComponentDoc id="separator">
+              <div className="flex w-full max-w-sm flex-col gap-3 text-sm">
+                <span>Above</span>
+                <Separator />
+                <div className="flex h-5 items-center gap-3 text-muted-foreground">
+                  <span>LinkedIn</span>
+                  <Separator orientation="vertical" />
+                  <span>Email</span>
+                  <Separator orientation="vertical" />
+                  <span>CV</span>
+                </div>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="tooltip">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline">Hover me</Button>
+                </TooltipTrigger>
+                <TooltipContent>Answers come from Digital Max</TooltipContent>
+              </Tooltip>
+            </ComponentDoc>
+
+            <ComponentDoc id="alert">
+              <Alert className="max-w-lg">
+                <Info className="h-4 w-4" />
+                <AlertTitle>Digital Max is in beta</AlertTitle>
+                <AlertDescription>Answers can be wrong. Ask the real Max if it matters.</AlertDescription>
+              </Alert>
+              <Alert variant="destructive" className="max-w-lg">
+                <TriangleAlert className="h-4 w-4" />
+                <AlertTitle>Something went wrong</AlertTitle>
+                <AlertDescription>The message didn&apos;t send. Try again in a moment.</AlertDescription>
+              </Alert>
+              <div className="flex w-full max-w-lg flex-col gap-2">
+                <Alert variant="highlight" size="sm" role="status">
+                  <AudioLines className="animate-pulse" />
+                  <p>Listening... Speak in English</p>
+                </Alert>
+                <Alert variant="destructive" size="sm">
+                  <MicOff />
+                  <p>Microphone access was denied.</p>
+                </Alert>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="skeleton">
+              <div className="flex w-full max-w-sm items-center gap-3">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              </div>
+              <ShimmerDemo />
+            </ComponentDoc>
+          </Section>
+
+          <Section id="layout" title={groups[2].title} intro={groups[2].intro}>
+            <ComponentDoc id="nav">
+              <div className="flex w-full flex-col gap-6">
+                <div className="flex flex-wrap items-center gap-8">
+                  <div className="flex items-center gap-2">
+                    <NavBrand>Max Thunberg</NavBrand>
+                    <Badge variant="highlight" subtle size="md">v1.3.2 Beta</Badge>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <NavLink>Home</NavLink>
+                    <NavLink external>LinkedIn</NavLink>
+                    <NavLink>Coming soon</NavLink>
+                  </div>
+                </div>
+                <div className="flex max-w-sm flex-col gap-2">
+                  <MenuItem>Home</MenuItem>
+                  <MenuItem external>LinkedIn</MenuItem>
+                </div>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="skip-link">
+              <div className="relative h-16 w-full">
+                <SkipLink href="#skip-link">Skip to main content</SkipLink>
+                <Text size="sm" tone="muted">Press Tab from the top of the page to see it.</Text>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="guides">
+              {(['x', 'bottom', 'all'] as const).map((sides) => (
+                <div key={sides} className="relative flex h-24 w-40 items-center justify-center">
+                  <Guides sides={sides} />
+                  <code className="text-xs text-subtle-foreground">sides=&quot;{sides}&quot;</code>
+                </div>
+              ))}
+            </ComponentDoc>
+
+            <ComponentDoc id="photo-caption">
+              <PhotoCaption title="Max Thunberg" subtitle="Example: role" />
+            </ComponentDoc>
+
+            <ComponentDoc id="feature-item">
+              <div className="flex w-full max-w-md flex-col gap-4">
+                <FeatureItem icon={<Brain />} title="Example feature" description="One sentence about what it does." />
+                <FeatureItem icon={<BookOpen />} title="Another feature" description="Icons are lucide, 24px, stroke 1.5." />
+              </div>
+              <IconTile><Info /></IconTile>
+            </ComponentDoc>
+          </Section>
+
+          <Section id="decor" title={groups[3].title} intro={groups[3].intro}>
+            <ComponentDoc id="head-cable">
+              <Text size="sm" tone="muted">A canvas tied to the hero photo and the prompt field. See it on the start page.</Text>
+            </ComponentDoc>
+            <ComponentDoc id="head-jack">
+              <div className="relative h-24 w-16">
+                <HeadJack phase="plugged" />
+              </div>
+            </ComponentDoc>
+            <ComponentDoc id="luminous-filaments">
+              <Text size="sm" tone="muted">WebGL, anchored to the photo. Turn on with SHOW_HEAD_FILAMENTS in PortfolioPage.</Text>
+            </ComponentDoc>
+            <ComponentDoc id="eye-glow">
+              <div className="relative h-24 w-40 rounded-lg bg-black/30">
+                <EyeGlow />
+              </div>
+            </ComponentDoc>
+          </Section>
+        </main>
+      </div>
+    </TooltipProvider>
+  );
+}

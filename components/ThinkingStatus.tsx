@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ThinkingSpinner } from './ThinkingSpinner';
+import { useState } from 'react';
+import { ThinkingIndicator } from '@/design-system/chat/thinking-indicator';
 
 // Status lines shown while Digital Max writes an answer. It always starts with
 // one of the two opening lines, picked at random, then everything else
@@ -91,7 +90,7 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-export function ThinkingStatus({ language, color }: { language: 'en' | 'sv'; color: string }) {
+export function ThinkingStatus({ language }: { language: 'en' | 'sv' }) {
   // Shuffled once per answer, as indexes into opening + rest so a language
   // switch keeps the order
   const [order] = useState(() => {
@@ -101,38 +100,8 @@ export function ThinkingStatus({ language, color }: { language: 'en' | 'sv'; col
     const others = Array.from({ length: all }, (_, i) => i).filter((i) => i !== first);
     return [first, ...shuffle(others)];
   });
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((s) => s + 1), LINE_DURATION);
-    return () => clearInterval(timer);
-  }, []);
 
   const { opening, rest } = STATUS_LINES[language];
   const lines = [...opening, ...rest];
-  // Loops back through the order on a very long wait
-  const line = lines[order[step % order.length]];
-
-  return (
-    <div className="flex items-center gap-[10px]" role="status" aria-live="polite">
-      <div style={{ color }}>
-        <ThinkingSpinner />
-      </div>
-      <span className="relative h-[20px] overflow-hidden">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={step}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.25 }}
-            className="block text-[14px] leading-[20px] whitespace-nowrap"
-            style={{ color }}
-          >
-            {line}
-          </motion.span>
-        </AnimatePresence>
-      </span>
-    </div>
-  );
+  return <ThinkingIndicator lines={order.map((i) => lines[i])} interval={LINE_DURATION} />;
 }

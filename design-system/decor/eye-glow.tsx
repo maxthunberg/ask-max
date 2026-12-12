@@ -26,7 +26,7 @@ export function EyeGlow() {
           width: 12px;
           height: 12px;
           border-radius: 50%;
-          background: radial-gradient(circle, #9D7AFF 0%, #7339FF 60%, rgba(115, 57, 255, 0) 100%);
+          background: radial-gradient(circle, var(--color-link) 0%, var(--color-primary) 60%, transparent 100%);
           mix-blend-mode: color;
           opacity: 0.9;
         }
@@ -38,7 +38,7 @@ export function EyeGlow() {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(157, 122, 255, 0.85) 0%, rgba(115, 57, 255, 0.45) 22%, rgba(77, 36, 184, 0) 70%);
+          background: radial-gradient(circle, color-mix(in srgb, var(--color-link) 85%, transparent) 0%, color-mix(in srgb, var(--color-primary) 45%, transparent) 22%, transparent 70%);
           mix-blend-mode: screen;
           animation: eye-breathe 3.2s ease-in-out infinite;
         }
@@ -50,8 +50,8 @@ export function EyeGlow() {
           width: 4px;
           height: 4px;
           border-radius: 50%;
-          background: #E6DCFF;
-          box-shadow: 0 0 4px 1px rgba(157, 122, 255, 0.9);
+          background: var(--color-signal);
+          box-shadow: 0 0 4px 1px color-mix(in srgb, var(--color-link) 90%, transparent);
           mix-blend-mode: screen;
           animation: eye-sparkle 4.7s ease-in-out infinite;
         }

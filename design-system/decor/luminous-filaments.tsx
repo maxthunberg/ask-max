@@ -1,6 +1,7 @@
 "use client";
 
 import { RefObject, useEffect, useRef } from 'react';
+import { tokenRgb } from '@/design-system/lib/token-color';
 
 // Glowing cables running from Max's head in the hero photo up out of the
 // screen, as if he's plugged into the digital Max. Rendered in a WebGL shader
@@ -41,16 +42,12 @@ const SETTINGS = {
 const FAN_WIDTH = 0.28;
 const HOVER_RADIUS = 160;
 
-// Site colours: dark purple at the head (pressed button), lighter purples
-// further up (primary, link, hover)
-const SOURCE_COLOR = '#4D24B8';
-// Information travelling along the cables
-const SIGNAL_COLOR = '#E6DCFF';
-const END_COLORS = ['#7339FF', '#9D7AFF', '#5E2DD9'];
-
-const glslColor = (hex: string) => {
-  const value = parseInt(hex.replace('#', ''), 16);
-  return `vec3(${(((value >> 16) & 255) / 255).toFixed(3)}, ${(((value >> 8) & 255) / 255).toFixed(3)}, ${((value & 255) / 255).toFixed(3)})`;
+// Token colors: dark purple at the head (primary-active), lighter purples
+// further up (primary, link, primary-hover), signal for the information
+// travelling along the cables. Read when the shader is built.
+const glslColor = (name: string) => {
+  const [r, g, b] = tokenRgb(name);
+  return `vec3(${(r / 255).toFixed(3)}, ${(g / 255).toFixed(3)}, ${(b / 255).toFixed(3)})`;
 };
 const glslFloat = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
@@ -60,7 +57,7 @@ void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }
 `;
 
 const S = SETTINGS;
-const FRAGMENT_SHADER = `
+const fragmentShader = () => `
 precision highp float;
 
 uniform vec2 uResolution; // Drawing buffer size in pixels
@@ -98,11 +95,11 @@ const float HOVER_BOOST = ${glslFloat(S.hoverBoost)};
 const float HOVER_PULSES = ${S.hoverPulses ? '1.0' : '0.0'};
 const float HOVER_RADIUS = ${glslFloat(HOVER_RADIUS)};
 
-const vec3 SOURCE = ${glslColor(SOURCE_COLOR)};
-const vec3 END_0 = ${glslColor(END_COLORS[0])};
-const vec3 END_1 = ${glslColor(END_COLORS[1])};
-const vec3 END_2 = ${glslColor(END_COLORS[2])};
-const vec3 SIGNAL = ${glslColor(SIGNAL_COLOR)};
+const vec3 SOURCE = ${glslColor('primary-active')};
+const vec3 END_0 = ${glslColor('primary')};
+const vec3 END_1 = ${glslColor('link')};
+const vec3 END_2 = ${glslColor('primary-hover')};
+const vec3 SIGNAL = ${glslColor('signal')};
 
 float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 
@@ -252,7 +249,7 @@ export function LuminousFilaments({ anchorRef, headX = 0.52, headY = 0.17, opaci
     if (!canvas || !gl) return;
 
     const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader());
     const program = gl.createProgram();
     if (!vertex || !fragment || !program) return;
     gl.attachShader(program, vertex);

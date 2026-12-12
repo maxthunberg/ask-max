@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, forwardRef, useId, useImperativeHandle, useState } from 'react';
-import svgPaths from "../imports/svg-sevsv6x2yc";
-import { Loader2, AudioLines, MicOff } from 'lucide-react';
+import React, { useEffect, useRef, forwardRef, useImperativeHandle, useState } from 'react';
+import { AudioLines, MicOff } from 'lucide-react';
+import { PromptInput } from '@/design-system/chat/prompt-input';
+import { Alert } from '@/design-system/ui/alert';
+import { Button } from '@/design-system/ui/button';
+import { Shimmer } from '@/design-system/ui/skeleton';
+import { Text } from '@/design-system/ui/typography';
+import { cn } from '@/design-system/lib/utils';
 
 interface SearchInputProps {
   value: string;
@@ -12,7 +17,6 @@ interface SearchInputProps {
   disabled?: boolean;
   isLoading?: boolean;
   showDisclaimer?: boolean;
-  theme?: 'light' | 'dark';
   disclaimerText?: string;
   language?: string;
   showPlaceholderSkeleton?: boolean;
@@ -51,7 +55,6 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
     disabled = false,
     isLoading = false,
     showDisclaimer = false,
-    theme = 'dark',
     disclaimerText = "Just like the real Max, my digital twin can also make mistakes.",
     language = 'en',
     showPlaceholderSkeleton = false,
@@ -61,9 +64,6 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
   } = props;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  // Same id on the server and in the browser. useId has characters that
-  // aren't valid in a CSS selector, so only letters and digits are kept.
-  const inputId = `search-input-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const recognitionRef = useRef<any>(null);
   const audioStreamRef = useRef<MediaStream | null>(null);
   const initialValueRef = useRef<string>(''); // Track the initial value when voice starts
@@ -74,32 +74,12 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
 
-  // Theme colors
-  const colors = {
-    inputBg: theme === 'light' ? '#e8e8ed' : '#21123c',
-    inputBgHover: theme === 'light' ? '#dcdce0' : '#271641',
-    inputBgFocus: theme === 'light' ? '#d1d1d6' : '#2d1f4d',
-    border: theme === 'light' ? 'rgba(0, 0, 0, 0.15)' : '#4d4164',
-    borderHover: theme === 'light' ? 'rgba(0, 0, 0, 0.3)' : '#968fa6',
-    borderFocus: theme === 'light' ? 'rgba(115, 57, 255, 0.8)' : '#ffffff',
-    textPrimary: theme === 'light' ? '#1d1d1f' : '#ffffff',
-    textSecondary: theme === 'light' ? '#6e6e73' : '#c7c1cc',
-  };
-
   // Expose focus method to parent
   useImperativeHandle(ref, () => ({
     focus: () => {
       textareaRef.current?.focus();
     }
   }));
-
-  // Auto-resize textarea
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
-    }
-  }, [value]);
 
   // Typing and deleting animation effect
   useEffect(() => {
@@ -153,29 +133,6 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
 
     return () => clearTimeout(timeoutId);
   }, [currentPlaceholderIndex, language, isChatMode]);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Handle Ctrl+A / Cmd+A to select all text
-    if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
-      // Let the default behavior happen (select all)
-      // This is the standard behavior, but we ensure nothing else interferes
-      return;
-    }
-    
-    // Handle Enter key
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      onSubmit();
-    }
-  };
-
-  const handleFieldClick = (e: React.MouseEvent) => {
-    // Only focus if clicking on the container itself, not the textarea
-    // and if there's no text selection happening
-    if (e.target === e.currentTarget && !window.getSelection()?.toString()) {
-      textareaRef.current?.focus();
-    }
-  };
 
   // Voice recognition setup
   useEffect(() => {
@@ -364,206 +321,58 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
   }, [voiceError]);
 
   return (
-    <div className="content-stretch flex flex-col gap-[8px] items-start w-full">
-      <style dangerouslySetInnerHTML={{__html: `
-        #${inputId}::placeholder {
-          color: ${colors.textSecondary};
-          opacity: 0.7;
-        }
-      `}} />
-      <div 
-        onClick={handleFieldClick}
-        className="transition-colors duration-200 box-border content-stretch flex gap-[12px] items-start pl-[12px] pr-[104px] py-[16px] relative rounded-[12px] w-full cursor-text group" 
-        style={{
-          backgroundColor: colors.inputBg,
-        }}
-        onMouseEnter={(e) => {
-          if (!e.currentTarget.querySelector('textarea:focus')) {
-            e.currentTarget.style.backgroundColor = colors.inputBgHover;
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!e.currentTarget.querySelector('textarea:focus')) {
-            e.currentTarget.style.backgroundColor = colors.inputBg;
-          }
-        }}
-        data-name="Search input"
-        role="search"
-      >
-        <div 
-          aria-hidden="true" 
-          className="absolute border border-solid inset-0 pointer-events-none rounded-[12px] transition-colors duration-200" 
-          style={{
-            borderColor: colors.border,
-          }}
-        />
-        
-        {/* Button */}
-        <button
-          ref={submitButtonRef}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSubmit();
-          }}
-          disabled={isLoading || !value.trim() || disabled}
-          className="absolute bg-[#7339ff] hover:bg-[#5e2dd9] active:bg-[#4d24b8] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed bottom-[8px] box-border flex items-center justify-center p-[8px] right-[8px] rounded-[8px] transition-all duration-200 shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 w-[40px] h-[40px]"
-          data-name="Button Primary"
-          aria-label={isLoading ? "Sending message..." : "Send message"}
-        >
-          <div className="relative shrink-0 size-[24px]" data-name="Frame" aria-hidden="true">
-            {isLoading ? (
-              <Loader2 className="w-6 h-6 text-[#F6F7FC] animate-spin" />
-            ) : (
-              <svg className="block size-full" fill="none" preserveAspectRatio="none" viewBox="0 0 24 24">
-                <path d={svgPaths.p35129400} stroke="var(--stroke-0, #F6F7FC)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
-              </svg>
-            )}
-          </div>
-        </button>
-
-        {/* Voice recognition button */}
-        {showVoiceButton && (
-          <button
+    <div className="flex w-full flex-col items-start gap-2">
+      <PromptInput
+        ref={textareaRef}
+        submitRef={submitButtonRef}
+        value={value}
+        onValueChange={onChange}
+        onSubmit={onSubmit}
+        loading={isLoading}
+        disabled={disabled}
+        maxLength={2000} // Same limit as the server
+        placeholder={displayedPlaceholder}
+        aria-label="Ask Max a question"
+        aria-describedby={showDisclaimer ? 'disclaimer-text' : undefined}
+        submitLabel={isLoading ? 'Sending message...' : 'Send message'}
+        overlay={showPlaceholderSkeleton && <Shimmer />}
+        actions={showVoiceButton && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={toggleVoiceRecognition}
             disabled={disabled}
-            className={`absolute active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed bottom-[8px] box-border flex items-center justify-center p-[8px] right-[56px] rounded-[8px] transition-all duration-200 shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-opacity-50 w-[40px] h-[40px] ${
-              isListening 
-                ? 'bg-[#EBD421] animate-pulse focus:ring-[#EBD421]' 
-                : theme === 'light'
-                  ? 'bg-transparent hover:bg-[rgba(0,0,0,0.05)] active:bg-[rgba(0,0,0,0.1)] focus:ring-[#7339ff]'
-                  : 'bg-transparent hover:bg-[rgba(255,255,255,0.05)] active:bg-[rgba(255,255,255,0.1)] focus:ring-[#7339ff]'
-            }`}
+            className={cn('shrink-0 [&_svg]:size-6', isListening && 'animate-pulse bg-highlight text-primary hover:bg-highlight')}
             data-name="Button Voice"
             aria-label={isListening ? (language === 'sv' ? 'Sluta lyssna' : 'Stop listening') : (language === 'sv' ? 'Börja lyssna' : 'Start voice input')}
           >
-            <div className="relative shrink-0 size-[24px]" data-name="Frame" aria-hidden="true">
-              <AudioLines 
-                strokeWidth={1.5}
-                className={`w-6 h-6 transition-colors ${
-                  isListening 
-                    ? 'text-[#7339ff]' 
-                    : theme === 'light' 
-                      ? 'text-[#1d1d1f]' 
-                      : 'text-[#ffffff]'
-                }`} 
-              />
-            </div>
-          </button>
+            <AudioLines strokeWidth={1.5} />
+          </Button>
         )}
+      />
 
-        {/* Textarea */}
-        <div className="basis-0 grow min-w-px relative flex items-center">
-          <textarea
-            id={inputId}
-            ref={textareaRef}
-            value={value}
-            maxLength={2000} // Same limit as the server
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onFocus={(e) => {
-              const parent = e.currentTarget.parentElement?.parentElement;
-              if (parent) {
-                parent.style.backgroundColor = colors.inputBgFocus;
-                const border = parent.querySelector('[aria-hidden="true"]') as HTMLElement;
-                if (border) {
-                  border.style.borderColor = colors.borderFocus;
-                }
-              }
-            }}
-            onBlur={(e) => {
-              const parent = e.currentTarget.parentElement?.parentElement;
-              if (parent) {
-                parent.style.backgroundColor = colors.inputBg;
-                const border = parent.querySelector('[aria-hidden="true"]') as HTMLElement;
-                if (border) {
-                  border.style.borderColor = colors.border;
-                }
-              }
-            }}
-            placeholder={displayedPlaceholder}
-            disabled={disabled}
-            rows={1}
-            className="basis-0 font-normal grow leading-[24px] min-h-[24px] min-w-px relative shrink-0 text-[16px] bg-transparent border-none outline-none resize-none overflow-hidden max-h-[200px] transition-colors duration-200"
-            style={{
-              color: colors.textPrimary,
-            }}
-            aria-label="Ask Max a question"
-            aria-describedby="disclaimer-text"
-          />
-          {showPlaceholderSkeleton && (
-            <div 
-              className="absolute inset-0 rounded pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent 0%, rgba(115, 57, 255, 0.6) 50%, transparent 100%)',
-                animation: 'shimmer 1s ease-in-out',
-              }}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Disclaimer text */}
       {showDisclaimer && (
-        <div className="relative w-full flex justify-center">
-          <p 
-            id="disclaimer-text" 
-            className="font-normal leading-[18px] opacity-70 relative shrink-0 text-[12px] transition-colors duration-200 text-center"
-            style={{ color: colors.textSecondary }}
-          >
+        <div className="relative flex w-full justify-center">
+          <Text id="disclaimer-text" size="xs" tone="muted" className="text-center leading-4.5 opacity-70">
             {disclaimerText}
-          </p>
-          {showDisclaimerSkeleton && (
-            <div 
-              className="absolute inset-0 rounded pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent 0%, rgba(115, 57, 255, 0.6) 50%, transparent 100%)',
-                animation: 'shimmer 1s ease-in-out',
-              }}
-            />
-          )}
+          </Text>
+          {showDisclaimerSkeleton && <Shimmer />}
         </div>
       )}
 
-      {/* Voice error message */}
       {voiceError && (
-        <div 
-          className="w-full px-[16px] py-[10px] rounded-[12px] flex items-center gap-[10px] animate-in fade-in slide-in-from-top-2 duration-300 backdrop-blur-sm"
-          style={{
-            backgroundColor: theme === 'light' ? 'rgba(255, 59, 48, 0.12)' : 'rgba(255, 69, 58, 0.12)',
-            border: `1px solid ${theme === 'light' ? 'rgba(255, 59, 48, 0.3)' : 'rgba(255, 69, 58, 0.25)'}`
-          }}
-          role="alert"
-          aria-live="polite"
-        >
-          <MicOff className="w-5 h-5 shrink-0" style={{ color: theme === 'light' ? '#ff3b30' : '#ff453a' }} />
-          <p 
-            className="font-normal text-[13px] leading-[18px]"
-            style={{ color: colors.textPrimary }}
-          >
-            {voiceError}
-          </p>
-        </div>
+        <Alert variant="destructive" size="sm" aria-live="polite" className="animate-in fade-in slide-in-from-top-2 duration-slow">
+          <MicOff />
+          <p>{voiceError}</p>
+        </Alert>
       )}
 
-      {/* Listening indicator */}
       {isListening && (
-        <div 
-          className="w-full px-[16px] py-[10px] rounded-[12px] flex items-center gap-[10px] animate-in fade-in slide-in-from-top-2 duration-300 backdrop-blur-sm"
-          style={{
-            backgroundColor: theme === 'light' ? 'rgba(235, 212, 33, 0.18)' : 'rgba(235, 212, 33, 0.12)',
-            border: `1px solid ${theme === 'light' ? 'rgba(235, 212, 33, 0.4)' : 'rgba(235, 212, 33, 0.3)'}`
-          }}
-          role="status"
-          aria-live="polite"
-        >
-          <AudioLines className="w-5 h-5 shrink-0 animate-pulse" style={{ color: '#EBD421' }} />
-          <p 
-            className="font-normal text-[13px] leading-[18px]"
-            style={{ color: colors.textPrimary }}
-          >
-            {language === 'sv' ? 'Lyssnar... Prata på svenska' : 'Listening... Speak in English'}
-          </p>
-        </div>
+        <Alert variant="highlight" size="sm" role="status" aria-live="polite" className="animate-in fade-in slide-in-from-top-2 duration-slow">
+          <AudioLines className="animate-pulse" />
+          <p>{language === 'sv' ? 'Lyssnar... Prata på svenska' : 'Listening... Speak in English'}</p>
+        </Alert>
       )}
     </div>
   );

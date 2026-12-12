@@ -37,11 +37,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Local shortcut to the design system. Imported only under `next dev`, so
+  // the production build doesn't contain it at all
+  const DevNav = process.env.NODE_ENV === 'development' ? (await import('../components/DevNav')).DevNav : null;
+
   return (
     // suppressHydrationWarning: browser extensions (like the Google Analytics
     // opt-out add-on) add attributes to <html> before React loads
@@ -50,7 +54,10 @@ export default function RootLayout({
         {/* The hero photo is the first thing that should load */}
         <link rel="preload" as="image" href="/images/max-profile.png" fetchPriority="high" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {DevNav && <DevNav />}
+      </body>
     </html>
   );
 }

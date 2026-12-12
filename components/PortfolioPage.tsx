@@ -2,30 +2,43 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import svgPaths from "../imports/svg-sevsv6x2yc";
 // Main image, compressed (about 580 KB) and served from the site itself.
 // 1052px wide, twice the 526px it's shown at for sharp screens. Preloaded in
 // app/layout.tsx so it's the first thing the browser fetches.
 const imgMaxT13 = "/images/max-profile.png";
 import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, ChatSuggestion, CompanyProfile, FitCheck, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
 import { FitCheckCard } from './FitCheckCard';
-import { ExternalLink, Menu, X } from 'lucide-react';
+import { BookOpen, Brain, Image as ImageIcon, Menu, X } from 'lucide-react';
 import { ThinkingStatus } from './ThinkingStatus';
-import { LuminousFilaments } from './LuminousFilaments';
-import { EyeGlow } from './EyeGlow';
-import { HeadCable } from './HeadCable';
-import { HeadJack, JACK_TOP, type JackPhase } from './HeadJack';
-import { BrainIllustration, ImageIllustration, BookIllustration } from './ComingSoonIcons';
+import { LuminousFilaments } from '@/design-system/decor/luminous-filaments';
+import { EyeGlow } from '@/design-system/decor/eye-glow';
+import { HeadCable } from '@/design-system/decor/head-cable';
+import { HeadJack, JACK_TOP, type JackPhase } from '@/design-system/decor/head-jack';
 import { SearchInput, SearchInputRef } from './SearchInput';
-import BetaTag from '../imports/BetaTag';
+import { Badge } from '@/design-system/ui/badge';
+import { Button } from '@/design-system/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/design-system/ui/dialog';
+import { ChatImage, ChatLink, ChatMessage as MessageBubble } from '@/design-system/chat/chat-message';
+import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
+import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
+import { QuickReply } from '@/design-system/chat/quick-reply';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
+import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/design-system/ui/sheet';
+import { Shimmer } from '@/design-system/ui/skeleton';
+import { Heading, Text } from '@/design-system/ui/typography';
+import { FeatureItem } from '@/design-system/layout/feature-item';
+import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
+import { PhotoCaption } from '@/design-system/layout/photo-caption';
+import { SkipLink } from '@/design-system/layout/skip-link';
+import { duration, ease } from '@/design-system/motion';
 import { CookieConsent } from './CookieConsent';
 import { trackChatMessage, trackChatStarted, trackChatEnd, trackChatError, detectUnknownResponse, generateSessionId, rememberVisitorName } from '../utils/analytics';
 import { saveLanguagePreference, getLanguagePreference } from '../utils/language-cookie';
 
 // App version
-// Glowing purple eyes on the hero photo (components/EyeGlow.tsx), set to true to turn on
+// Glowing purple eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
 const SHOW_EYE_GLOW = false;
-// Glowing filaments fanning up from the head (components/LuminousFilaments.tsx), set to true to turn on
+// Glowing filaments fanning up from the head (design-system/decor/luminous-filaments.tsx), set to true to turn on
 const SHOW_HEAD_FILAMENTS = false;
 
 const APP_VERSION = 'v1.3.2';
@@ -193,8 +206,6 @@ export function PortfolioPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isChatMode, setIsChatMode] = useState(false);
   const [quotaErrorCount, setQuotaErrorCount] = useState(0);
-  // Dark mode only for now, the light colors are kept for later
-  const [theme] = useState<'light' | 'dark'>('dark');
   const [language, setLanguage] = useState<'en' | 'sv'>('en');
   const [whoName, setWhoName] = useState<string | null>(null);
   // The hero photo, the background cables start at the head
@@ -216,8 +227,6 @@ export function PortfolioPage() {
   const heroSearchRef = useRef<HTMLDivElement>(null);
   // The chat input, a short piece of cable plugs into it while chatting
   const chatSearchRef = useRef<HTMLDivElement>(null);
-  // Right-click menu on the "Continue the conversation" card
-  const [conversationMenu, setConversationMenu] = useState<{ x: number; y: number } | null>(null);
   const [whoCompany, setWhoCompany] = useState<CompanyProfile | null>(null);
   const [whoLogoFailed, setWhoLogoFailed] = useState(false);
   const [whoReady, setWhoReady] = useState(false);
@@ -385,27 +394,7 @@ export function PortfolioPage() {
 
   const t = translations[language];
 
-  // Theme colors
-  const colors = {
-    bg: theme === 'light' ? '#f5f5f7' : '#0a0118',
-    navBg: theme === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(10, 1, 24, 0.8)',
-    cardBg: theme === 'light' ? '#ffffff' : '#1a0a2e',
-    textPrimary: theme === 'light' ? '#1d1d1f' : '#ffffff',
-    textSecondary: theme === 'light' ? '#6e6e73' : '#c7c1cc',
-    textTertiary: theme === 'light' ? '#86868b' : '#968fa6',
-    border: theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.2)',
-    borderLight: theme === 'light' ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.1)',
-    inputBg: theme === 'light' ? '#f5f5f7' : 'rgba(255, 255, 255, 0.05)',
-    inputBorder: theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.2)',
-    inputFocus: theme === 'light' ? 'rgba(115, 57, 255, 0.3)' : 'rgba(115, 57, 255, 0.5)',
-    messageBg: theme === 'light' ? '#f5f5f7' : 'rgba(255, 255, 255, 0.05)',
-    userMessageBg: theme === 'light' ? '#7339ff' : '#7339ff',
-    userMessageText: '#ffffff',
-    linkColor: theme === 'light' ? '#7339ff' : '#9d7aff',
-    hoverBg: theme === 'light' ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)',
-    activeBg: theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)',
-  };
-
+  // Colors for inline styles, read from the design tokens (styles/globals.css)
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -426,25 +415,20 @@ export function PortfolioPage() {
     } catch {}
   }, [messages, visitorBrief, fitCheckStatus]);
 
+  // The mobile menu only exists below md, close it if the window grows past that
   useEffect(() => {
-    if (!conversationMenu) return;
-    const close = () => setConversationMenu(null);
-    const closeOnEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    window.addEventListener('pointerdown', close);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('pointerdown', close);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [conversationMenu]);
+    if (!isMobileMenuOpen) return;
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const close = () => { if (desktop.matches) setIsMobileMenuOpen(false); };
+    close();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, [isMobileMenuOpen]);
 
   // Hidden helper for Max: forget the saved conversation
   const handleDeleteSavedConversation = () => {
     try { localStorage.removeItem(SAVED_CONVERSATION_KEY); } catch {}
     setSavedConversation(null);
-    setConversationMenu(null);
   };
 
   // Ready once the fonts and the hero photo (when it's shown) have loaded,
@@ -797,14 +781,7 @@ export function PortfolioPage() {
         if (!imageUrl) {
           parts.push(altText);
         } else parts.push(
-          <img
-            key={match.index}
-            src={imageUrl}
-            alt={altText}
-            className="w-full max-w-[400px] rounded-[8px] my-[12px] border border-[rgba(255,255,255,0.2)]"
-            loading="lazy"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          />
+          <ChatImage key={match.index} src={imageUrl} alt={altText} />
         );
       } else if (match[4]) {
         // Markdown link [text](url)
@@ -813,29 +790,27 @@ export function PortfolioPage() {
         if (!linkUrl) {
           parts.push(linkText);
         } else parts.push(
-          <a
+          <ChatLink
             key={match.index}
             href={linkUrl}
             target={linkUrl.startsWith('http') ? '_blank' : undefined}
             rel={linkUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-            className="underline hover:text-[#ebd421] focus:text-[#ebd421] focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-sm transition-colors"
           >
             {linkText}
-          </a>
+          </ChatLink>
         );
       } else if (match[7]) {
         // Plain URL
         const url = match[7];
         parts.push(
-          <a
+          <ChatLink
             key={match.index}
             href={url}
             target={url.startsWith('http') ? '_blank' : undefined}
             rel={url.startsWith('http') ? 'noopener noreferrer' : undefined}
-            className="underline hover:text-[#ebd421] focus:text-[#ebd421] focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-sm transition-colors"
           >
             {url}
-          </a>
+          </ChatLink>
         );
       } else if (match[8]) {
         // Bold **text**, which can itself contain links
@@ -859,12 +834,7 @@ export function PortfolioPage() {
 
   return (
     <div 
-      className="min-h-screen flex flex-col relative transition-colors duration-300" 
-      style={{ 
-        background: theme === 'light' 
-          ? 'linear-gradient(to bottom, #f5f5f7, #e8e8ed)' 
-          : 'linear-gradient(to bottom, #170641, #130521)' 
-      }}
+      className="relative flex min-h-screen flex-col bg-linear-to-b from-background-top to-background"
       data-name="Front Page"
     >
       {/* Everything fades in together once loaded. The hide rule is !important
@@ -874,124 +844,63 @@ export function PortfolioPage() {
       {!pageVisible && <style dangerouslySetInnerHTML={{ __html: `[data-name="Front Page"] > * { opacity: 0 !important; }` }} />}
 
       
-      {/* Cables from the head in the hero photo, dark mode only */}
-      {SHOW_HEAD_FILAMENTS && theme === 'dark' && <LuminousFilaments anchorRef={heroImageRef} />}
-      {/* Cable into the search field, dark mode only. With the filaments off it
-          runs all the way from the head (route="all") */}
-      {theme === 'dark' && !isChatMode && (
+      {/* Cables from the head in the hero photo */}
+      {SHOW_HEAD_FILAMENTS && <LuminousFilaments anchorRef={heroImageRef} />}
+      {/* Cable into the search field. With the filaments off it runs all the
+          way from the head (route="all") */}
+      {!isChatMode && (
         <HeadCable headRef={heroImageRef} fieldRef={heroSearchRef} route={SHOW_HEAD_FILAMENTS ? 'field' : 'all'} headX={JACK_TOP.x} headY={JACK_TOP.y} headAnchorRef={jackExitRef} started={SHOW_HEAD_FILAMENTS ? pageVisible : jackPlugged} />
       )}
-      {theme === 'dark' && isChatMode && (
+      {isChatMode && (
         <HeadCable headRef={heroImageRef} fieldRef={chatSearchRef} route="chat" />
       )}
 
-      {conversationMenu && (
-        <div
-          role="menu"
-          className="fixed z-[300] min-w-[200px] rounded-[10px] border p-[4px] shadow-lg"
-          style={{ left: conversationMenu.x, top: conversationMenu.y, backgroundColor: theme === 'light' ? '#ffffff' : '#21123c', borderColor: colors.border }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            autoFocus
-            onClick={handleDeleteSavedConversation}
-            className="w-full rounded-[6px] px-[10px] py-[8px] text-left text-[14px] transition-colors duration-150 hover:bg-[rgba(255,255,255,0.08)] focus:outline-none focus-visible:bg-[rgba(255,255,255,0.08)]"
-            style={{ color: theme === 'light' ? '#c4291c' : '#ff9a9a' }}
-          >
-            {language === 'sv' ? '🗑️ Ta bort konversationen' : '🗑️ Delete conversation'}
-          </button>
-        </div>
-      )}
-
-      {/* Skip to main content link for screen readers */}
-      <a 
-        href="#main-content" 
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[200] focus:bg-[#7339ff] focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:outline-none focus:ring-2 focus:ring-white"
-      >
-        Skip to main content
-      </a>
+      <SkipLink />
 
       {/* Page content container - centered max-width wrapper */}
       <div className="flex flex-col h-screen items-center relative w-full">
-        <div className="flex flex-col h-full max-w-[1232px] w-full relative" data-name="Page content">
-          <div aria-hidden="true" className="absolute border-[0px_1px] border-[rgba(255,255,255,0.15)] border-dashed inset-0 pointer-events-none" />
-          
+        <div className="relative flex h-full w-full max-w-page flex-col" data-name="Page content">
+
           {/* Navbar - fixed at top, not part of hero centering */}
-          <nav className="box-border flex gap-[32px] h-[64px] items-center px-[12px] md:px-[16px] py-[11px] relative shrink-0 w-full justify-between transition-colors duration-300" data-name="Navbar" aria-label="Main navigation">
-            <div className="flex gap-[32px] items-center">
-              <div className="flex items-center gap-[8px]">
-                <button
-                  onClick={handleHomeClick}
-                  className="font-semibold leading-[24px] relative shrink-0 text-[16px] text-nowrap whitespace-pre transition-all duration-200 cursor-pointer hover:opacity-80 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7339ff] focus-visible:ring-opacity-50 rounded-md"
-                  style={{ color: colors.textPrimary }}
-                  aria-label="Max Thunberg, go to home page"
-                >
+          <nav className="relative flex h-16 w-full shrink-0 items-center justify-between gap-8 px-3 md:px-4" data-name="Navbar" aria-label="Main navigation">
+            <div className="flex items-center gap-8">
+              <div className="flex items-center gap-2">
+                <NavBrand onClick={handleHomeClick} aria-label="Max Thunberg, go to home page">
                   Max Thunberg
-                </button>
-                <BetaTag version={APP_VERSION} />
+                </NavBrand>
+                <Badge variant="highlight" subtle size="md" data-name="Beta tag">{APP_VERSION} Beta</Badge>
               </div>
               {/* Desktop links - hidden on mobile */}
-              <div className="hidden md:flex gap-[24px] items-center opacity-80 relative shrink-0" data-name="Links">
-                <button 
-                  onClick={handleHomeClick}
-                  className="group flex gap-[10px] items-center justify-center relative shrink-0 hover:opacity-100 focus:opacity-100 active:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-2 py-1 min-h-[44px] overflow-hidden"
-                  aria-label="Go to home page"
-                >
-                  <div className="relative">
-                    <p 
-                      className="font-normal leading-[24px] relative shrink-0 group-hover:underline text-[16px] text-nowrap whitespace-pre transition-all duration-200" 
-                      style={{ color: colors.textSecondary }}
-                    >
-                      {translations[navbarLanguage].home}
-                    </p>
-                    {skeletonStage === 'navbar' && (
-                      <div 
-                        className="absolute inset-0 rounded"
-                        style={{
-                          background: 'linear-gradient(90deg, transparent 0%, rgba(115, 57, 255, 0.6) 50%, transparent 100%)',
-                          animation: 'shimmer 1s ease-in-out',
-                        }}
-                      />
-                    )}
-                  </div>
-                </button>
-                <button 
-                  onClick={handleLinkedInClick}
-                  className="group flex gap-[6px] items-center justify-center relative shrink-0 hover:opacity-100 focus:opacity-100 active:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-2 py-1 min-h-[44px]"
-                  aria-label="Visit LinkedIn profile"
-                >
-                  <p className="font-normal leading-[24px] relative shrink-0 group-hover:underline text-[16px] text-nowrap whitespace-pre transition-all duration-200" style={{ color: colors.textSecondary }}>LinkedIn</p>
-                  <ExternalLink className="w-4 h-4 transition-colors duration-200" style={{ color: colors.textSecondary }} />
-                </button>
-                <button 
-                  onClick={handlePortfolioClick}
-                  className="group flex gap-[6px] items-center justify-center relative shrink-0 hover:opacity-100 focus:opacity-100 active:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-2 py-1 min-h-[44px]"
-                  aria-label="Visit portfolio website"
-                >
-                  <p className="font-normal leading-[24px] relative shrink-0 group-hover:underline text-[16px] text-nowrap whitespace-pre transition-all duration-200" style={{ color: colors.textSecondary }}>{translations[navbarLanguage].portfolio}</p>
-                  <ExternalLink className="w-4 h-4 transition-colors duration-200" style={{ color: colors.textSecondary }} />
-                </button>
-                <button 
-                  onClick={() => setShowUpcomingPlansModal(true)}
-                  className="group flex gap-[6px] items-center justify-center relative shrink-0 hover:opacity-100 focus:opacity-100 active:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-2 py-1 min-h-[44px]"
-                  aria-label="View coming soon features"
-                >
-                  <p className="font-normal leading-[24px] relative shrink-0 group-hover:underline text-[16px] text-nowrap whitespace-pre transition-all duration-200" style={{ color: colors.textSecondary }}>{translations[navbarLanguage].comingSoon}</p>
-                </button>
+              <div className="hidden items-center gap-6 md:flex" data-name="Links">
+                <NavLink onClick={handleHomeClick} aria-label="Go to home page" className="overflow-hidden">
+                  <span className="relative">
+                    {translations[navbarLanguage].home}
+                    {skeletonStage === 'navbar' && <Shimmer />}
+                  </span>
+                </NavLink>
+                <NavLink external onClick={handleLinkedInClick} aria-label="Visit LinkedIn profile">
+                  LinkedIn
+                </NavLink>
+                <NavLink external onClick={handlePortfolioClick} aria-label="Visit portfolio website">
+                  {translations[navbarLanguage].portfolio}
+                </NavLink>
+                <NavLink onClick={() => setShowUpcomingPlansModal(true)} aria-label="View coming soon features">
+                  {translations[navbarLanguage].comingSoon}
+                </NavLink>
               </div>
             </div>
-            
+
             {/* Hamburger menu button - visible only on mobile */}
-            <button
+            <Button
+              variant="ghost"
+              size="icon-lg"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden flex items-center justify-center relative shrink-0 opacity-80 hover:opacity-100 focus:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md p-2 min-h-[44px] min-w-[44px]"
+              className="opacity-80 hover:opacity-100 md:hidden"
               aria-label="Open navigation menu"
               aria-expanded={isMobileMenuOpen}
             >
-              <Menu className="w-6 h-6 transition-colors duration-200" style={{ color: colors.textPrimary }} />
-            </button>
+              <Menu />
+            </Button>
           </nav>
 
           {/* CHAT MODE LAYOUT */}
@@ -1004,8 +913,8 @@ export function PortfolioPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 20 }}
-                  transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
-                  className="custom-scrollbar basis-0 box-border grow min-h-px min-w-px overflow-x-clip overflow-y-auto pt-[16px] relative shrink-0 w-screen ml-[calc(50%-50vw)]"
+                  transition={{ duration: duration.slower, ease }}
+                  className="custom-scrollbar relative ml-[calc(50%-50vw)] min-h-px w-screen min-w-px shrink-0 grow basis-0 overflow-x-clip overflow-y-auto pt-4"
                   data-name="Chat"
                   role="log"
                   aria-live="polite"
@@ -1013,119 +922,56 @@ export function PortfolioPage() {
                   id="main-content"
                 >
                   {/* Content keeps max width while the scrollbar sits at the screen edge */}
-                  <div className="flex flex-col gap-[16px] items-center w-full max-w-[768px] mx-auto px-[12px] md:px-[16px] pb-[40px]">
+                  <div className="mx-auto flex w-full max-w-chat flex-col items-center gap-4 px-3 pb-10 md:px-4">
                   {messages.map((message, index) => (
                     <motion.div
                       key={index}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                      className={`flex flex-col gap-[10px] ${message.type === 'user' ? 'items-end' : 'items-start'} relative w-full`}
+                      transition={{ duration: duration.slow, ease }}
+                      className={`relative flex w-full flex-col gap-2.5 ${message.type === 'user' ? 'items-end' : 'items-start'}`}
                       data-name={message.type === 'user' ? 'Question Container' : 'Response container'}
-                      role={message.type === 'error' ? 'alert' : undefined}
                     >
                       {message.type === 'user' ? (
-                        <div className="bg-[rgba(255,255,255,0.05)] max-w-[480px] relative rounded-[12px]" data-name="User query">
-                          <div className="box-border flex gap-[10px] items-center justify-center overflow-clip px-[16px] py-[12px] relative rounded-[inherit]">
-                            <p className="font-normal leading-[24px] relative text-[16px] text-white whitespace-pre-wrap">{message.content}</p>
-                          </div>
-                          <div aria-hidden="true" className="absolute border border-[rgba(255,255,255,0.2)] border-solid inset-0 pointer-events-none rounded-[12px]" />
-                        </div>
+                        <MessageBubble from="user">{message.content}</MessageBubble>
                       ) : (
-                        <div 
-                          className="max-w-[480px] relative rounded-[12px]" 
-                          style={{ 
-                            backgroundColor: message.type === 'error' 
-                              ? 'rgba(255,154,154,0.1)' 
-                              : 'rgba(255,255,255,0)' 
-                          }}
-                          data-name="Response"
-                        >
-                          <div className="box-border flex gap-[10px] items-center justify-center overflow-clip relative rounded-[inherit]">
-                            <p className="font-normal leading-[24px] relative text-[16px] text-white whitespace-pre-wrap">
-                              {parseMessageWithLinks(getMessageContent(message.content))}
-                            </p>
-                          </div>
-                          <div 
-                            aria-hidden="true" 
-                            className="absolute border border-solid inset-0 pointer-events-none rounded-[12px]" 
-                            style={{ 
-                              borderColor: message.type === 'error' 
-                                ? 'rgba(255,154,154,0.5)' 
-                                : 'rgba(255,255,255,0)'
-                            }}
-                          />
-                        </div>
+                        <MessageBubble from={message.type === 'error' ? 'error' : 'assistant'}>
+                          {parseMessageWithLinks(getMessageContent(message.content))}
+                        </MessageBubble>
                       )}
                       {message.suggestions && message.suggestions.length > 0 && (
-                        <div className="w-full max-w-[480px]" data-name="Suggestion cards">
-                          <p className="mb-[10px] text-[16px] font-semibold leading-[24px]" style={{ color: colors.textPrimary }}>
-                            Want to dig deeper? Here's where to look:
-                          </p>
-                          <div className="flex flex-col gap-[8px]">
+                        <LinkCardGroup title="Want to dig deeper? Here's where to look:">
                             {message.suggestions.map((suggestion) => (
-                              <a
+                              <LinkCard
                                 key={suggestion.url}
                                 href={safeUrl(suggestion.url) ?? undefined}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group flex gap-[12px] rounded-[12px] border px-[12px] py-[12px] bg-[var(--card-bg)] hover:bg-[var(--card-bg-hover)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7339ff]"
-                                style={{
-                                  borderColor: colors.border,
-                                  // Same background and hover as the search input
-                                  '--card-bg': theme === 'light' ? '#e8e8ed' : '#21123c',
-                                  '--card-bg-hover': theme === 'light' ? '#dcdce0' : '#271641',
-                                } as React.CSSProperties}
-                              >
-                                {suggestion.emoji && (
-                                  <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] text-[20px]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }} aria-hidden="true">
-                                    {suggestion.emoji}
-                                  </span>
-                                )}
-                                <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                                  <span className="flex items-center justify-between gap-[8px] text-[14px] font-semibold" style={{ color: colors.textPrimary }}>
-                                    <span className="truncate">{suggestion.label}</span>
-                                    <ExternalLink className="h-[14px] w-[14px] shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-                                  </span>
-                                  <span className="text-[13px] leading-[18px]" style={{ color: colors.textSecondary }}>{suggestion.description}</span>
-                                  {suggestion.domain && (
-                                    <span className="text-[12px] leading-[16px] opacity-60" style={{ color: colors.textSecondary }}>{suggestion.domain}</span>
-                                  )}
-                                </span>
-                              </a>
+                                icon={suggestion.emoji}
+                                title={suggestion.label}
+                                description={suggestion.description}
+                                meta={suggestion.domain}
+                              />
                             ))}
-                          </div>
-                        </div>
+                        </LinkCardGroup>
                       )}
                       {message.fitCheck && (
                         <FitCheckCard
                           fitCheck={message.fitCheck}
                           language={language}
-                          theme={theme}
                           onHandoff={handleHandoff}
                         />
                       )}
                       {message.fitCheckOffered && fitCheckStatus === 'offered' && index === messages.length - 1 && !isLoading && (
-                        <button
-                          type="button"
+                        <QuickReply
                           onClick={() => handleSubmit(language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅", true)}
-                          className="rounded-[12px] border px-[16px] py-[10px] text-[14px] font-semibold bg-[var(--card-bg)] hover:bg-[var(--card-bg-hover)] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7339ff]"
-                          style={{
-                            borderColor: colors.border,
-                            color: colors.textPrimary,
-                            // Same background and hover as the search input
-                            '--card-bg': theme === 'light' ? '#e8e8ed' : '#21123c',
-                            '--card-bg-hover': theme === 'light' ? '#dcdce0' : '#271641',
-                          } as React.CSSProperties}
                         >
                           {language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅"}
-                        </button>
+                        </QuickReply>
                       )}
                       {message.suggestionFooter && (
-                        <div className="max-w-[480px]" data-name="Suggestion footer">
-                          <p className="font-normal leading-[24px] relative text-[16px] text-white whitespace-pre-wrap">
+                        <div className="max-w-120" data-name="Suggestion footer">
+                          <Text className="whitespace-pre-wrap">
                             {parseMessageWithLinks(message.suggestionFooter)}
-                          </p>
+                          </Text>
                         </div>
                       )}
                     </motion.div>
@@ -1135,10 +981,10 @@ export function PortfolioPage() {
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="flex flex-col gap-[10px] items-start relative w-full"
+                      className="relative flex w-full flex-col items-start gap-2.5"
                       aria-label="Loading response"
                     >
-                      <ThinkingStatus language={language} color={colors.textSecondary} />
+                      <ThinkingStatus language={language} />
                     </motion.div>
                   )}
                   </div>
@@ -1146,7 +992,7 @@ export function PortfolioPage() {
               </AnimatePresence>
 
               {/* Search input - fixed at bottom */}
-              <div ref={chatSearchRef} className="box-border flex flex-col gap-[8px] items-start pb-[16px] pt-0 px-[12px] md:px-[16px] relative shrink-0 w-full max-w-[768px] mx-auto transition-colors duration-300" data-name="Search input" style={{ backgroundColor: theme === 'light' ? '#f5f5f7' : 'transparent' }}>
+              <div ref={chatSearchRef} className="relative mx-auto flex w-full max-w-chat shrink-0 flex-col items-start gap-2 px-3 pb-4 md:px-4" data-name="Search input">
                 <SearchInput
                   ref={searchInputRef}
                   value={question}
@@ -1155,7 +1001,6 @@ export function PortfolioPage() {
                   disabled={isLoading}
                   isLoading={isLoading}
                   showDisclaimer={isChatMode}
-                  theme={theme}
                   placeholder={translations[searchLanguage].placeholder}
                   disclaimerText={translations[disclaimerLanguage].disclaimer}
                   language={searchLanguage}
@@ -1168,7 +1013,7 @@ export function PortfolioPage() {
             </>
           ) : (
             /* HERO MODE LAYOUT */
-            <div className="flex-1 flex items-end px-[12px] md:px-[16px] relative w-full" data-name="Hero Section Wrapper">
+            <div className="relative flex w-full flex-1 items-end px-3 md:px-4" data-name="Hero Section Wrapper">
               {/* Mobile background image - only visible on mobile screens */}
               <div 
                 className="absolute inset-0 lg:hidden pointer-events-none flex items-end justify-center"
@@ -1186,27 +1031,21 @@ export function PortfolioPage() {
               {/* Hero Section - the actual hero content */}
               <div className="flex items-end w-full h-full relative z-10" data-name="Hero Section">
                 {/* Main container - Left side */}
-                <div className="basis-0 flex flex-col gap-[24px] grow items-start justify-end lg:justify-center min-h-px min-w-px relative shrink-0 h-full pb-[32px] lg:pb-0" data-name="Main container">
+                <div className="relative flex h-full min-h-px min-w-px shrink-0 grow basis-0 flex-col items-start justify-end gap-6 pb-8 lg:justify-center lg:pb-0" data-name="Main container">
                 <main id="main-content">
                   {/* Text container */}
-                  <div className="content-stretch flex flex-col gap-[12px] items-start relative shrink-0 w-full overflow-hidden" data-name="Text container">
-                    <h1 
-                      className="font-semibold leading-[52px] relative shrink-0 text-[44px] w-full max-w-[640px] transition-colors duration-300" 
-                      style={{ color: colors.textPrimary }}
-                    >
+                  <div className="relative flex w-full shrink-0 flex-col items-start gap-3 overflow-hidden" data-name="Text container">
+                    <Heading as="h1" size="display" className="w-full max-w-hero">
                       {t.heroTitle}
-                    </h1>
-                    <p 
-                      className="font-normal leading-[24px] relative shrink-0 text-[16px] w-full max-w-[640px] transition-colors duration-300" 
-                      style={{ color: colors.textSecondary }}
-                    >
+                    </Heading>
+                    <Text tone="muted" className="w-full max-w-hero">
                       {t.heroSubtitle}
-                    </p>
+                    </Text>
                   </div>
                 </main>
 
                   {/* Search input */}
-                  <div ref={heroSearchRef} className="flex flex-col gap-[8px] items-start relative shrink-0 w-full max-w-[640px]" data-name="Search input">
+                  <div ref={heroSearchRef} className="relative flex w-full max-w-hero shrink-0 flex-col items-start gap-2" data-name="Search input">
                     <SearchInput
                       ref={searchInputRef}
                       value={question}
@@ -1215,7 +1054,6 @@ export function PortfolioPage() {
                       disabled={isLoading}
                       isLoading={isLoading}
                       showDisclaimer={isChatMode}
-                      theme={theme}
                       placeholder={translations[searchLanguage].placeholder}
                       disclaimerText={translations[disclaimerLanguage].disclaimer}
                       language={searchLanguage}
@@ -1225,19 +1063,14 @@ export function PortfolioPage() {
                       showVoiceButton={true}
                     />
                     {(hasWhoCard || savedConversation) && (
-                      <div className="flex flex-wrap gap-[12px] w-full pt-[8px]" data-name="Prompt suggestions">
+                      <div className="flex w-full flex-wrap gap-3 pt-2" data-name="Prompt suggestions">
                         {hasWhoCard && (
-                        <button
-                          type="button"
+                        <PromptCard
                           onClick={() => handleSubmit(`Why should ${whoDisplayName} hire me?`)}
                           disabled={isLoading}
-                          className="relative overflow-hidden flex items-center gap-[12px] min-w-[220px] max-w-full rounded-[16px] px-[16px] py-[12px] text-left transition-colors duration-200 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7339ff]"
-                          style={{ backgroundColor: colors.messageBg }}
-                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = theme === 'light' ? '#e8e8ed' : 'rgba(255, 255, 255, 0.1)'}
-                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = colors.messageBg}
                           aria-busy={!whoReady}
-                        >
-                          <span className="relative w-[32px] h-[32px] shrink-0 flex items-center justify-center">
+                          title={<>Why should {whoDisplayName} hire me?</>}
+                          icon={
                             <AnimatePresence mode="wait" initial={false}>
                               {!whoReady ? (
                                 <motion.span
@@ -1245,10 +1078,9 @@ export function PortfolioPage() {
                                   initial={{ opacity: 0 }}
                                   animate={{ opacity: [0.45, 1, 0.45] }}
                                   // Exit needs its own transition, the infinite pulse would otherwise block the swap to the logo
-                                  exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
+                                  exit={{ opacity: 0, scale: 0.8, transition: { duration: duration.base } }}
                                   transition={{ opacity: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } }}
-                                  className="absolute inset-0 rounded-[8px] flex items-center justify-center font-semibold text-[14px]"
-                                  style={{ backgroundColor: theme === 'light' ? '#dcdce2' : 'rgba(255, 255, 255, 0.12)', color: colors.textSecondary }}
+                                  className="absolute inset-0 flex items-center justify-center rounded-md bg-white/[0.12] text-sm font-semibold text-muted-foreground"
                                   aria-hidden="true"
                                 >
                                   {(whoName ?? '?').charAt(0).toUpperCase()}
@@ -1260,8 +1092,8 @@ export function PortfolioPage() {
                                   alt=""
                                   initial={{ opacity: 0, scale: 0.8 }}
                                   animate={{ opacity: 1, scale: 1 }}
-                                  transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
-                                  className="w-[32px] h-[32px] rounded-[8px] object-contain bg-white p-[3px]"
+                                  transition={{ duration: duration.slow, ease }}
+                                  className="h-8 w-8 rounded-md bg-white object-contain p-0.75"
                                   onError={() => setWhoLogoFailed(true)}
                                 />
                               ) : (
@@ -1269,19 +1101,16 @@ export function PortfolioPage() {
                                   key="fallback"
                                   initial={{ opacity: 0, scale: 0.8 }}
                                   animate={{ opacity: 1, scale: 1 }}
-                                  className="text-[18px] leading-none"
+                                  className="text-lg leading-none"
                                   aria-hidden="true"
                                 >
                                   🤔
                                 </motion.span>
                               )}
                             </AnimatePresence>
-                          </span>
-                          <span className="flex flex-col gap-[2px] min-w-0">
-                            <span className="font-semibold text-[14px] leading-[20px] truncate" style={{ color: colors.textPrimary }}>
-                              Why should {whoDisplayName} hire me?
-                            </span>
-                            <span className="relative h-[18px] overflow-hidden">
+                          }
+                          description={
+                            <span className="relative block h-4.5 overflow-hidden">
                               <AnimatePresence mode="wait" initial={false}>
                                 <motion.span
                                   key={whoReady ? 'ready' : `step-${whoLoadingStep}`}
@@ -1289,8 +1118,7 @@ export function PortfolioPage() {
                                   animate={{ opacity: 1, y: 0 }}
                                   exit={{ opacity: 0, y: -6 }}
                                   transition={{ duration: 0.25 }}
-                                  className="block text-[13px] leading-[18px] whitespace-nowrap"
-                                  style={{ color: colors.textSecondary }}
+                                  className="block whitespace-nowrap"
                                 >
                                   {whoReady
                                     ? <>Quick pitch, portfolio &amp; CV</>
@@ -1298,50 +1126,43 @@ export function PortfolioPage() {
                                 </motion.span>
                               </AnimatePresence>
                             </span>
-                          </span>
+                          }
+                        >
                           {/* Progress bar: keeps creeping towards 95% (~45% at 6s, ~65% at 10s,
                               ~85% at 20s) so it never stalls, then completes when the lookup is done */}
                           <motion.span
-                            className="absolute left-0 bottom-0 h-[2px] bg-[#7339ff]"
+                            className="absolute bottom-0 left-0 h-0.5 bg-primary"
                             initial={{ width: '0%', opacity: 1 }}
                             animate={whoReady ? { width: '100%', opacity: 0 } : { width: '95%', opacity: 1 }}
                             transition={whoReady
-                              ? { width: { duration: 0.3 }, opacity: { duration: 0.4, delay: 0.3 } }
+                              ? { width: { duration: duration.slow }, opacity: { duration: 0.4, delay: duration.slow } }
                               : { width: { duration: 60, ease: (t: number) => 1 - Math.pow(1 - t, 6) } }}
                             aria-hidden="true"
                           />
-                        </button>
+                        </PromptCard>
                         )}
                         {savedConversation && (
-                          <button
-                            type="button"
-                            onClick={handleContinueConversation}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              setConversationMenu({ x: e.clientX, y: e.clientY });
-                            }}
-                            disabled={isLoading}
-                            className="relative overflow-hidden flex items-center gap-[12px] min-w-[220px] max-w-full rounded-[16px] px-[16px] py-[12px] text-left transition-colors duration-200 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7339ff]"
-                            style={{ backgroundColor: colors.messageBg }}
-                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = theme === 'light' ? '#e8e8ed' : 'rgba(255, 255, 255, 0.1)'}
-                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = colors.messageBg}
-                          >
-                            <span
-                              className="w-[32px] h-[32px] shrink-0 rounded-[8px] flex items-center justify-center text-[18px] leading-none"
-                              style={{ backgroundColor: theme === 'light' ? '#dcdce2' : 'rgba(255, 255, 255, 0.12)' }}
-                              aria-hidden="true"
-                            >
-                              💬
-                            </span>
-                            <span className="flex flex-col gap-[2px] min-w-0">
-                              <span className="font-semibold text-[14px] leading-[20px] truncate" style={{ color: colors.textPrimary }}>
-                                {language === 'sv' ? 'Fortsätt konversationen' : 'Continue the conversation'}
-                              </span>
-                              <span className="block text-[13px] leading-[18px] truncate max-w-[260px]" style={{ color: colors.textSecondary }}>
-                                “{[...savedConversation.messages].reverse().find((m) => m.type === 'user')?.content}”
-                              </span>
-                            </span>
-                          </button>
+                          // Right-click (or long press) offers to forget the saved conversation
+                          <ContextMenu>
+                            <ContextMenuTrigger asChild disabled={isLoading}>
+                              <PromptCard
+                                onClick={handleContinueConversation}
+                                disabled={isLoading}
+                                icon={<PromptCardIcon>💬</PromptCardIcon>}
+                                title={language === 'sv' ? 'Fortsätt konversationen' : 'Continue the conversation'}
+                                description={
+                                  <span className="block max-w-65 truncate">
+                                    “{[...savedConversation.messages].reverse().find((m) => m.type === 'user')?.content}”
+                                  </span>
+                                }
+                              />
+                            </ContextMenuTrigger>
+                            <ContextMenuContent>
+                              <ContextMenuItem variant="destructive" onSelect={handleDeleteSavedConversation}>
+                                {language === 'sv' ? '🗑️ Ta bort konversationen' : '🗑️ Delete conversation'}
+                              </ContextMenuItem>
+                            </ContextMenuContent>
+                          </ContextMenu>
                         )}
                       </div>
                     )}
@@ -1353,7 +1174,7 @@ export function PortfolioPage() {
                   <motion.div
                     initial={false}
                     exit={{ opacity: 0, x: 50 }}
-                    transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+                    transition={{ duration: duration.slower, ease }}
                     className="basis-0 hidden lg:flex grow h-full items-end min-h-px min-w-px relative shrink-0" 
                     data-name="Image container"
                   >
@@ -1361,7 +1182,7 @@ export function PortfolioPage() {
                     <div ref={heroImageRef} className="relative shrink-0" data-name="Image">
                       <img 
                         alt="Max Thunberg, UX Lead" 
-                        className="h-[701px] w-[526px] object-cover pointer-events-none transition-opacity duration-1000" 
+                        className="h-[701px] w-[526px] object-cover pointer-events-none transition-opacity duration-1000" // ds-allow: the photo fades in slowly on purpose
                         style={{ opacity: photoLoaded ? 1 : 0 }}
                         onLoad={() => setPhotoLoaded(true)}
                         fetchPriority="high"
@@ -1369,33 +1190,13 @@ export function PortfolioPage() {
                         src={imgMaxT13} 
                       />
                       {/* Metal jack the cable comes out of, when the cable runs from the head */}
-                      {theme === 'dark' && !SHOW_HEAD_FILAMENTS && photoLoaded && <HeadJack phase={jackPhase} onPlugged={() => setJackPhase('plugged')} exitRef={jackExitRef} />}
-                      {/* Eyes glow like the cables, dark mode only */}
-                      {SHOW_EYE_GLOW && theme === 'dark' && <EyeGlow />}
+                      {!SHOW_HEAD_FILAMENTS && photoLoaded && <HeadJack phase={jackPhase} onPlugged={() => setJackPhase('plugged')} exitRef={jackExitRef} />}
+                      {/* Eyes glow like the cables */}
+                      {SHOW_EYE_GLOW && <EyeGlow />}
                     </div>
 
-                    {/* Image details */}
-                    <div className="absolute bottom-[32px] left-[-255px] flex items-end gap-[12px]" data-name="Image details">
-                      <div className="flex flex-col gap-0 text-right overflow-hidden">
-                        <p 
-                          className="font-semibold text-[14px] leading-[20px] transition-colors duration-300" 
-                          style={{ color: colors.textPrimary }}
-                        >
-                          {t.title}
-                        </p>
-                        <p 
-                          className="font-normal opacity-80 text-[14px] leading-[20px] transition-colors duration-300" 
-                          style={{ color: colors.textSecondary }}
-                        >
-                          {t.subtitle}
-                        </p>
-                      </div>
-                      <div className="h-[81.5px] w-[39px] flex-shrink-0">
-                        <svg className="block size-full" fill="none" preserveAspectRatio="none" viewBox="0 0 41 87">
-                          <path d={svgPaths.pec1c610} fill="#E4BE3A" />
-                        </svg>
-                      </div>
-                    </div>
+                    {/* Name and title, the swoosh points at the photo */}
+                    <PhotoCaption title={t.title} subtitle={t.subtitle} className="absolute bottom-8 -left-[255px]" />
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -1404,223 +1205,56 @@ export function PortfolioPage() {
         </div>
       </div>
 
-      <div aria-hidden="true" className="absolute border-[0px_0px_1px] border-[rgba(255,255,255,0.15)] border-dashed inset-0 pointer-events-none" />
-
       {/* Upcoming Plans Modal */}
-      <AnimatePresence>
-        {showUpcomingPlansModal && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setShowUpcomingPlansModal(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-              aria-hidden="true"
-            />
-
-            {/* Modal */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] sm:w-[560px] max-w-[560px]"
-              style={{ x: '-50%', y: '-50%' }}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="upcoming-plans-title"
-            >
-              <div className="rounded-[16px] overflow-hidden transition-colors duration-300" style={{ backgroundColor: colors.cardBg }}>
-                <div aria-hidden="true" className="absolute border border-solid inset-0 pointer-events-none rounded-[16px] transition-colors duration-300" style={{ borderColor: colors.border }} />
-                
-                {/* Content */}
-                <div className="p-[24px] sm:p-[32px] flex flex-col gap-[24px]">
-                  {/* Header */}
-                  <div className="flex flex-col gap-[8px]">
-                    <h2 id="upcoming-plans-title" className="font-semibold text-[20px] sm:text-[24px] leading-[28px] sm:leading-[32px] transition-colors duration-300" style={{ color: colors.textPrimary }}>
-                      {t.comingSoonTitle}
-                    </h2>
-                    <p className="font-normal text-[14px] leading-[20px] transition-colors duration-300" style={{ color: colors.textSecondary }}>
-                      {t.comingSoonDescription}
-                    </p>
-                  </div>
-
-                  {/* Plans List */}
-                  <div className="flex flex-col gap-[16px]">
-                    {/* Plan 1 */}
-                    <div className="flex gap-[16px] items-start">
-                      <div className="flex items-center justify-center w-[48px] h-[48px] shrink-0">
-                        <BrainIllustration theme={theme} />
-                      </div>
-                      <div className="flex flex-col gap-[4px] flex-1">
-                        <p className="font-medium text-[15px] leading-[22px] transition-colors duration-300" style={{ color: colors.textPrimary }}>
-                          {t.plan1Title}
-                        </p>
-                        <p className="font-normal text-[14px] leading-[20px] transition-colors duration-300" style={{ color: colors.textSecondary }}>
-                          {t.plan1Description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Plan 2 */}
-                    <div className="flex gap-[16px] items-start">
-                      <div className="flex items-center justify-center w-[48px] h-[48px] shrink-0">
-                        <ImageIllustration theme={theme} />
-                      </div>
-                      <div className="flex flex-col gap-[4px] flex-1">
-                        <p className="font-medium text-[15px] leading-[22px] transition-colors duration-300" style={{ color: colors.textPrimary }}>
-                          {t.plan2Title}
-                        </p>
-                        <p className="font-normal text-[14px] leading-[20px] transition-colors duration-300" style={{ color: colors.textSecondary }}>
-                          {t.plan2Description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Plan 3 */}
-                    <div className="flex gap-[16px] items-start">
-                      <div className="flex items-center justify-center w-[48px] h-[48px] shrink-0">
-                        <BookIllustration theme={theme} />
-                      </div>
-                      <div className="flex flex-col gap-[4px] flex-1">
-                        <p className="font-medium text-[15px] leading-[22px] transition-colors duration-300" style={{ color: colors.textPrimary }}>
-                          {t.plan3Title}
-                        </p>
-                        <p className="font-normal text-[14px] leading-[20px] transition-colors duration-300" style={{ color: colors.textSecondary }}>
-                          {t.plan3Description}
-                        </p>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  {/* Close button */}
-                  <div className="flex justify-end">
-                    <button
-                      onClick={() => setShowUpcomingPlansModal(false)}
-                      className="relative px-[20px] py-[12px] sm:py-[10px] rounded-[8px] font-medium text-[14px] leading-[20px] active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-opacity-50 min-h-[44px] overflow-hidden"
-                      style={{ 
-                        backgroundColor: theme === 'light' ? '#e8e8ed' : '#21123c',
-                        color: colors.textPrimary
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = theme === 'light' ? '#dcdce0' : '#271641'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = theme === 'light' ? '#e8e8ed' : '#21123c'}
-                    >
-                      <div 
-                        aria-hidden="true" 
-                        className="absolute border border-solid inset-0 pointer-events-none rounded-[8px] transition-colors duration-200" 
-                        style={{ borderColor: theme === 'light' ? 'rgba(0, 0, 0, 0.15)' : '#4d4164' }}
-                      />
-                      <span className="relative z-10">{t.comingSoonClose}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <Dialog open={showUpcomingPlansModal} onOpenChange={setShowUpcomingPlansModal}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t.comingSoonTitle}</DialogTitle>
+            <DialogDescription>{t.comingSoonDescription}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <FeatureItem icon={<Brain />} title={t.plan1Title} description={t.plan1Description} />
+            <FeatureItem icon={<ImageIcon />} title={t.plan2Title} description={t.plan2Description} />
+            <FeatureItem icon={<BookOpen />} title={t.plan3Title} description={t.plan3Description} />
+          </div>
+          <div className="flex justify-end">
+            <DialogClose asChild>
+              <Button variant="secondary">{t.comingSoonClose}</Button>
+            </DialogClose>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile Menu - Fullscreen */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[150] md:hidden"
-              aria-hidden="true"
-            />
-
-            {/* Menu Panel */}
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed inset-0 z-[151] md:hidden"
-              style={{
-                background: theme === 'light'
-                  ? 'linear-gradient(to bottom, #f5f5f7, #e8e8ed)'
-                  : 'linear-gradient(to bottom, #170641, #130521)'
-              }}
-            >
-              {/* Header with close button */}
-              <div className="flex items-center justify-between px-[12px] md:px-[16px] py-[11px] h-[64px] transition-colors duration-300">
-                <p className="font-semibold leading-[24px] text-[16px] transition-colors duration-300" style={{ color: colors.textPrimary }}>Max Thunberg</p>
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-center relative shrink-0 opacity-80 hover:opacity-100 focus:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md p-2 min-h-[44px] min-w-[44px]"
-                  aria-label="Close navigation menu"
-                >
-                  <X className="w-6 h-6 transition-colors duration-200" style={{ color: colors.textPrimary }} />
-                </button>
-              </div>
-
-              {/* Menu items */}
-              <nav className="flex flex-col gap-[8px] px-[12px] md:px-[16px] py-[32px]" aria-label="Mobile navigation">
-                <button
-                  onClick={() => {
-                    handleHomeClick();
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="group flex gap-[10px] items-center relative shrink-0 hover:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-4 py-3 min-h-[56px]"
-                  style={{ backgroundColor: colors.hoverBg }}
-                >
-                  <p className="font-medium text-[18px] transition-all duration-200" style={{ color: colors.textPrimary }}>
-                    {translations[navbarLanguage].home}
-                  </p>
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleLinkedInClick();
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="group flex gap-[10px] items-center justify-between relative shrink-0 hover:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-4 py-3 min-h-[56px]"
-                  style={{ backgroundColor: colors.hoverBg }}
-                >
-                  <p className="font-medium text-[18px] transition-all duration-200" style={{ color: colors.textPrimary }}>LinkedIn</p>
-                  <ExternalLink className="w-5 h-5 transition-colors duration-200" style={{ color: colors.textSecondary }} />
-                </button>
-
-                <button
-                  onClick={() => {
-                    handlePortfolioClick();
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="group flex gap-[10px] items-center justify-between relative shrink-0 hover:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-4 py-3 min-h-[56px]"
-                  style={{ backgroundColor: colors.hoverBg }}
-                >
-                  <p className="font-medium text-[18px] transition-all duration-200" style={{ color: colors.textPrimary }}>{translations[navbarLanguage].portfolio}</p>
-                  <ExternalLink className="w-5 h-5 transition-colors duration-200" style={{ color: colors.textSecondary }} />
-                </button>
-
-                <button
-                  onClick={() => {
-                    setShowUpcomingPlansModal(true);
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="group flex gap-[10px] items-center relative shrink-0 hover:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#7339ff] focus:ring-opacity-50 rounded-md px-4 py-3 min-h-[56px]"
-                  style={{ backgroundColor: colors.hoverBg }}
-                >
-                  <p className="font-medium text-[18px] transition-all duration-200" style={{ color: colors.textPrimary }}>{translations[navbarLanguage].comingSoon}</p>
-                </button>
-              </nav>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+        <SheetContent fullScreen aria-describedby={undefined}>
+          <div className="flex h-16 items-center justify-between px-3">
+            <SheetTitle className="text-base font-semibold">Max Thunberg</SheetTitle>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon-lg" className="opacity-80 hover:opacity-100" aria-label="Close navigation menu">
+                <X />
+              </Button>
+            </SheetClose>
+          </div>
+          <nav className="flex flex-col gap-2 px-3 py-8" aria-label="Mobile navigation">
+            <MenuItem onClick={() => { handleHomeClick(); setIsMobileMenuOpen(false); }}>
+              {translations[navbarLanguage].home}
+            </MenuItem>
+            <MenuItem external onClick={() => { handleLinkedInClick(); setIsMobileMenuOpen(false); }}>
+              LinkedIn
+            </MenuItem>
+            <MenuItem external onClick={() => { handlePortfolioClick(); setIsMobileMenuOpen(false); }}>
+              {translations[navbarLanguage].portfolio}
+            </MenuItem>
+            <MenuItem onClick={() => { setIsMobileMenuOpen(false); setShowUpcomingPlansModal(true); }}>
+              {translations[navbarLanguage].comingSoon}
+            </MenuItem>
+          </nav>
+        </SheetContent>
+      </Sheet>
 
       {/* Cookie Consent */}
-      <CookieConsent theme={theme} language={language} />
+      <CookieConsent language={language} />
 
     </div>
   );
