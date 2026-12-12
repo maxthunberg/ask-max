@@ -12,68 +12,68 @@
   --font-sans: 'Gunilla Sans', system-ui, sans-serif;
 
   /* Page */
-  --color-background: #130521;          /* Bottom of the page gradient */
-  --color-background-top: #170641;      /* Top of the page gradient */
-  --color-foreground: #ffffff;          /* Primary text */
+  --color-background: #0b1811;          /* Bottom of the page gradient */
+  --color-background-top: #0f2419;      /* Top of the page gradient */
+  --color-foreground: #fbf7ef;          /* Primary text */
 
   /* Text */
-  --color-body: rgb(255 255 255 / 0.8); /* Running text. Bold and headings use foreground */
-  --color-muted-foreground: #c7c1cc;    /* Secondary text */
-  --color-subtle-foreground: #968fa6;   /* Tertiary text, captions */
+  --color-body: rgb(251 247 239 / 0.8); /* Running text. Bold and headings use foreground */
+  --color-muted-foreground: #d6ccba;    /* Secondary text */
+  --color-subtle-foreground: #a69c89;   /* Tertiary text, captions */
 
   /* Surfaces */
-  --color-card: #21123c;                /* Cards, fields, secondary buttons */
-  --color-card-foreground: #ffffff;
-  --color-popover: #21123c;             /* Menus, tooltips */
-  --color-popover-foreground: #ffffff;
-  --color-dialog: #1a0a2e;              /* Dialogs and banners above the page */
-  --color-field-focus: #2d1f4d;         /* Prompt field while typing */
-  --color-pressed: #2d1f4d;             /* Surfaces while pressed (:active) */
-  --color-muted: #271641;               /* Hover on surfaces */
-  --color-accent: #271641;              /* Hover/selected row in menus */
-  --color-accent-foreground: #ffffff;
+  --color-card: #18291f;                /* Cards, fields, secondary buttons */
+  --color-card-foreground: #fbf7ef;
+  --color-popover: #18291f;             /* Menus, tooltips */
+  --color-popover-foreground: #fbf7ef;
+  --color-dialog: #122019;              /* Dialogs and banners above the page */
+  --color-field-focus: #213628;         /* Prompt field while typing */
+  --color-pressed: #213628;             /* Surfaces while pressed (:active) */
+  --color-muted: #1d3125;               /* Hover on surfaces */
+  --color-accent: #1d3125;              /* Hover/selected row in menus */
+  --color-accent-foreground: #fbf7ef;
 
   /* Brand */
-  --color-primary: #7339ff;             /* Primary actions */
-  --color-primary-hover: #5e2dd9;
-  --color-primary-active: #4d24b8;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #21123c;           /* Same as card: quiet buttons */
-  --color-secondary-foreground: #ffffff;
+  --color-primary: #1f7a4d;             /* Primary actions */
+  --color-primary-hover: #1a6942;
+  --color-primary-active: #155737;
+  --color-primary-foreground: #fbf7ef;
+  --color-secondary: #18291f;           /* Same as card: quiet buttons */
+  --color-secondary-foreground: #fbf7ef;
   --color-highlight: #ebd421;           /* Beta tag, link hover */
-  --color-highlight-foreground: #130521;
-  --color-link: #9d7aff;
+  --color-highlight-foreground: #0b1811;
+  --color-link: #8fd1a6;
 
   /* Feedback */
   --color-destructive: #ff9a9a;         /* Errors on dark */
-  --color-destructive-foreground: #130521;
+  --color-destructive-foreground: #0b1811;
 
   /* Lines and focus */
-  --color-border: rgb(255 255 255 / 0.2);        /* Cards, buttons */
-  --color-border-subtle: rgb(255 255 255 / 0.1); /* Dividers */
-  --color-border-guide: rgb(255 255 255 / 0.15); /* Dashed page guides */
-  --color-input: rgb(255 255 255 / 0.2);
-  --color-input-background: rgb(255 255 255 / 0.05);
-  --color-ring: #7339ff;
+  --color-border: rgb(240 228 205 / 0.2);        /* Cards, buttons */
+  --color-border-subtle: rgb(240 228 205 / 0.1); /* Dividers */
+  --color-border-guide: rgb(240 228 205 / 0.15); /* Dashed page guides */
+  --color-input: rgb(240 228 205 / 0.2);
+  --color-input-background: rgb(240 228 205 / 0.05);
+  --color-ring: #4fae7c;
 
   /* Decor: the cables, the jack, the glowing eyes and the swoosh by the photo */
-  --color-signal: #e6dcff;              /* Light travelling along the cables */
+  --color-signal: #d6f2df;              /* Light travelling along the cables */
   --color-gold: #e4be3a;                /* Swoosh next to the photo */
-  --color-shadow: #0b0618;              /* Deep shadows */
-  --color-metal-50: #f7f6fc;            /* The jack's metal, light to dark */
-  --color-metal-100: #f2f0fa;
-  --color-metal-200: #d9d5e8;
-  --color-metal-300: #c9c4dc;
-  --color-metal-400: #bdb7d2;
-  --color-metal-500: #a9a3c0;
-  --color-metal-600: #8e88a8;
-  --color-metal-700: #6e6886;
-  --color-metal-750: #5b5574;
-  --color-metal-800: #3a3550;
-  --color-metal-850: #24213a;
-  --color-metal-900: #1d1a2c;
-  --color-metal-925: #1a1729;
-  --color-metal-950: #120a26;
+  --color-shadow: #050c08;              /* Deep shadows */
+  --color-metal-50: #f8f6f1;            /* The jack's metal, light to dark */
+  --color-metal-100: #f3efe7;
+  --color-metal-200: #ddd5c6;
+  --color-metal-300: #cec5b3;
+  --color-metal-400: #c1b7a4;
+  --color-metal-500: #ada38f;
+  --color-metal-600: #918875;
+  --color-metal-700: #716a5a;
+  --color-metal-750: #5e5849;
+  --color-metal-800: #3c372e;
+  --color-metal-850: #27241d;
+  --color-metal-900: #1e1c16;
+  --color-metal-925: #1a1813;
+  --color-metal-950: #12100b;
 
   /* Shape */
   --radius-xs: 4px;                     /* Inline badges */
@@ -183,7 +183,7 @@
   border-radius: 10px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.3);
+  background: rgb(240 228 205 / 0.3);
 }
 .custom-scrollbar {
   scrollbar-width: thin;

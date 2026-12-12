@@ -52,7 +52,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* The hero photo is the first thing that should load */}
-        <link rel="preload" as="image" href="/images/max-profile.png" fetchPriority="high" />
+        <link rel="preload" as="image" href="/images/max-profile-green.png" fetchPriority="high" />
       </head>
       <body>
         {children}

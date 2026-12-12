@@ -1,7 +1,7 @@
 "use client";
 
 
-// Glowing eyes on the hero photo, in the same purples as the background
+// Glowing eyes on the hero photo, in the same greens as the theme
 // cables, so Max looks plugged in. Sits on top of the photo; positions are
 // shares of the photo's size (526 × 701).
 const EYES = [

@@ -219,7 +219,7 @@ export const components: ComponentEntry[] = [
   },
   {
     id: 'skeleton', group: 'base', name: 'Skeleton and Shimmer', file: 'ui/skeleton', exports: ['Skeleton', 'Shimmer'],
-    description: 'Skeleton: placeholder while content loads. Shimmer: a purple sweep over text being swapped.',
+    description: 'Skeleton: placeholder while content loads. Shimmer: a sweep in the primary color over text being swapped.',
     props: { className: { type: 'string', description: 'Size of the skeleton' } },
     a2ui: null, hostOnly: true,
   },

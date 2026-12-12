@@ -16,7 +16,7 @@ function Skeleton({
 
 export { Skeleton }
 
-// A purple sweep across text that is being swapped, like when the language
+// A sweep in the primary color across text that is being swapped, like when the language
 // changes. Covers its positioned parent and plays once.
 function Shimmer({ className, style, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
   return (

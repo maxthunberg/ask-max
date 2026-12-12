@@ -42,7 +42,7 @@ const SETTINGS = {
 const FAN_WIDTH = 0.28;
 const HOVER_RADIUS = 160;
 
-// Token colors: dark purple at the head (primary-active), lighter purples
+// Token colors: dark green at the head (primary-active), lighter greens
 // further up (primary, link, primary-hover), signal for the information
 // travelling along the cables. Read when the shader is built.
 const glslColor = (name: string) => {
