@@ -136,3 +136,60 @@ test('out of quota: a reply each time, then it keeps loading', async ({ page }) 
   await expect(errors).toHaveCount(10);
   await expect(page.getByLabel('Loading response')).toBeVisible();
 });
+
+test('A2UI: the agent UI shows under its answer, survives home and continue, bad parts are left out', async ({ page }) => {
+  let capabilities: unknown;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/chat')) capabilities = request.postDataJSON()?.a2uiRendererCapabilities;
+  });
+  await open(page, {
+    replies: [
+      { message: 'Example answer without UI.' },
+      {
+        message: 'Example answer with UI.',
+        a2ui: [
+          {
+            version: '1.0',
+            createSurface: {
+              surfaceId: 'example',
+              catalogId: 'ask-max:v1',
+              dataModel: { name: 'Example Co' },
+              components: [
+                { id: 'root', component: 'Card', child: 'body' },
+                { id: 'body', component: 'Column', children: ['title', 'text', 'unknown', 'reply'] },
+                { id: 'title', component: 'Heading', text: 'Example heading', size: 'subtitle' },
+                { id: 'text', component: 'Text', text: { '@path': '/name' } },
+                { id: 'unknown', component: 'Marquee', text: 'Not in the catalog' },
+                { id: 'reply', component: 'QuickReply', text: 'Example reply', action: { event: { name: 'example' } } },
+              ],
+            },
+          },
+          { version: '1.0', updateDataModel: { surfaceId: 'example', path: '/name', value: 'Example Co, updated' } },
+          { not: 'a message' },
+        ],
+      },
+    ],
+  });
+  await ask(page, 'First example question');
+  await expect(page.getByText('Example answer without UI.')).toBeVisible();
+  await ask(page, 'Second example question');
+
+  const chat = page.locator('[data-name="Chat"]');
+  const answers = chat.locator('[data-name="Response container"]');
+  await expect(answers).toHaveCount(2);
+  // The surface sits with the answer that created it, not the first one
+  await expect(answers.nth(0).locator('[data-name="A2UI surface"]')).toHaveCount(0);
+  const surface = answers.nth(1).locator('[data-name="A2UI surface"]');
+  await expect(surface.getByRole('heading', { name: 'Example heading' })).toBeVisible();
+  await expect(surface.getByText('Example Co, updated')).toBeVisible();
+  await expect(surface.getByText('Not in the catalog')).toHaveCount(0);
+  await surface.getByRole('button', { name: 'Example reply' }).click();
+  expect(capabilities).toEqual({ '1.0': { supportedCatalogIds: ['ask-max:v1'] } });
+
+  // Home and back: rebuilt from the saved messages
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /go to home page/i }).first().click();
+  await page.getByRole('button', { name: /continue the conversation/i }).click();
+  const again = page.locator('[data-name="Chat"] [data-name="Response container"]').nth(1).locator('[data-name="A2UI surface"]');
+  await expect(again.getByRole('heading', { name: 'Example heading' })).toBeVisible();
+  await expect(again.getByText('Example Co, updated')).toBeVisible();
+});

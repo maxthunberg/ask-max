@@ -10,6 +10,8 @@ export type ChatEntry = {
   suggestionFooter?: string;
   fitCheck?: FitCheck;
   fitCheckOffered?: boolean;
+  // A2UI messages that came with the answer, replayed when the conversation is picked up again
+  a2ui?: unknown[];
 };
 
 export type SavedConversation = { messages: ChatEntry[]; savedAt: number; visitorBrief?: VisitorBrief; fitCheckStatus?: FitCheckStatus };

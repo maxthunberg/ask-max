@@ -121,3 +121,11 @@ export function writeData(state: Surfaces, surfaceId: string, path: string, valu
   if (!surface) return state
   return { ...state, [surfaceId]: { ...surface, dataModel: setAt(surface.dataModel, path, value) } }
 }
+
+/** The surfaces these messages create, to show each one with the answer it came with */
+export function createdSurfaceIds(messages: unknown[]): string[] {
+  return messages.flatMap((message) => {
+    const id = (message as { createSurface?: { surfaceId?: unknown } } | null)?.createSurface?.surfaceId
+    return typeof id === 'string' ? [id] : []
+  })
+}

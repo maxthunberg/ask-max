@@ -106,6 +106,8 @@ export function PortfolioPage() {
                 fitCheckStatus={chat.fitCheckStatus}
                 onFitCheck={(reply) => chat.submit(reply, true)}
                 onHandoff={chat.handoff}
+                surfaces={chat.surfaces}
+                surfaceProps={chat.surfaceProps}
               />
 
               {/* Search input - fixed at bottom */}

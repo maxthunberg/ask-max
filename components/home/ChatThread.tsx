@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { createdSurfaceIds, SurfaceView, type Surfaces, type SurfaceViewProps } from '@/design-system/a2ui';
 import { ChatMessage as MessageBubble } from '@/design-system/chat/chat-message';
 import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
 import { QuickReply } from '@/design-system/chat/quick-reply';
@@ -20,12 +21,23 @@ type ChatThreadProps = {
   // The visitor said yes to the fit check, with the reply shown as their message
   onFitCheck: (reply: string) => void;
   onHandoff: (contact: { email: string; name: string; note: string }) => Promise<void>;
+  // UI the agent sent (A2UI), each surface shown under the answer that created it
+  surfaces: Surfaces;
+  surfaceProps: (surfaceId: string) => Omit<SurfaceViewProps, 'surface'>;
 };
 
 // The conversation: answers with their link cards, fit check and the offer to
 // do one, and the thinking indicator while an answer is on its way
-export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff }: ChatThreadProps) {
+export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff, surfaces, surfaceProps }: ChatThreadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Which answer each surface belongs to: the last one that created it
+  const surfaceHome = useMemo(() => {
+    const home: Record<string, number> = {};
+    messages.forEach((message, index) => {
+      for (const id of createdSurfaceIds(message.a2ui ?? [])) home[id] = index;
+    });
+    return home;
+  }, [messages]);
   const fitCheckReply = language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅";
 
   // Scroll to the newest message
@@ -65,9 +77,14 @@ export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFi
               <MessageBubble from="user">{message.content}</MessageBubble>
             ) : (
               <MessageBubble from={message.type === 'error' ? 'error' : 'assistant'}>
-                {<MessageContent text={stripSuggestionHeading(message.content)} />}
+                <MessageContent text={stripSuggestionHeading(message.content)} />
               </MessageBubble>
             )}
+            {Object.values(surfaces)
+              .filter((surface) => surfaceHome[surface.surfaceId] === index)
+              .map((surface) => (
+                <SurfaceView key={surface.surfaceId} surface={surface} className="w-full" {...surfaceProps(surface.surfaceId)} />
+              ))}
             {message.suggestions && message.suggestions.length > 0 && (
               <LinkCardGroup title="Want to dig deeper? Here's where to look:">
                   {message.suggestions.map((suggestion) => (

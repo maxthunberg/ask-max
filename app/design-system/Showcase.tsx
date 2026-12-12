@@ -414,7 +414,7 @@ function Catalog() {
         {catalogEntries.map((e) => (
           <Badge key={e.name} variant={e.origin === 'basic' ? 'secondary' : 'default'} subtle>{e.name}</Badge>
         ))}
-        <Text as="span" size="xs" tone="subtle">Grey: A2UI basic catalog. Purple: Ask Max extensions.</Text>
+        <Text as="span" size="xs" tone="subtle">Grey: from the A2UI standard catalog. Purple: Ask Max’s own. The colour only says where a component comes from, all of them work the same.</Text>
       </div>
       <div className="flex">
         <Button

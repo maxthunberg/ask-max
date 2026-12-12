@@ -12,5 +12,5 @@
 export * from './types'
 export { catalog, catalogEntries, CATALOG_ID } from './catalog'
 export { SurfaceView, type SurfaceViewProps } from './renderer'
-export { applyMessage, applyMessages, LIMITS, type Surface, type Surfaces } from './surface'
+export { applyMessage, applyMessages, createdSurfaceIds, LIMITS, type Surface, type Surfaces } from './surface'
 export { rendererCapabilities, useA2ui, type Outgoing } from './use-a2ui'

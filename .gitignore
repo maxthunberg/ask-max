@@ -53,3 +53,6 @@ Thumbs.db
 *.fbx
 *.glb
 
+
+# Screenshots from the visual tests show Max's photo, kept out of the public repo
+tests/visual/*-snapshots/

@@ -1,4 +1,5 @@
 import { projectId, publicAnonKey } from './supabase/info';
+import { rendererCapabilities } from '@/design-system/a2ui/use-a2ui';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -46,6 +47,9 @@ export interface ChatResponse {
   sources: string[];
   detectedLanguage?: 'en' | 'sv' | 'other'; // Language detected from user's message
   shouldSwitchUI?: boolean; // Whether UI should switch language
+  // A2UI messages: UI the agent wants shown with this answer. Untrusted, the
+  // renderer checks every message (design-system/a2ui)
+  a2ui?: unknown[];
 }
 
 /**
@@ -78,6 +82,8 @@ export async function sendChatMessage(
         audience,
         who,
         ...options,
+        // Tells the server this site can draw A2UI, and with which catalog
+        ...rendererCapabilities,
       }),
     }
   );
@@ -96,6 +102,8 @@ export async function sendChatMessage(
   }
 
   const data = await response.json();
+  // At most 50 A2UI messages per answer, anything that isn't a list is dropped
+  data.a2ui = Array.isArray(data.a2ui) && data.a2ui.length > 0 ? data.a2ui.slice(0, 50) : undefined;
   
   // Tracking is done in components/home/useChat.ts via utils/analytics.ts
   

@@ -3,6 +3,7 @@ import { sendChatMessage, sendHandoff, type ChatMessage, type FitCheckStatus, ty
 import { detectUnknownResponse, generateSessionId, rememberVisitorName, trackChatEnd, trackChatError, trackChatMessage, trackChatStarted } from '@/utils/analytics';
 import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '@/utils/conversation';
 import { quotaMessage } from '@/utils/quota-messages';
+import { useA2ui } from '@/design-system/a2ui';
 import type { SiteLanguage } from './useSiteLanguage';
 import type { WhoProfile } from './useWhoProfile';
 
@@ -31,6 +32,11 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
   const [sessionId, setSessionId] = useState('');
   const [messageNumber, setMessageNumber] = useState(0);
   const [chatStartTime, setChatStartTime] = useState<number | null>(null);
+  // UI the agent sent with its answers (A2UI). What the visitor does in it
+  // doesn't reach the agent yet, that comes with actions in step 3.
+  const a2ui = useA2ui({
+    send: (out) => console.info('A2UI to the agent (not sent yet):', out.message),
+  });
 
   useEffect(() => {
     setSavedConversation(loadSavedConversation());
@@ -55,6 +61,9 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
     const lastAnswer = [...savedConversation.messages].reverse().find((m) => m.type === 'assistant');
     if (lastAnswer) lang.setAll(looksSwedish(lastAnswer.content) ? 'sv' : 'en');
     setMessages(savedConversation.messages);
+    // The agent's UI is rebuilt by replaying its messages in order
+    a2ui.reset();
+    for (const entry of savedConversation.messages) if (entry.a2ui) a2ui.receive(entry.a2ui);
     setVisitorBrief(savedConversation.visitorBrief);
     rememberVisitorName(String(savedConversation.visitorBrief?.name ?? ''));
     setFitCheckStatus(savedConversation.fitCheckStatus ?? 'none');
@@ -139,6 +148,7 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
       setMessageNumber(aiMessageNumber);
       trackChatMessage(result.message, currentSessionId, false, language, aiMessageNumber, detectUnknownResponse(result.message) ? 'unknown' : 'success');
 
+      if (result.a2ui) a2ui.receive(result.a2ui);
       setMessages((prev) => [...prev, {
         type: 'assistant',
         content: result.message,
@@ -146,6 +156,7 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
         suggestionFooter: result.suggestionFooter,
         fitCheck: result.fitCheck,
         fitCheckOffered: result.fitCheckOffered,
+        a2ui: result.a2ui,
       }]);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to send message';
@@ -208,12 +219,14 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
     setChatStartTime(null);
     setVisitorBrief(undefined);
     setFitCheckStatus('none');
+    a2ui.reset();
     // A translation may have been under way, the whole page takes the current language
     lang.setAll(language);
   };
 
   return {
     question, setQuestion, messages, isLoading, isChatMode, savedConversation, fitCheckStatus,
+    surfaces: a2ui.surfaces, surfaceProps: a2ui.viewProps,
     submit, continueConversation, deleteSaved, handoff, goHome,
   };
 }
