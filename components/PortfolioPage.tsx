@@ -1,36 +1,25 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-// Main image, compressed (about 580 KB) and served from the site itself.
-// 1052px wide, twice the 526px it's shown at for sharp screens. Preloaded in
-// app/layout.tsx so it's the first thing the browser fetches.
-const imgMaxT13 = "/images/max-profile.png";
 import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, CompanyProfile, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
 import { LuminousFilaments } from '@/design-system/decor/luminous-filaments';
-import { EyeGlow } from '@/design-system/decor/eye-glow';
 import { HeadCable } from '@/design-system/decor/head-cable';
-import { HeadJack, JACK_TOP, type JackPhase } from '@/design-system/decor/head-jack';
+import { JACK_TOP, type JackPhase } from '@/design-system/decor/head-jack';
 import { SearchInput, SearchInputRef } from './SearchInput';
-import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
-import { Heading, Text } from '@/design-system/ui/typography';
-import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { SkipLink } from '@/design-system/layout/skip-link';
-import { duration, ease } from '@/design-system/motion';
 import { CookieConsent } from './CookieConsent';
 import { trackChatMessage, trackChatStarted, trackChatEnd, trackChatError, detectUnknownResponse, generateSessionId, rememberVisitorName } from '../utils/analytics';
 import { saveLanguagePreference, getLanguagePreference } from '../utils/language-cookie';
 import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '../utils/conversation';
-import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS, whoLoadingMessage } from '../utils/who-params';
+import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS } from '../utils/who-params';
 import { quotaMessage } from '../utils/quota-messages';
 import { translations } from './home/translations';
 import { ChatThread } from './home/ChatThread';
 import { SiteNav } from './home/SiteNav';
 import { UpcomingPlansDialog } from './home/UpcomingPlansDialog';
+import { Hero } from './home/Hero';
+import { ContinueConversationCard, WhoPromptCard } from './home/HeroPrompts';
 
-// Glowing purple eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
-const SHOW_EYE_GLOW = false;
 // Glowing filaments fanning up from the head (design-system/decor/luminous-filaments.tsx), set to true to turn on
 const SHOW_HEAD_FILAMENTS = false;
 
@@ -460,6 +449,25 @@ export function PortfolioPage() {
     setDisclaimerLanguage(language);
   };
 
+  const searchInput = (
+    <SearchInput
+      ref={searchInputRef}
+      value={question}
+      onChange={setQuestion}
+      onSubmit={handleSubmit}
+      disabled={isLoading}
+      isLoading={isLoading}
+      showDisclaimer={isChatMode}
+      placeholder={translations[searchLanguage].placeholder}
+      disclaimerText={translations[disclaimerLanguage].disclaimer}
+      language={searchLanguage}
+      isChatMode={isChatMode}
+      showPlaceholderSkeleton={skeletonStage === 'search'}
+      showDisclaimerSkeleton={skeletonStage === 'disclaimer'}
+      showVoiceButton={true}
+    />
+  );
+
   return (
     <div 
       className="relative flex min-h-screen flex-col bg-linear-to-b from-background-top to-background"
@@ -510,214 +518,52 @@ export function PortfolioPage() {
 
               {/* Search input - fixed at bottom */}
               <div ref={chatSearchRef} className="relative mx-auto flex w-full max-w-chat shrink-0 flex-col items-start gap-2 px-3 pb-4 md:px-4" data-name="Search input">
-                <SearchInput
-                  ref={searchInputRef}
-                  value={question}
-                  onChange={setQuestion}
-                  onSubmit={handleSubmit}
-                  disabled={isLoading}
-                  isLoading={isLoading}
-                  showDisclaimer={isChatMode}
-                  placeholder={translations[searchLanguage].placeholder}
-                  disclaimerText={translations[disclaimerLanguage].disclaimer}
-                  language={searchLanguage}
-                  isChatMode={isChatMode}
-                  showPlaceholderSkeleton={skeletonStage === 'search'}
-                  showDisclaimerSkeleton={skeletonStage === 'disclaimer'}
-                  showVoiceButton={true}
-                />
+                {searchInput}
               </div>
             </>
           ) : (
             /* HERO MODE LAYOUT */
-            <div className="relative flex w-full flex-1 items-end px-3 md:px-4" data-name="Hero Section Wrapper">
-              {/* Mobile background image - only visible on mobile screens */}
-              <div 
-                className="absolute inset-0 lg:hidden pointer-events-none flex items-end justify-center"
-              >
-                <img
-                  src={imgMaxT13}
-                  alt=""
-                  className="max-h-[70vh] w-auto object-contain opacity-30"
-                  style={{
-                    objectPosition: 'center bottom'
-                  }}
-                />
-              </div>
-              
-              {/* Hero Section - the actual hero content */}
-              <div className="flex items-end w-full h-full relative z-10" data-name="Hero Section">
-                {/* Main container - Left side */}
-                <div className="relative flex h-full min-h-px min-w-px shrink-0 grow basis-0 flex-col items-start justify-end gap-6 pb-8 lg:justify-center lg:pb-0" data-name="Main container">
-                <main id="main-content">
-                  {/* Text container */}
-                  <div className="relative flex w-full shrink-0 flex-col items-start gap-3 overflow-hidden" data-name="Text container">
-                    <Heading as="h1" size="display" className="w-full max-w-hero">
-                      {t.heroTitle}
-                    </Heading>
-                    <Text tone="muted" className="w-full max-w-hero">
-                      {t.heroSubtitle}
-                    </Text>
-                  </div>
-                </main>
-
-                  {/* Search input */}
-                  <div ref={heroSearchRef} className="relative flex w-full max-w-hero shrink-0 flex-col items-start gap-2" data-name="Search input">
-                    <SearchInput
-                      ref={searchInputRef}
-                      value={question}
-                      onChange={setQuestion}
-                      onSubmit={handleSubmit}
-                      disabled={isLoading}
-                      isLoading={isLoading}
-                      showDisclaimer={isChatMode}
-                      placeholder={translations[searchLanguage].placeholder}
-                      disclaimerText={translations[disclaimerLanguage].disclaimer}
-                      language={searchLanguage}
-                      isChatMode={isChatMode}
-                      showPlaceholderSkeleton={skeletonStage === 'search'}
-                      showDisclaimerSkeleton={skeletonStage === 'disclaimer'}
-                      showVoiceButton={true}
-                    />
-                    {(hasWhoCard || savedConversation) && (
-                      <div className="flex w-full flex-wrap gap-3 pt-2" data-name="Prompt suggestions">
-                        {hasWhoCard && (
-                        <PromptCard
-                          onClick={() => handleSubmit(`Why should ${whoDisplayName} hire me?`)}
-                          disabled={isLoading}
-                          aria-busy={!whoReady}
-                          title={<>Why should {whoDisplayName} hire me?</>}
-                          icon={
-                            <AnimatePresence mode="wait" initial={false}>
-                              {!whoReady ? (
-                                <motion.span
-                                  key="loading"
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: [0.45, 1, 0.45] }}
-                                  // Exit needs its own transition, the infinite pulse would otherwise block the swap to the logo
-                                  exit={{ opacity: 0, scale: 0.8, transition: { duration: duration.base } }}
-                                  transition={{ opacity: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } }}
-                                  className="absolute inset-0 flex items-center justify-center rounded-md bg-white/[0.12] text-sm font-semibold text-muted-foreground"
-                                  aria-hidden="true"
-                                >
-                                  {(whoName ?? '?').charAt(0).toUpperCase()}
-                                </motion.span>
-                              ) : whoCompany?.logoUrl && !whoLogoFailed ? (
-                                <motion.img
-                                  key="logo"
-                                  src={whoCompany.logoUrl}
-                                  alt=""
-                                  initial={{ opacity: 0, scale: 0.8 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  transition={{ duration: duration.slow, ease }}
-                                  className="h-8 w-8 rounded-md bg-white object-contain p-0.75"
-                                  onError={() => setWhoLogoFailed(true)}
-                                />
-                              ) : (
-                                <motion.span
-                                  key="fallback"
-                                  initial={{ opacity: 0, scale: 0.8 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  className="text-lg leading-none"
-                                  aria-hidden="true"
-                                >
-                                  🤔
-                                </motion.span>
-                              )}
-                            </AnimatePresence>
-                          }
-                          description={
-                            <span className="relative block h-4 overflow-hidden">
-                              <AnimatePresence mode="wait" initial={false}>
-                                <motion.span
-                                  key={whoReady ? 'ready' : `step-${whoLoadingStep}`}
-                                  initial={{ opacity: 0, y: 6 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: -6 }}
-                                  transition={{ duration: 0.25 }}
-                                  className="block whitespace-nowrap"
-                                >
-                                  {whoReady
-                                    ? <>Quick pitch, portfolio &amp; CV</>
-                                    : whoLoadingMessage(whoName ?? 'the company', !!whoListing, whoLoadingStep)}
-                                </motion.span>
-                              </AnimatePresence>
-                            </span>
-                          }
-                        >
-                          {/* Progress bar: keeps creeping towards 95% (~45% at 6s, ~65% at 10s,
-                              ~85% at 20s) so it never stalls, then completes when the lookup is done */}
-                          <motion.span
-                            className="absolute bottom-0 left-0 h-0.5 bg-primary"
-                            initial={{ width: '0%', opacity: 1 }}
-                            animate={whoReady ? { width: '100%', opacity: 0 } : { width: '95%', opacity: 1 }}
-                            transition={whoReady
-                              ? { width: { duration: duration.slow }, opacity: { duration: 0.4, delay: duration.slow } }
-                              : { width: { duration: 60, ease: (t: number) => 1 - Math.pow(1 - t, 6) } }}
-                            aria-hidden="true"
-                          />
-                        </PromptCard>
-                        )}
-                        {savedConversation && (
-                          // Right-click (or long press) offers to forget the saved conversation
-                          <ContextMenu>
-                            <ContextMenuTrigger asChild disabled={isLoading}>
-                              <PromptCard
-                                onClick={handleContinueConversation}
-                                disabled={isLoading}
-                                icon={<PromptCardIcon>💬</PromptCardIcon>}
-                                title={language === 'sv' ? 'Fortsätt konversationen' : 'Continue the conversation'}
-                                description={
-                                  <span className="block max-w-65 truncate">
-                                    “{[...savedConversation.messages].reverse().find((m) => m.type === 'user')?.content}”
-                                  </span>
-                                }
-                              />
-                            </ContextMenuTrigger>
-                            <ContextMenuContent>
-                              <ContextMenuItem variant="destructive" onSelect={handleDeleteSavedConversation}>
-                                {language === 'sv' ? '🗑️ Ta bort konversationen' : '🗑️ Delete conversation'}
-                              </ContextMenuItem>
-                            </ContextMenuContent>
-                          </ContextMenu>
-                        )}
-                      </div>
+            <Hero
+              t={t}
+              imageRef={heroImageRef}
+              photoLoaded={photoLoaded}
+              onPhotoLoad={() => setPhotoLoaded(true)}
+              showJack={!SHOW_HEAD_FILAMENTS}
+              jackPhase={jackPhase}
+              onJackPlugged={() => setJackPhase('plugged')}
+              jackExitRef={jackExitRef}
+            >
+              <div ref={heroSearchRef} className="relative flex w-full max-w-hero shrink-0 flex-col items-start gap-2" data-name="Search input">
+                {searchInput}
+                {(hasWhoCard || savedConversation) && (
+                  <div className="flex w-full flex-wrap gap-3 pt-2" data-name="Prompt suggestions">
+                    {hasWhoCard && (
+                      <WhoPromptCard
+                        displayName={whoDisplayName}
+                        whoName={whoName}
+                        hasListing={!!whoListing}
+                        ready={whoReady}
+                        loadingStep={whoLoadingStep}
+                        logoUrl={whoCompany?.logoUrl}
+                        logoFailed={whoLogoFailed}
+                        onLogoError={() => setWhoLogoFailed(true)}
+                        disabled={isLoading}
+                        onClick={() => handleSubmit(`Why should ${whoDisplayName} hire me?`)}
+                      />
+                    )}
+                    {savedConversation && (
+                      <ContinueConversationCard
+                        conversation={savedConversation}
+                        language={language}
+                        disabled={isLoading}
+                        onContinue={handleContinueConversation}
+                        onDelete={handleDeleteSavedConversation}
+                      />
                     )}
                   </div>
-                </div>
-
-                {/* Image container - Right side */}
-                <AnimatePresence>
-                  <motion.div
-                    initial={false}
-                    exit={{ opacity: 0, x: 50 }}
-                    transition={{ duration: duration.slower, ease }}
-                    className="basis-0 hidden lg:flex grow h-full items-end min-h-px min-w-px relative shrink-0" 
-                    data-name="Image container"
-                  >
-                    {/* Image */}
-                    <div ref={heroImageRef} className="relative shrink-0" data-name="Image">
-                      <img 
-                        alt="Max Thunberg, UX Lead" 
-                        className="h-[701px] w-[526px] object-cover pointer-events-none transition-opacity duration-1000" // ds-allow: the photo fades in slowly on purpose
-                        style={{ opacity: photoLoaded ? 1 : 0 }}
-                        onLoad={() => setPhotoLoaded(true)}
-                        fetchPriority="high"
-                        loading="eager"
-                        src={imgMaxT13} 
-                      />
-                      {/* Metal jack the cable comes out of, when the cable runs from the head */}
-                      {!SHOW_HEAD_FILAMENTS && photoLoaded && <HeadJack phase={jackPhase} onPlugged={() => setJackPhase('plugged')} exitRef={jackExitRef} />}
-                      {/* Eyes glow like the cables */}
-                      {SHOW_EYE_GLOW && <EyeGlow />}
-                    </div>
-
-                    {/* Name and title, the swoosh points at the photo */}
-                    <PhotoCaption title={t.title} subtitle={t.subtitle} className="absolute bottom-8 -left-[255px]" />
-                  </motion.div>
-                </AnimatePresence>
+                )}
               </div>
-            </div>
+            </Hero>
           )}
         </div>
       </div>
