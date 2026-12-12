@@ -46,7 +46,7 @@ export const examples: A2uiExample[] = [
   {
     id: 'fit',
     title: 'Fit check and links',
-    description: 'Ask Max extensions: badges, a fit check with a next step, quick replies and a list built from data with a template.',
+    description: 'Ask Max extensions: badges, a fit check with a next step, quick replies and link cards built from data with a template.',
     messages: [
       {
         version: '1.0',
@@ -61,7 +61,7 @@ export const examples: A2uiExample[] = [
             ],
           },
           components: [
-            { id: 'root', component: 'Column', children: ['title', 'tags', 'fit', 'replies', 'links_title', 'links'] },
+            { id: 'root', component: 'Column', children: ['title', 'tags', 'fit', 'replies', 'links'] },
             { id: 'title', component: 'Heading', size: 'subtitle', text: { '@call': 'formatString', args: { value: 'How I fit ${/company}' } } },
             { id: 'tags', component: 'Row', children: ['tag1', 'tag2'] },
             { id: 'tag1', component: 'Badge', text: 'Example skill', variant: 'default' },
@@ -78,8 +78,7 @@ export const examples: A2uiExample[] = [
             { id: 'replies', component: 'Row', children: ['r1', 'r2'] },
             { id: 'r1', component: 'QuickReply', text: 'Tell me more', action: { event: { name: 'reply', userMessage: 'Tell me more' } } },
             { id: 'r2', component: 'QuickReply', text: 'Show a case', action: { event: { name: 'reply', userMessage: 'Show a case' } } },
-            { id: 'links_title', component: 'Text', variant: 'caption', text: 'Where to look:' },
-            { id: 'links', component: 'List', children: { path: '/links', componentId: 'link' } },
+            { id: 'links', component: 'LinkCardGroup', title: 'Where to look:', children: { path: '/links', componentId: 'link' } },
             { id: 'link', component: 'LinkCard', url: { '@path': 'url' }, title: { '@path': 'title' }, description: { '@path': 'description' }, emoji: { '@path': 'emoji' }, domain: { '@path': 'domain' } },
           ],
         },

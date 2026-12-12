@@ -30,7 +30,7 @@ import { Textarea } from '@/design-system/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/design-system/ui/toggle-group'
 import { Heading, Text } from '@/design-system/ui/typography'
 import { FitCheck } from '@/design-system/chat/fit-check'
-import { LinkCard } from '@/design-system/chat/link-card'
+import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card'
 import { QuickReply } from '@/design-system/chat/quick-reply'
 import { FeatureItem } from '@/design-system/layout/feature-item'
 import { cn } from '@/design-system/lib/utils'
@@ -542,6 +542,13 @@ export const catalogEntries: CatalogEntry[] = [
       if (!href) return null
       return <LinkCard href={href} icon={api.str('emoji') || undefined} title={api.str('title')} description={api.str('description') || undefined} meta={api.str('domain') || undefined} />
     },
+  },
+  {
+    name: 'LinkCardGroup', origin: 'extension',
+    description: 'LinkCards stacked under a short title, like "Want to dig deeper? Here\'s where to look:". Kept narrower than the answer.',
+    properties: { title: dStr('Shown above the cards'), children: kids('The LinkCards') },
+    required: ['children'],
+    render: (api) => <LinkCardGroup title={api.str('title') || undefined}>{api.children(api.c.children)}</LinkCardGroup>,
   },
   {
     name: 'FitCheck', origin: 'extension',

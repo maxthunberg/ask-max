@@ -193,3 +193,28 @@ test('A2UI: the agent UI shows under its answer, survives home and continue, bad
   await expect(again.getByRole('heading', { name: 'Example heading' })).toBeVisible();
   await expect(again.getByText('Example Co, updated')).toBeVisible();
 });
+
+test('A2UI link cards look the same as the old ones', async ({ page }) => {
+  const { linkCardsSurface } = await import('../../supabase/functions/make-server-2b0a7158/a2ui');
+  const links = [
+    { label: 'Example case', description: 'Example description', url: 'https://example.com', emoji: '📁', domain: 'example.com' },
+    { label: 'Example profile', description: 'Example description', url: 'https://example.com/profile', emoji: '💼', domain: 'example.com' },
+  ];
+  await open(page, {
+    replies: [
+      { message: 'Example pitch.', suggestions: links },
+      { message: 'Example pitch.', a2ui: linkCardsSurface('links-test', links) },
+    ],
+  });
+  await ask(page, 'Old cards');
+  await expect(page.locator('[data-name="Suggestion cards"]')).toHaveCount(1);
+  await ask(page, 'New cards');
+  const groups = page.locator('[data-name="Suggestion cards"]');
+  await expect(groups).toHaveCount(2);
+  await expect(groups.nth(1).locator('xpath=ancestor::*[@data-name="A2UI surface"]')).toHaveCount(1);
+  await expect(groups.nth(1)).toContainText("Want to dig deeper? Here's where to look:");
+  const [before, after] = [await groups.nth(0).boundingBox(), await groups.nth(1).boundingBox()];
+  expect(after!.width).toBeCloseTo(before!.width, 1);
+  expect(after!.height).toBeCloseTo(before!.height, 1);
+  expect(await groups.nth(1).innerText()).toBe(await groups.nth(0).innerText());
+});

@@ -259,7 +259,7 @@ export const components: ComponentEntry[] = [
       icon: { type: 'string', description: 'An emoji' },
       meta: { type: 'string', description: 'Domain, like linkedin.com' },
     },
-    a2ui: 'LinkCard', a2uiNote: 'Ask Max extension',
+    a2ui: 'LinkCard', a2uiNote: 'Ask Max extension. Several under a title: LinkCardGroup',
   },
   {
     id: 'thinking-indicator', group: 'chat', name: 'Thinking indicator', file: 'chat/thinking-indicator', exports: ['ThinkingIndicator', 'ThinkingSpinner'],

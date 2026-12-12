@@ -3,6 +3,7 @@ import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import * as kv from "./kv_store.tsx";
 import { AIRON_KNOWLEDGE_BASE, KNOWLEDGE_BASE, type KnowledgeAudience } from "./knowledge-data.ts";
+import { canRenderA2ui, linkCardsSurface, newSurfaceId } from "./a2ui.ts";
 
 const app = new Hono();
 
@@ -1417,12 +1418,16 @@ app.post("/make-server-2b0a7158/chat", async (c) => {
         [who.toLowerCase(), companyProfile.name.toLowerCase()].includes(company.toLowerCase());
       if (isWhoCompany) company = companyProfile.name;
       const hireAnswer = buildHireAnswer(company, isWhoCompany ? companyProfile.hireTweak : "");
+      const links = hireSuggestions(isWhoCompany ? companyProfile.linkCards : undefined);
       return c.json({
         ...hireAnswer,
         sources: [],
         detectedLanguage: "en",
         shouldSwitchUI: false,
-        suggestions: hireSuggestions(isWhoCompany ? companyProfile.linkCards : undefined),
+        // The site draws the cards from A2UI, an older page still open gets the old field
+        ...(canRenderA2ui(body)
+          ? { a2ui: linkCardsSurface(newSurfaceId("links"), links) }
+          : { suggestions: links }),
       });
     }
 
