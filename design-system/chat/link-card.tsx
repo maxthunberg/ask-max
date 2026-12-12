@@ -34,7 +34,7 @@ const LinkCard = React.forwardRef<HTMLAnchorElement, LinkCardProps>(
           <span className="truncate">{title}</span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />
         </span>
-        {description && <span className="text-caption text-muted-foreground">{description}</span>}
+        {description && <span className="text-xs text-muted-foreground">{description}</span>}
         {meta && <span className="text-xs text-muted-foreground opacity-60">{meta}</span>}
       </span>
     </a>

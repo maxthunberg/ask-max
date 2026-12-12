@@ -361,7 +361,7 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
 
       {showDisclaimer && (
         <div className="relative flex w-full justify-center">
-          <Text id="disclaimer-text" size="xs" tone="muted" className="text-center leading-4.5 opacity-70">
+          <Text id="disclaimer-text" size="xs" tone="muted" className="text-center opacity-70">
             {disclaimerText}
           </Text>
           {showDisclaimerSkeleton && <Shimmer />}

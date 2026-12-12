@@ -1110,7 +1110,7 @@ export function PortfolioPage() {
                             </AnimatePresence>
                           }
                           description={
-                            <span className="relative block h-4.5 overflow-hidden">
+                            <span className="relative block h-4 overflow-hidden">
                               <AnimatePresence mode="wait" initial={false}>
                                 <motion.span
                                   key={whoReady ? 'ready' : `step-${whoLoadingStep}`}

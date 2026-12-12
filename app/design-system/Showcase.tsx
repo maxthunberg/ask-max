@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AudioLines, Bold, BookOpen, Brain, Check, Copy, Info, Italic, Menu, MicOff, RotateCcw, TriangleAlert, Underline } from 'lucide-react';
 
 import {
-  colorGroups, containers, durations, easing, fontWeights, radii, shadows, spacing, typeScale, zIndex,
+  colorGroups, containers, durations, easing, fontSizes, fontWeights, radii, shadows, spacing, typeScale, zIndex,
 } from '@/design-system/tokens';
 import { components, groups, type ComponentEntry } from '@/design-system/registry';
 import { catalog } from '@/design-system/a2ui';
@@ -169,6 +169,18 @@ function Colors() {
 function Typography() {
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-subtle-foreground">The scale</h3>
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          {fontSizes.map((f) => (
+            <div key={f.px} className="flex flex-col gap-1">
+              <span className={`${f.className} font-semibold text-foreground`}>Aa</span>
+              <code className="text-xs text-link">{f.className}</code>
+              <span className="text-xs text-subtle-foreground">{f.px}/{f.lineHeight} · {f.body && f.heading ? 'text, headings' : f.body ? 'text' : 'headings'}</span>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
         {typeScale.map((t) => (
           <div key={t.name} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-4">
@@ -489,7 +501,7 @@ export function Showcase() {
             <Colors />
           </Section>
 
-          <Section id="typography" title="Typography" intro="Gunilla Sans, 400 to 700. Use Heading and Text, not font sizes on raw elements. Body text in chat is 16 px, cards and controls 14 px.">
+          <Section id="typography" title="Typography" intro="Gunilla Sans, 400 to 700. Sizes: 12, 14, 16, 18 and 20 for running text; 14 up to 64 for headings. Nothing in between. Use Heading and Text, not font sizes on raw elements.">
             <Typography />
           </Section>
 
@@ -652,7 +664,7 @@ export function Showcase() {
                 <Text tone="default">Default tone: full white, for labels.</Text>
                 <Text tone="muted">Muted, for descriptions.</Text>
                 <Text size="sm" tone="subtle">Subtle, for meta.</Text>
-                <Text size="caption" tone="link">Caption in the link color.</Text>
+                <Text size="xs" tone="link">Extra small in the link color.</Text>
                 <Text size="xs" tone="highlight" weight="semibold">Extra small, highlight, semibold.</Text>
               </div>
             </ComponentDoc>

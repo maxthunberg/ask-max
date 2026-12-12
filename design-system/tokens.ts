@@ -89,18 +89,33 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
   },
 ]
 
+// The only font sizes. Running text uses 12-20, headings 14-64.
+// scripts/check-design-system.mjs fails if globals.css defines any other.
+export const fontSizes = [
+  { px: 12, className: 'text-xs', lineHeight: 16, body: true, heading: false },
+  { px: 14, className: 'text-sm', lineHeight: 20, body: true, heading: true },
+  { px: 16, className: 'text-base', lineHeight: 24, body: true, heading: true },
+  { px: 18, className: 'text-lg', lineHeight: 28, body: true, heading: true },
+  { px: 20, className: 'text-xl', lineHeight: 28, body: true, heading: true },
+  { px: 24, className: 'text-2xl', lineHeight: 32, body: false, heading: true },
+  { px: 32, className: 'text-3xl', lineHeight: 40, body: false, heading: true },
+  { px: 40, className: 'text-4xl', lineHeight: 48, body: false, heading: true },
+  { px: 48, className: 'text-5xl', lineHeight: 56, body: false, heading: true },
+  { px: 64, className: 'text-6xl', lineHeight: 72, body: false, heading: true },
+]
+
 // Text styles. Use <Heading size> and <Text size> from design-system/ui/typography
 // rather than these classes on raw elements.
 export const typeScale = [
-  { name: 'Display', component: '<Heading size="display">', className: 'text-display font-semibold', size: '44 / 52', usage: 'Hero headline' },
+  { name: 'Display', component: '<Heading size="display">', className: 'text-display font-semibold', size: '40 / 48', usage: 'Hero headline' },
   { name: 'Title', component: '<Heading size="title">', className: 'text-2xl font-semibold', size: '24 / 32', usage: 'Page titles, dialog titles on large screens' },
   { name: 'Subtitle', component: '<Heading size="subtitle">', className: 'text-xl font-semibold', size: '20 / 28', usage: 'Sections, dialog titles on small screens' },
   { name: 'Label', component: '<Heading size="label">', className: 'text-base font-semibold', size: '16 / 24', usage: 'Small headings in cards and lists' },
+  { name: 'Extra large', component: '<Text size="xl">', className: 'text-xl', size: '20 / 28', usage: 'The largest running text' },
   { name: 'Large', component: '<Text size="lg">', className: 'text-lg', size: '18 / 28', usage: 'Lead text, mobile menu' },
   { name: 'Body', component: '<Text>', className: 'text-base', size: '16 / 24', usage: 'Chat messages, running text' },
-  { name: 'Small', component: '<Text size="sm">', className: 'text-sm', size: '14 / 20', usage: 'Cards, buttons, controls' },
-  { name: 'Caption', component: '<Text size="caption">', className: 'text-caption', size: '13 / 18', usage: 'Card descriptions, notices' },
-  { name: 'Extra small', component: '<Text size="xs">', className: 'text-xs', size: '12 / 16', usage: 'Meta, fine print' },
+  { name: 'Small', component: '<Text size="sm">', className: 'text-sm', size: '14 / 20', usage: 'Cards, buttons, controls, notices' },
+  { name: 'Extra small', component: '<Text size="xs">', className: 'text-xs', size: '12 / 16', usage: 'Descriptions in cards, meta, fine print' },
 ]
 
 export const fontWeights = [

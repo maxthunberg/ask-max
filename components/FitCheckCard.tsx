@@ -96,7 +96,7 @@ export function FitCheckCard({ fitCheck, language, onHandoff }: FitCheckCardProp
           <Input type="email" required autoComplete="email" placeholder={t.email} aria-label={t.email} value={email} onChange={(e) => setEmail(e.target.value)} />
           <Input type="text" autoComplete="name" placeholder={t.name} aria-label={t.name} value={name} onChange={(e) => setName(e.target.value)} />
           <Textarea rows={3} placeholder={t.note} aria-label={t.note} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-0 resize-none" />
-          {error && <Text size="caption" tone="destructive" role="alert">{error}</Text>}
+          {error && <Text size="sm" tone="destructive" role="alert">{error}</Text>}
           <div className="flex items-center gap-2">
             <Button type="submit" disabled={status === 'sending'}>
               {status === 'sending' ? t.sending : t.send}

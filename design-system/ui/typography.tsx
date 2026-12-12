@@ -7,10 +7,11 @@ import { cn } from "@/design-system/lib/utils"
 // Headings and running text. Use these instead of font sizes and colors on
 // raw elements, so the type scale stays in one place.
 
-const headingVariants = cva("font-semibold text-foreground", {
+// text-balance: lines of similar length, no lone word on the last line
+const headingVariants = cva("text-balance font-semibold text-foreground", {
   variants: {
     size: {
-      display: "text-display", // 44/52, the hero
+      display: "text-display", // 40/48, the hero
       title: "text-2xl",       // 24/32, pages and dialogs on large screens
       subtitle: "text-xl",     // 20/28, dialogs on small screens, sections
       label: "text-base",      // 16/24, small headings in cards and lists
@@ -38,11 +39,11 @@ Heading.displayName = "Heading"
 const textVariants = cva("[&_b]:font-bold [&_b]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground", {
   variants: {
     size: {
+      xl: "text-xl",           // 20/28, the largest running text
       lg: "text-lg",           // 18/28
       body: "text-base",       // 16/24, chat and running text
-      sm: "text-sm",           // 14/20, cards and controls
-      caption: "text-caption", // 13/18, descriptions in cards, notices
-      xs: "text-xs",           // 12/16, meta and fine print
+      sm: "text-sm",           // 14/20, cards, controls, notices
+      xs: "text-xs",           // 12/16, descriptions in cards, meta, fine print
     },
     tone: {
       body: "text-body",             // Running text, 80% white

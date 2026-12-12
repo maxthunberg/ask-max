@@ -30,6 +30,7 @@ const rules = [
   { name: 'numeric duration', re: /\bduration-\d+\b/, hint: 'use duration-fast/base/slow/slower' },
   { name: 'easing literal', re: /ease:\s*\[\s*0\.4/, hint: "use ease from '@/design-system/motion'" },
   { name: 'scale on press', re: /\bactive:scale-/, hint: 'pressed states change color, not size' },
+  { name: 'font size outside the scale', re: /\btext-(?:caption|7xl|8xl|9xl)\b|fontSize\s*:/, hint: 'sizes are 12, 14, 16, 18, 20 (text) and up to 24, 32, 40, 48, 64 (headings): text-xs…6xl, text-display' },
   { name: 'focus ring without focus-visible', re: /\bfocus:ring\b|\bfocus:ring-\d/, hint: 'use focus-visible:ring-*' },
 ]
 
@@ -60,6 +61,13 @@ for (const dir of scanDirs) {
       }
     })
   }
+}
+
+// Font sizes in globals.css: only the scale
+const allowedSizes = new Set([...readFileSync(join(root, 'design-system', 'tokens.ts'), 'utf8').matchAll(/\{ px: (\d+), className/g)].map((m) => m[1]))
+const themeForSizes = readFileSync(join(root, 'styles', 'globals.css'), 'utf8')
+for (const m of themeForSizes.matchAll(/--text-([a-z0-9]+):\s*(\d+)px/g)) {
+  if (!allowedSizes.has(m[2])) problems.push(`styles/globals.css  --text-${m[1]} is ${m[2]}px, not in the type scale (${[...allowedSizes].join(', ')})`)
 }
 
 // tokens.ts against globals.css

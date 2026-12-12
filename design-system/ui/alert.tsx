@@ -18,7 +18,7 @@ const alertVariants = cva(
       size: {
         default: "",
         // One line with the icon inline, like the notices under the prompt field
-        sm: "flex items-center gap-2.5 py-2.5 text-caption backdrop-blur-xs [&>svg]:static [&>svg]:size-5 [&>svg]:shrink-0 [&>svg~*]:pl-0 [&>svg+div]:translate-y-0",
+        sm: "flex items-center gap-2.5 py-2.5 text-sm backdrop-blur-xs [&>svg]:static [&>svg]:size-5 [&>svg]:shrink-0 [&>svg~*]:pl-0 [&>svg+div]:translate-y-0",
       },
     },
     defaultVariants: {

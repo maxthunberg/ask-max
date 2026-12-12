@@ -24,7 +24,7 @@ const PromptCard = React.forwardRef<HTMLButtonElement, PromptCardProps>(
       <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">{icon}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-        {description && <span className="relative block text-caption text-muted-foreground">{description}</span>}
+        {description && <span className="relative block text-xs text-muted-foreground">{description}</span>}
       </span>
       {children}
     </button>
