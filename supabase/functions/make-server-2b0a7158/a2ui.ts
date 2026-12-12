@@ -54,3 +54,118 @@ export function linkCardsSurface(surfaceId: string, links: Link[], title = "Want
     },
   ];
 }
+
+// ---------------------------------------------------------------------------
+// UI the model writes itself (beta: ?ui=beta on the site)
+// ---------------------------------------------------------------------------
+
+export const MAX_AGENT_COMPONENTS = 12;
+
+type Component = { id: string; component: string; [prop: string]: unknown };
+
+export interface AgentUiLimits {
+  // Component names the model may use (the guide's components)
+  components: string[];
+  // The only URLs a LinkCard may open and an Image may show
+  linkUrls: string[];
+  imageUrls: string[];
+}
+
+// Checks what the model wrote and keeps only what's allowed: known components,
+// unique ids, links and images from the libraries. A component that is
+// dropped is also taken out of its parent, so nothing waits for it. Returns
+// null when nothing usable is left.
+export function sanitizeAgentUi(raw: unknown, limits: AgentUiLimits): { components: Component[]; dropped: string[] } | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const dropped: string[] = [];
+  const allowed = new Set(limits.components);
+  const links = new Set(limits.linkUrls);
+  const images = new Set(limits.imageUrls);
+  const byId = new Map<string, Component>();
+
+  for (const item of raw.slice(0, MAX_AGENT_COMPONENTS)) {
+    const c = item as Component;
+    if (!c || typeof c !== "object" || typeof c.id !== "string" || !c.id || c.id.length > 64 || byId.has(c.id)) {
+      dropped.push("bad id");
+      continue;
+    }
+    if (typeof c.component !== "string" || !allowed.has(c.component)) {
+      dropped.push(`unknown component ${String(c.component)}`);
+      continue;
+    }
+    if (c.component === "LinkCard" && !links.has(String(c.url))) {
+      dropped.push("link not in the library");
+      continue;
+    }
+    if (c.component === "Image" && !images.has(String(c.url))) {
+      dropped.push("image not in the library");
+      continue;
+    }
+    byId.set(c.id, c);
+  }
+  if (raw.length > MAX_AGENT_COMPONENTS) dropped.push(`over ${MAX_AGENT_COMPONENTS} components`);
+
+  // Take dropped components out of their parents, again until nothing changes:
+  // a Card whose only child went is dropped too
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, c] of byId) {
+      if (Array.isArray(c.children)) {
+        const kept = c.children.filter((child) => typeof child === "string" && byId.has(child));
+        if (kept.length !== c.children.length) {
+          changed = true;
+          if (kept.length === 0) {
+            byId.delete(id);
+            continue;
+          }
+          byId.set(id, { ...c, children: kept });
+        }
+      } else if (c.children !== undefined) {
+        // Templates need a data model, which the model doesn't send
+        byId.delete(id);
+        dropped.push("template children");
+        changed = true;
+        continue;
+      }
+      if (typeof c.child === "string" && !byId.has(c.child)) {
+        byId.delete(id);
+        changed = true;
+      }
+    }
+  }
+
+  if (!byId.has("root")) return null;
+  return { components: [...byId.values()], dropped };
+}
+
+// The model's components as one surface for this answer
+export function answerSurface(surfaceId: string, components: Component[]) {
+  return [{ version: A2UI_VERSION, createSurface: { surfaceId, catalogId: ASK_MAX_CATALOG, components } }];
+}
+
+export interface LibraryLink {
+  url: string;
+  about: string;
+}
+
+// The part of the prompt that teaches the model to build UI
+export function agentUiPrompt(guide: unknown, links: LibraryLink[]): string {
+  return `
+
+=== UI IN ANSWERS (A2UI) ===
+You can add a small piece of UI under your answer, built from the components in the guide below. Follow its rules and pick one of its patterns. Most answers need no UI: then "ui" is null.
+
+Answer with JSON only, in this shape:
+{"message": "your answer, as you would normally write it", "pattern": "the pattern id you used", "ui": null or [components]}
+
+The components are a flat list: {"id": "...", "component": "...", ...properties}. One of them has the id "root". Containers point at their children by id ("children": ["a", "b"], "child": "a"). Use plain values, never {"@path"} or templates.
+
+=== LINK LIBRARY (the only URLs a LinkCard may use, copy them exactly) ===
+${links.map((link) => `- ${link.url}\n  ${link.about}`).join("\n")}
+
+Images may only use URLs from the IMAGE LIBRARY.
+
+=== A2UI GUIDE ===
+${JSON.stringify(guide)}`;
+}

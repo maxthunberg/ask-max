@@ -218,3 +218,17 @@ test('A2UI link cards look the same as the old ones', async ({ page }) => {
   expect(after!.height).toBeCloseTo(before!.height, 1);
   expect(await groups.nth(1).innerText()).toBe(await groups.nth(0).innerText());
 });
+
+test('?ui=beta asks the server to let Digital Max build UI, without it nothing changes', async ({ page }) => {
+  const sent: unknown[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/chat')) sent.push(request.postDataJSON()?.agentUi);
+  });
+  await open(page, { url: '/?ui=beta', replies: [{ message: 'Example answer.' }] });
+  await ask(page, 'Example question');
+  await expect(page.getByText('Example answer.')).toBeVisible();
+  await open(page, { url: '/', replies: [{ message: 'Example answer.' }] });
+  await ask(page, 'Example question');
+  await expect(page.getByText('Example answer.')).toBeVisible();
+  expect(sent).toEqual([true, undefined]);
+});

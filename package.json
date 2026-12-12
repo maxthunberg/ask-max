@@ -13,7 +13,8 @@
     "test:visual": "playwright test --project=desktop --project=mobile",
     "test:visual:update": "playwright test --project=desktop --project=mobile --update-snapshots=all",
     "test": "playwright test",
-    "test:unit": "playwright test --project=unit"
+    "test:unit": "playwright test --project=unit",
+    "a2ui:guide": "node scripts/write-agent-guide.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.4.4",

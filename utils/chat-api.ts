@@ -34,6 +34,8 @@ export interface ChatOptions {
   runFitCheck?: boolean; // Visitor clicked "do the fit check"
   companyProfile?: CompanyProfile; // From fetchCompanyProfile, sent back since the server never stores it
   role?: WhoRole;
+  // Beta (?ui=beta): Digital Max may build UI in its answers itself
+  agentUi?: boolean;
 }
 
 export interface ChatResponse {

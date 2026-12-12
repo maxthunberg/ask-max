@@ -125,7 +125,11 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
         language,
         who.name?.toLowerCase() === 'airon' ? 'airon' : undefined,
         who.name ?? undefined,
-        { visitorBrief, fitCheckStatus, runFitCheck, companyProfile, role: who.role ?? undefined }
+        {
+          visitorBrief, fitCheckStatus, runFitCheck, companyProfile, role: who.role ?? undefined,
+          // Beta: ?ui=beta lets Digital Max build UI in its answers
+          agentUi: new URLSearchParams(window.location.search).get('ui') === 'beta' || undefined,
+        }
       );
       if (result.visitorBrief) {
         setVisitorBrief(result.visitorBrief);

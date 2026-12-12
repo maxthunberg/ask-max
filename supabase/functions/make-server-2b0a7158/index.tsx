@@ -3,7 +3,8 @@ import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import * as kv from "./kv_store.tsx";
 import { AIRON_KNOWLEDGE_BASE, KNOWLEDGE_BASE, type KnowledgeAudience } from "./knowledge-data.ts";
-import { canRenderA2ui, linkCardsSurface, newSurfaceId } from "./a2ui.ts";
+import { agentUiPrompt, answerSurface, canRenderA2ui, linkCardsSurface, newSurfaceId, sanitizeAgentUi, type LibraryLink } from "./a2ui.ts";
+import { AGENT_GUIDE } from "./agent-guide.ts";
 
 const app = new Hono();
 
@@ -778,6 +779,14 @@ const PORTFOLIO_CASES: { id: string; url: string; about: string }[] = [
   { id: "miranda-sans", url: "https://maxthunberg.com/projects/miranda-sans/", about: "Miranda Sans, a typeface Max designed, free on Google Fonts" },
 ];
 
+// The links the model may put in LinkCards when it builds UI itself (beta).
+// It copies a URL from here, the server drops any other.
+const LINK_LIBRARY: LibraryLink[] = [
+  ...PORTFOLIO_CASES.map(({ url, about }) => ({ url, about: `Portfolio case: ${about}` })),
+  ...HIRE_LINKS.map(({ url, about }) => ({ url, about })),
+  { url: "mailto:max@maxthunberg.com", about: "Email to the real Max, to book a talk" },
+];
+
 // Cards in the tailored order, links the company didn't get keep their default
 // text and go last
 function hireSuggestions(cards?: LinkCard[]) {
@@ -1364,11 +1373,35 @@ app.get("/make-server-2b0a7158/company", async (c) => {
 });
 
 // Writes the chat answer, one retry on a failed or empty answer
-async function generateAnswer(messages: { role: string; content: string }[]): Promise<string> {
+// The model's JSON answer when it may build UI: the text, and the UI checked
+// against the guide and the libraries. Not JSON after all: the whole text is
+// the answer, without UI.
+function readAgentAnswer(text: string): { message: string; a2ui?: unknown[] } {
+  let parsed: { message?: unknown; pattern?: unknown; ui?: unknown };
+  try {
+    parsed = extractJson(text);
+  } catch {
+    console.warn("Agent UI: answer was not JSON");
+    return { message: text };
+  }
+  if (typeof parsed.message !== "string" || !parsed.message.trim()) return { message: text };
+  const ui = sanitizeAgentUi(parsed.ui, {
+    components: Object.keys(AGENT_GUIDE.components),
+    linkUrls: LINK_LIBRARY.map((link) => link.url),
+    imageUrls: IMAGE_LIBRARY.map((image) => IMAGE_BASE_URL + image.file),
+  });
+  // Only the pattern and what was dropped are logged, never what the visitor wrote
+  const dropped = ui?.dropped.length ? `, dropped: ${ui.dropped.join("; ")}` : "";
+  console.log(`Agent UI: pattern ${String(parsed.pattern ?? "none")}, ${ui ? ui.components.length : 0} components${dropped}`);
+  return ui ? { message: parsed.message, a2ui: answerSurface(newSurfaceId("answer"), ui.components) } : { message: parsed.message };
+}
+
+async function generateAnswer(messages: { role: string; content: string }[], agentUi = false): Promise<string> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const text = await chatCompletion({ model: MODELS.chat, messages, maxTokens: 1200 });
+      // With UI the answer is JSON and longer
+      const text = await chatCompletion({ model: MODELS.chat, messages, maxTokens: agentUi ? 2400 : 1200, json: agentUi });
       if (text) return text;
       lastError = new Error("Empty answer");
     } catch (error) {
@@ -1579,7 +1612,10 @@ Examples:
 
     // Static part first (same for every visitor, cached by OpenAI), then
     // everything that depends on this visitor
-    const staticPrompt = `${SYSTEM_PROMPT}\n\n=== KNOWLEDGE BASE ===\n\n${DEFAULT_KNOWLEDGE}`;
+    // Beta (?ui=beta): the model may build UI from the A2UI guide. Part of the
+    // static prompt, so it's cached like the rest
+    const agentUi = body.agentUi === true && canRenderA2ui(body);
+    const staticPrompt = `${SYSTEM_PROMPT}\n\n=== KNOWLEDGE BASE ===\n\n${DEFAULT_KNOWLEDGE}${agentUi ? agentUiPrompt(AGENT_GUIDE, LINK_LIBRARY) : ""}`;
     const dynamicPrompt = [
       languageInstruction,
       companyPromptSection(who, companyProfile, role),
@@ -1599,15 +1635,18 @@ Examples:
     // The brief is updated at the same time as the answer is written, the
     // answer uses the brief from the previous message
     const [assistantMessage, updatedBrief] = await Promise.all([
-      generateAnswer(messages),
+      generateAnswer(messages, agentUi),
       updateVisitorBrief(brief, history, message).catch((error) => {
         console.error("Visitor brief update failed:", error);
         return brief;
       }),
     ]);
 
+    const answer = agentUi ? readAgentAnswer(assistantMessage) : { message: assistantMessage };
+
     return c.json({
-      message: applyMaxPunctuation(assistantMessage),
+      message: applyMaxPunctuation(answer.message),
+      ...(answer.a2ui ? { a2ui: answer.a2ui } : {}),
       sources: [],
       detectedLanguage,
       shouldSwitchUI,
