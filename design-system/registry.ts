@@ -1,8 +1,9 @@
 // Every component in the design system: what it is for, where it lives, its
-// props, and what it maps to in the A2UI v1.0 basic catalog. The design system
-// page renders from this, and design-system/a2ui.ts generates the A2UI catalog
-// (JSON Schema per component) from the props here. Add a component here when
-// you add it to design-system/, or the page and the catalog won't know of it.
+// props, and its name in the A2UI catalog. The design system page renders
+// from this. The A2UI catalog itself (what agents may send, with schemas)
+// lives in design-system/a2ui/catalog.tsx, next to the code that draws it.
+// Add a component here when you add it to design-system/, or the page won't
+// know of it; add it to the catalog too if agents should be able to send it.
 
 export type PropSpec = {
   type: 'string' | 'number' | 'boolean' | 'node' | 'function' | 'string[]' | 'object[]'
@@ -26,7 +27,8 @@ export type ComponentEntry = {
   exports: string[]
   description: string
   props: Record<string, PropSpec>
-  // Component in the A2UI v1.0 basic catalog, or null when it has none
+  // Its name in the Ask Max A2UI catalog (design-system/a2ui/catalog.tsx),
+  // or null when agents can't send it
   a2ui: string | null
   a2uiNote?: string
   /** Host UI: rendered by the site itself, never sent by an agent */
@@ -66,29 +68,29 @@ export const components: ComponentEntry[] = [
       size: { type: 'string', enum: ['sm', 'md'], default: 'sm', description: 'sm for status in cards, md inline with 14-16px text' },
       children,
     },
-    a2ui: null, a2uiNote: 'Ask Max extension',
+    a2ui: 'Badge', a2uiNote: 'Ask Max extension',
   },
   {
     id: 'heading', group: 'base', name: 'Heading', file: 'ui/typography', exports: ['Heading'],
     description: 'Headings in the type scale. Use instead of font sizes on raw elements.',
     props: {
-      size: { type: 'string', enum: ['display', 'title', 'subtitle', 'label'], default: 'title', description: 'display is the hero, label a small heading in a card' },
+      size: { type: 'string', enum: ['display', 'title', 'subtitle', 'label'], default: 'title', description: 'display (40) is the hero, title 24, subtitle 20, label 16 for small headings in cards' },
       as: { type: 'string', enum: ['h1', 'h2', 'h3', 'h4', 'p'], default: 'h2', description: 'Element, for the document outline' },
       children: { type: 'node', required: true, description: 'The heading' },
     },
-    a2ui: 'Text', a2uiNote: 'usageHint: h1-h5',
+    a2ui: 'Heading', a2uiNote: 'Ask Max extension; basic Text has no headings',
   },
   {
     id: 'text', group: 'base', name: 'Text', file: 'ui/typography', exports: ['Text'],
     description: 'Running text in the type scale and the text colors.',
     props: {
-      size: { type: 'string', enum: ['lg', 'body', 'sm', 'caption', 'xs'], default: 'body', description: 'body is chat text, caption card descriptions' },
+      size: { type: 'string', enum: ['xl', 'lg', 'body', 'sm', 'xs'], default: 'body', description: 'Running text is 12-20px: body (16) for chat, sm (14) in cards, xs (12) for descriptions and meta' },
       tone: { type: 'string', enum: ['body', 'default', 'muted', 'subtle', 'link', 'highlight', 'destructive', 'inherit'], default: 'body', description: 'body is running text (80% white), default full white. Bold inside is always full white' },
       weight: { type: 'string', enum: ['regular', 'medium', 'semibold'], default: 'regular', description: 'Weight' },
       as: { type: 'string', enum: ['p', 'span', 'div', 'li', 'label'], default: 'p', description: 'Element' },
       children: { type: 'node', required: true, description: 'The text' },
     },
-    a2ui: 'Text', a2uiNote: 'usageHint: body | caption',
+    a2ui: 'Text', a2uiNote: 'basic; variant body | caption',
   },
   {
     id: 'card', group: 'base', name: 'Card', file: 'ui/card', exports: ['Card', 'CardHeader', 'CardTitle', 'CardDescription', 'CardContent', 'CardFooter'],
@@ -213,7 +215,7 @@ export const components: ComponentEntry[] = [
       size: { type: 'string', enum: ['default', 'sm'], default: 'default', description: 'sm: one line with the icon inline' },
       children,
     },
-    a2ui: null, a2uiNote: 'Ask Max extension',
+    a2ui: 'Alert', a2uiNote: 'Ask Max extension',
   },
   {
     id: 'skeleton', group: 'base', name: 'Skeleton and Shimmer', file: 'ui/skeleton', exports: ['Skeleton', 'Shimmer'],
@@ -245,7 +247,7 @@ export const components: ComponentEntry[] = [
       from: { type: 'string', enum: ['user', 'assistant', 'error'], default: 'assistant', description: 'Who wrote it' },
       children: { type: 'node', required: true, description: 'The message' },
     },
-    a2ui: 'Text', a2uiNote: 'answer text',
+    a2ui: 'Text', a2uiNote: 'answer text; the message itself is host UI',
   },
   {
     id: 'link-card', group: 'chat', name: 'Link card', file: 'chat/link-card', exports: ['LinkCard', 'LinkCardGroup'],
@@ -257,7 +259,7 @@ export const components: ComponentEntry[] = [
       icon: { type: 'string', description: 'An emoji' },
       meta: { type: 'string', description: 'Domain, like linkedin.com' },
     },
-    a2ui: null, a2uiNote: 'Ask Max extension (Card + Text + link)',
+    a2ui: 'LinkCard', a2uiNote: 'Ask Max extension',
   },
   {
     id: 'thinking-indicator', group: 'chat', name: 'Thinking indicator', file: 'chat/thinking-indicator', exports: ['ThinkingIndicator', 'ThinkingSpinner'],
@@ -275,13 +277,13 @@ export const components: ComponentEntry[] = [
       sections: { type: 'object[]', required: true, description: '{ title, items[] } per section' },
       children: { type: 'node', description: 'Next step, below a line' },
     },
-    a2ui: null, a2uiNote: 'Ask Max extension',
+    a2ui: 'FitCheck', a2uiNote: 'Ask Max extension',
   },
   {
     id: 'quick-reply', group: 'chat', name: 'Quick reply', file: 'chat/quick-reply', exports: ['QuickReply'],
     description: 'An answer the visitor sends with one tap.',
     props: { children: { type: 'string', required: true, description: 'The text that gets sent' }, onClick },
-    a2ui: 'Button', a2uiNote: 'action: send text',
+    a2ui: 'QuickReply', a2uiNote: 'Ask Max extension',
   },
   {
     id: 'prompt-card', group: 'chat', name: 'Prompt card', file: 'chat/prompt-card', exports: ['PromptCard', 'PromptCardIcon'],
@@ -332,7 +334,7 @@ export const components: ComponentEntry[] = [
       title: { type: 'string', required: true, description: 'Name of the feature' },
       description: { type: 'string', description: 'One sentence' },
     },
-    a2ui: null, a2uiNote: 'Ask Max extension',
+    a2ui: 'FeatureItem', a2uiNote: 'Ask Max extension',
   },
 
   // Decor

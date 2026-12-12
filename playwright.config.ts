@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Visual tests: screenshots of the site's key states, compared with the
+// Unit tests (tests/unit) and visual tests: screenshots of the site's key states, compared with the
 // saved ones in tests/visual/*-snapshots. Runs against a production build on
 // port 3200, in the Chrome installed on the machine (no browser download).
 //   npm run test:visual          compare with the saved screenshots
@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 3200;
 
 export default defineConfig({
-  testDir: 'tests/visual',
+  testDir: 'tests',
   fullyParallel: true,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   outputDir: 'test-results',
@@ -24,8 +24,10 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    // Logic without a browser, like the A2UI protocol
+    { name: 'unit', testMatch: /unit\/.*\.spec\.ts/ },
+    { name: 'desktop', testMatch: /visual\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1440, height: 900 } } },
+    { name: 'mobile', testMatch: /visual\/.*\.spec\.ts/, use: { ...devices['Pixel 7'], channel: 'chrome' } },
   ],
   webServer: {
     command: `npx next build && npx next start -p ${PORT}`,

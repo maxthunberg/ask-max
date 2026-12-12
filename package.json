@@ -10,8 +10,10 @@
     "build": "next build",
     "start": "next start",
     "lint:ds": "node scripts/check-design-system.mjs",
-    "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual": "playwright test --project=desktop --project=mobile",
+    "test:visual:update": "playwright test --project=desktop --project=mobile --update-snapshots=all",
+    "test": "playwright test",
+    "test:unit": "playwright test --project=unit"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.4.4",

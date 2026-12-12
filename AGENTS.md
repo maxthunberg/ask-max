@@ -26,3 +26,4 @@ All UI is built from the design system in `design-system/`. Read `design-system/
 - A new component goes in `design-system/`, gets an entry in `registry.ts` and a demo on `/design-system` (local only).
 - A new token goes in the `@theme` block in `styles/globals.css` and in `tokens.ts`.
 - Run `npm run lint:ds` before committing. It fails on hardcoded styling and on tokens.ts out of step with the CSS. `npm run test:visual` compares screenshots of the key states.
+- UI that the AI agent sends (A2UI v1.0) lives in `design-system/a2ui/`. A component agents may use is added to `catalog.tsx` with both its schema and its render function, plus an example in `examples.ts`. Try messages on `/design-system#a2ui-playground`; `npm run test:unit` checks the protocol.

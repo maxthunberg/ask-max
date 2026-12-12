@@ -7,7 +7,8 @@ import {
   colorGroups, containers, durations, easing, fontSizes, fontWeights, radii, shadows, spacing, typeScale, zIndex,
 } from '@/design-system/tokens';
 import { components, groups, type ComponentEntry } from '@/design-system/registry';
-import { catalog } from '@/design-system/a2ui';
+import { catalog, catalogEntries, SurfaceView, useA2ui } from '@/design-system/a2ui';
+import { examples } from '@/design-system/a2ui/examples';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/design-system/ui/sheet';
 import { Heading, Text } from '@/design-system/ui/typography';
@@ -410,9 +411,10 @@ function Catalog() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        {Object.keys(catalog.components).map((name) => (
-          <Badge key={name} variant="secondary" subtle>{name}</Badge>
+        {catalogEntries.map((e) => (
+          <Badge key={e.name} variant={e.origin === 'basic' ? 'secondary' : 'default'} subtle>{e.name}</Badge>
         ))}
+        <Text as="span" size="xs" tone="subtle">Grey: A2UI basic catalog. Purple: Ask Max extensions.</Text>
       </div>
       <div className="flex">
         <Button
@@ -442,7 +444,85 @@ const nav = [
   { id: 'effects', label: 'Shadows, motion, layers' },
   { id: 'theme-editor', label: 'Theme editor' },
   { id: 'a2ui', label: 'A2UI catalog' },
+  { id: 'a2ui-playground', label: 'A2UI playground' },
 ];
+
+// Paste or pick agent messages and see them drawn. Everything the site would
+// send back to the agent (actions, errors) shows up in the log.
+function Playground() {
+  const [exampleId, setExampleId] = useState(examples[0].id);
+  const [json, setJson] = useState(() => JSON.stringify(examples[0].messages, null, 2));
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const { surfaces, receive, reset, viewProps } = useA2ui({
+    send: (out) => setLog((l) => [JSON.stringify(out.message, null, 2), ...l].slice(0, 20)),
+  });
+
+  const run = (text: string) => {
+    setLog([]);
+    reset();
+    try {
+      receive(JSON.parse(text));
+      setParseError(null);
+    } catch (e) {
+      setParseError(e instanceof Error ? e.message : 'Not valid JSON');
+    }
+  };
+  // Draw the first example on load
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => run(json), []);
+
+  const pick = (id: string) => {
+    const example = examples.find((e) => e.id === id);
+    if (!example) return;
+    const text = JSON.stringify(example.messages, null, 2);
+    setExampleId(id);
+    setJson(text);
+    run(text);
+  };
+  const current = examples.find((e) => e.id === exampleId);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ToggleGroup type="single" variant="outline" className="flex-wrap justify-start" value={exampleId} onValueChange={(v) => v && pick(v)}>
+        {examples.map((e) => <ToggleGroupItem key={e.id} value={e.id}>{e.title}</ToggleGroupItem>)}
+      </ToggleGroup>
+      {current && <Text size="sm" tone="muted">{current.description}</Text>}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Label htmlFor="a2ui-json">Messages from the agent (JSON, one message or a list)</Label>
+          <Textarea id="a2ui-json" value={json} onChange={(e) => setJson(e.target.value)} className="h-120 font-mono text-xs" spellCheck={false} />
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => run(json)}>Render</Button>
+            <Button size="sm" variant="ghost" onClick={() => pick(exampleId)}><RotateCcw /> Reset example</Button>
+          </div>
+          {parseError && <Text size="sm" tone="destructive" role="alert">{parseError}</Text>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <span className="text-sm font-semibold">Rendered</span>
+          <div className="flex min-h-40 flex-col gap-6 rounded-lg border border-border-subtle p-4" data-name="A2UI playground output">
+            {Object.values(surfaces).map((surface) => (
+              <SurfaceView key={surface.surfaceId} surface={surface} {...viewProps(surface.surfaceId)} />
+            ))}
+            {Object.keys(surfaces).length === 0 && <Text size="sm" tone="subtle">No surfaces.</Text>}
+          </div>
+          {Object.values(surfaces).map((surface) => (
+            <details key={surface.surfaceId} className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Data model of “{surface.surfaceId}”</summary>
+              <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-black/20 p-3 text-xs text-muted-foreground">
+                {JSON.stringify(surface.dataModel, null, 2)}
+              </pre>
+            </details>
+          ))}
+          <span className="text-sm font-semibold">Sent to the agent</span>
+          <pre className="max-h-80 overflow-auto rounded-lg border border-border-subtle bg-black/20 p-3 text-xs text-muted-foreground" data-name="A2UI outgoing log">
+            {log.length ? log.join('\n\n') : 'Nothing yet. Click a button or a quick reply.'}
+          </pre>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ShimmerDemo() {
   const [run, setRun] = useState(0);
@@ -524,9 +604,17 @@ export function Showcase() {
           <Section
             id="a2ui"
             title="A2UI catalog"
-            intro="What an agent may put in an answer, generated from design-system/registry.ts by design-system/a2ui.ts. Host UI (prompt field, navigation, decor) is left out."
+            intro="What an agent may put in an answer. Generated from design-system/a2ui/catalog.tsx, where each component's schema sits next to the code that draws it. Host UI (prompt field, navigation, decor) is left out."
           >
             <Catalog />
+          </Section>
+
+          <Section
+            id="a2ui-playground"
+            title="A2UI playground"
+            intro="Agent messages in, design system out. Pick an example or paste your own A2UI v1.0 messages; actions and errors the site would send back show up in the log."
+          >
+            <Playground />
           </Section>
 
           <Section
