@@ -1,15 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 // Main image, compressed (about 580 KB) and served from the site itself.
 // 1052px wide, twice the 526px it's shown at for sharp screens. Preloaded in
 // app/layout.tsx so it's the first thing the browser fetches.
 const imgMaxT13 = "/images/max-profile.png";
 import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, CompanyProfile, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
-import { FitCheckCard } from './FitCheckCard';
 import { BookOpen, Brain, Image as ImageIcon, Menu, X } from 'lucide-react';
-import { ThinkingStatus } from './ThinkingStatus';
 import { LuminousFilaments } from '@/design-system/decor/luminous-filaments';
 import { EyeGlow } from '@/design-system/decor/eye-glow';
 import { HeadCable } from '@/design-system/decor/head-cable';
@@ -18,10 +16,7 @@ import { SearchInput, SearchInputRef } from './SearchInput';
 import { Badge } from '@/design-system/ui/badge';
 import { Button } from '@/design-system/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/design-system/ui/dialog';
-import { ChatImage, ChatLink, ChatMessage as MessageBubble } from '@/design-system/chat/chat-message';
-import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
 import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
-import { QuickReply } from '@/design-system/chat/quick-reply';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/design-system/ui/sheet';
 import { Shimmer } from '@/design-system/ui/skeleton';
@@ -37,8 +32,8 @@ import { saveLanguagePreference, getLanguagePreference } from '../utils/language
 import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '../utils/conversation';
 import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS, whoLoadingMessage } from '../utils/who-params';
 import { quotaMessage } from '../utils/quota-messages';
-import { safeUrl } from '@/design-system/lib/safe-url';
 import { translations } from './home/translations';
+import { ChatThread } from './home/ChatThread';
 
 // Glowing purple eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
 const SHOW_EYE_GLOW = false;
@@ -111,7 +106,6 @@ export function PortfolioPage() {
   const [sessionId, setSessionId] = useState<string>('');
   const [messageNumber, setMessageNumber] = useState<number>(0); // Track message order in conversation
   const [chatStartTime, setChatStartTime] = useState<number | null>(null); // Track when chat started (for duration)
-  const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<SearchInputRef>(null);
 
   // Load language preference from cookie on mount
@@ -196,13 +190,6 @@ export function PortfolioPage() {
   }, [language]);
 
   const t = translations[language];
-
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [messages, isLoading]);
 
   useEffect(() => {
     setSavedConversation(loadSavedConversation());
@@ -514,90 +501,6 @@ export function PortfolioPage() {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showUpcomingPlansModal]);
 
-  // Keep compatibility with older API responses that still include the
-  // suggestion heading inside the message body. The card section owns that
-  // heading now, so it must not be rendered twice.
-  const getMessageContent = (content: string) => {
-    const suggestionHeading = /Want to dig deeper\? Here's where to look:/i;
-    const headingIndex = content.search(suggestionHeading);
-    return headingIndex >= 0 ? content.slice(0, headingIndex).trim() : content;
-  };
-
-  // Helper function to parse markdown-style links, images and **bold** in messages
-  const parseMessageWithLinks = (content: string): React.ReactNode => {
-    const parts: React.ReactNode[] = [];
-    let lastIndex = 0;
-
-    // Create a combined pattern to find markdown images, markdown links, plain URLs and **bold**
-    // Order matters: images MUST come before links (since images start with !)
-    const combinedPattern = /(!\[([^\]]*)\]\(([^)]+)\))|(\[([^\]]+)\]\(([^)]+)\))|(https?:\/\/[^\s]+|mailto:[^\s]+)|(\*\*([^*\n]+?)\*\*)/g;
-    let match;
-
-    while ((match = combinedPattern.exec(content)) !== null) {
-      // Add text before the match
-      if (match.index > lastIndex) {
-        parts.push(content.substring(lastIndex, match.index));
-      }
-      
-      // Check which type of match it is
-      if (match[1]) {
-        // Markdown image ![alt](url)
-        const altText = match[2] || 'Image';
-        const imageUrl = safeUrl(match[3], { http: true, mail: false });
-        if (!imageUrl) {
-          parts.push(altText);
-        } else parts.push(
-          <ChatImage key={match.index} src={imageUrl} alt={altText} />
-        );
-      } else if (match[4]) {
-        // Markdown link [text](url)
-        const linkText = match[5];
-        const linkUrl = safeUrl(match[6], { http: true });
-        if (!linkUrl) {
-          parts.push(linkText);
-        } else parts.push(
-          <ChatLink
-            key={match.index}
-            href={linkUrl}
-            target={linkUrl.startsWith('http') ? '_blank' : undefined}
-            rel={linkUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-          >
-            {linkText}
-          </ChatLink>
-        );
-      } else if (match[7]) {
-        // Plain URL
-        const url = match[7];
-        parts.push(
-          <ChatLink
-            key={match.index}
-            href={url}
-            target={url.startsWith('http') ? '_blank' : undefined}
-            rel={url.startsWith('http') ? 'noopener noreferrer' : undefined}
-          >
-            {url}
-          </ChatLink>
-        );
-      } else if (match[8]) {
-        // Bold **text**, which can itself contain links
-        parts.push(
-          <strong key={match.index}>
-            {parseMessageWithLinks(match[9])}
-          </strong>
-        );
-      }
-      
-      lastIndex = match.index + match[0].length;
-    }
-    
-    // Add remaining text
-    if (lastIndex < content.length) {
-      parts.push(content.substring(lastIndex));
-    }
-    
-    return parts.length > 0 ? parts : content;
-  };
-
   return (
     <div 
       className="relative flex min-h-screen flex-col bg-linear-to-b from-background-top to-background"
@@ -672,90 +575,14 @@ export function PortfolioPage() {
           {/* CHAT MODE LAYOUT */}
           {isChatMode ? (
             <>
-              {/* Chat Messages Container - scrollable, grows to fill space */}
-              <AnimatePresence>
-                <motion.div
-                  ref={chatContainerRef}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  transition={{ duration: duration.slower, ease }}
-                  className="custom-scrollbar relative ml-[calc(50%-50vw)] min-h-px w-screen min-w-px shrink-0 grow basis-0 overflow-x-clip overflow-y-auto pt-4"
-                  data-name="Chat"
-                  role="log"
-                  aria-live="polite"
-                  aria-atomic="false"
-                  id="main-content"
-                >
-                  {/* Content keeps max width while the scrollbar sits at the screen edge */}
-                  <div className="mx-auto flex w-full max-w-chat flex-col items-center gap-4 px-3 pb-10 md:px-4">
-                  {messages.map((message, index) => (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: duration.slow, ease }}
-                      className={`relative flex w-full flex-col gap-2.5 ${message.type === 'user' ? 'items-end' : 'items-start'}`}
-                      data-name={message.type === 'user' ? 'Question Container' : 'Response container'}
-                    >
-                      {message.type === 'user' ? (
-                        <MessageBubble from="user">{message.content}</MessageBubble>
-                      ) : (
-                        <MessageBubble from={message.type === 'error' ? 'error' : 'assistant'}>
-                          {parseMessageWithLinks(getMessageContent(message.content))}
-                        </MessageBubble>
-                      )}
-                      {message.suggestions && message.suggestions.length > 0 && (
-                        <LinkCardGroup title="Want to dig deeper? Here's where to look:">
-                            {message.suggestions.map((suggestion) => (
-                              <LinkCard
-                                key={suggestion.url}
-                                href={safeUrl(suggestion.url, { http: true }) ?? undefined}
-                                icon={suggestion.emoji}
-                                title={suggestion.label}
-                                description={suggestion.description}
-                                meta={suggestion.domain}
-                              />
-                            ))}
-                        </LinkCardGroup>
-                      )}
-                      {message.fitCheck && (
-                        <FitCheckCard
-                          fitCheck={message.fitCheck}
-                          language={language}
-                          onHandoff={handleHandoff}
-                        />
-                      )}
-                      {message.fitCheckOffered && fitCheckStatus === 'offered' && index === messages.length - 1 && !isLoading && (
-                        <QuickReply
-                          onClick={() => handleSubmit(language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅", true)}
-                        >
-                          {language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅"}
-                        </QuickReply>
-                      )}
-                      {message.suggestionFooter && (
-                        <div className="max-w-120" data-name="Suggestion footer">
-                          <Text className="whitespace-pre-wrap">
-                            {parseMessageWithLinks(message.suggestionFooter)}
-                          </Text>
-                        </div>
-                      )}
-                    </motion.div>
-                  ))}
-                  
-                  {isLoading && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="relative flex w-full flex-col items-start gap-2.5"
-                      aria-label="Loading response"
-                    >
-                      <ThinkingStatus language={language} />
-                    </motion.div>
-                  )}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+              <ChatThread
+                messages={messages}
+                isLoading={isLoading}
+                language={language}
+                fitCheckStatus={fitCheckStatus}
+                onFitCheck={(reply) => handleSubmit(reply, true)}
+                onHandoff={handleHandoff}
+              />
 
               {/* Search input - fixed at bottom */}
               <div ref={chatSearchRef} className="relative mx-auto flex w-full max-w-chat shrink-0 flex-col items-start gap-2 px-3 pb-4 md:px-4" data-name="Search input">
