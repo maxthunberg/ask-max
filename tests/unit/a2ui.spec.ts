@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { absolutePath, getAt, resolve, resolveString, safeHref, setAt } from '../../design-system/a2ui/data';
+import { safeUrl } from '../../design-system/lib/safe-url';
 import { applyMessage, applyMessages, LIMITS } from '../../design-system/a2ui/surface';
 import { catalog, catalogByName } from '../../design-system/a2ui/catalog';
 import { examples } from '../../design-system/a2ui/examples';
@@ -113,6 +114,12 @@ test.describe('data', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull();
     expect(safeHref('http://example.com')).toBeNull();
     expect(safeHref('data:text/html,x')).toBeNull();
+  });
+
+  test('chat links also allow http, chat images never mailto', () => {
+    expect(safeUrl('http://example.com', { http: true })).toBe('http://example.com');
+    expect(safeUrl(' javascript:alert(1)', { http: true })).toBeNull();
+    expect(safeUrl('mailto:a@example.com', { http: true, mail: false })).toBeNull();
   });
 });
 

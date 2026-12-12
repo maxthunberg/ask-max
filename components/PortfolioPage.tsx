@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 // 1052px wide, twice the 526px it's shown at for sharp screens. Preloaded in
 // app/layout.tsx so it's the first thing the browser fetches.
 const imgMaxT13 = "/images/max-profile.png";
-import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, ChatSuggestion, CompanyProfile, FitCheck, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
+import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, CompanyProfile, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
 import { FitCheckCard } from './FitCheckCard';
 import { BookOpen, Brain, Image as ImageIcon, Menu, X } from 'lucide-react';
 import { ThinkingStatus } from './ThinkingStatus';
@@ -34,8 +34,12 @@ import { duration, ease } from '@/design-system/motion';
 import { CookieConsent } from './CookieConsent';
 import { trackChatMessage, trackChatStarted, trackChatEnd, trackChatError, detectUnknownResponse, generateSessionId, rememberVisitorName } from '../utils/analytics';
 import { saveLanguagePreference, getLanguagePreference } from '../utils/language-cookie';
+import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '../utils/conversation';
+import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS, whoLoadingMessage } from '../utils/who-params';
+import { quotaMessage } from '../utils/quota-messages';
+import { safeUrl } from '@/design-system/lib/safe-url';
+import { translations } from './home/translations';
 
-// App version
 // Glowing purple eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
 const SHOW_EYE_GLOW = false;
 // Glowing filaments fanning up from the head (design-system/decor/luminous-filaments.tsx), set to true to turn on
@@ -43,162 +47,9 @@ const SHOW_HEAD_FILAMENTS = false;
 
 const APP_VERSION = 'v1.3.2';
 
-// Loading messages for the ?who= lookup (research, logo and pitch, roughly 5-10s,
-// runs on every visit). Shown in order, then the stalling ones loop until the lookup is done.
-const WHO_LOADING_STEP_MS = 1800;
-const WHO_LOADING_MESSAGES = (who: string, hasListing: boolean) => [
-  ...(hasListing ? ['Reading the job listing…', 'Noting what you need…'] : []),
-  `Researching ${who}…`,
-  `Reading up on what ${who} does…`,
-  `Looking at ${who}'s products…`,
-  'Finding their logo…',
-  `Figuring out who ${who}'s users are…`,
-  `Matching ${who} with my experience…`,
-  `Picking my best case for ${who}…`,
-  `Writing my pitch for ${who}…`,
-  'Polishing the pitch…',
-  'Double checking the facts…',
-];
-const WHO_STALLING_MESSAGES = [
-  'Almost there…',
-  'Still on it…',
-  'Making it worth the wait…',
-  'Any second now…',
-  'Good things take time…',
-];
-function whoLoadingMessage(who: string, hasListing: boolean, step: number): string {
-  const messages = WHO_LOADING_MESSAGES(who, hasListing);
-  return step < messages.length
-    ? messages[step]
-    : WHO_STALLING_MESSAGES[(step - messages.length) % WHO_STALLING_MESSAGES.length];
-}
-
-// ?who=<company> shows a "Why should <company> hire me?" prompt card.
-// Returns a cleaned, display-cased company name, or null if missing/invalid.
-function parseWhoParam(raw: string | null): string | null {
-  const cleaned = (raw ?? '').replace(/[^\p{L}\p{N} &.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  if (!cleaned) return null;
-  // Keep the visitor's own casing (e.g. "IKEA"), but capitalize all-lowercase names
-  return cleaned === cleaned.toLowerCase()
-    ? cleaned.replace(/(^|[\s-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase())
-    : cleaned;
-}
-
 // The ?who= profile is kept in this browser only, per company + listing + role
 const WHO_PROFILE_CACHE_PREFIX = 'askmax-who-profile:';
 const WHO_PROFILE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
-
-// ?listing=<url> is the job listing, ?role=designer|lead the kind of role.
-// The server validates the URL, this only drops obvious junk.
-function parseListingParam(raw: string | null): string | null {
-  const url = (raw ?? '').trim();
-  return /^https?:\/\/\S+$/i.test(url) ? url.slice(0, 500) : null;
-}
-
-function parseRoleParam(raw: string | null): WhoRole | null {
-  const role = (raw ?? '').trim().toLowerCase();
-  return role === 'designer' || role === 'lead' ? role : null;
-}
-
-const QUOTA_EXCEEDED_MESSAGES = {
-  en: [
-    "Oops! Max has talked too much today. Even digital me needs to recharge. Try again tomorrow!",
-    "Max's AI brain has hit its daily word limit. Turns out I'm chattier than I thought. Come back tomorrow?",
-    "I've exceeded my daily quota of brilliant insights. (Okay, maybe just my API limit.) See you tomorrow!",
-    "My digital clone just ran out of coffee. Translation: quota exceeded. Let's chat again tomorrow!",
-    "Too many questions today! My AI self is taking a power nap. Check back tomorrow when I'm recharged.",
-    "Quota exceeded! Apparently there's a limit to how much wisdom I can dispense in one day. Try me tomorrow?",
-    "I've hit my daily conversation limit. Even AI Max needs boundaries. Let's reconnect tomorrow!",
-    "My API tokens have left the building. (Quota exceeded.) But I'll be back tomorrow, fully restocked!",
-    "Too popular for my own good! Daily quota reached. Circle back tomorrow and I'll be ready to chat.",
-    "I've used up all my daily chat credits. Think of it as me being responsibly frugal with API calls. Tomorrow?",
-    "The chatbot has clocked out for the day. Union rules, you know. See you tomorrow!",
-    "My neural networks need their beauty sleep. Quota maxed out. Come back when I'm fresh!",
-    "I've hit my daily limit of profound UX insights. (It's measured in tokens, apparently.) Try tomorrow?",
-    "Out of order! Well, not really. Just out of API credits. Back in business tomorrow!",
-    "The AI well has run dry today. Check back tomorrow when it's replenished!",
-    "I've reached my conversational capacity for today. Even algorithms need breaks!",
-    "Daily quota: MAXED. (See what I did there?) Let's chat again tomorrow!",
-    "My digital brain is officially fried for today. Tomorrow's a new day with a fresh quota!",
-    "Gone fishing for more API credits. Be back tomorrow with a full tank!",
-    "I've talked myself out today. Literally. Quota exceeded. See you tomorrow!"
-  ],
-  sv: [
-    "Hoppsan! Max har pratat för mycket idag. Även digitala jag behöver ladda batterierna. Testa igen imorgon!",
-    "Max AI-hjärna har nått sin dagliga ordgräns. Tydligen är jag mer pratglad än jag trodde. Kom tillbaka imorgon?",
-    "Jag har överskridit min dagliga kvot av briljanta insikter. (Okej, kanske bara min API-gräns.) Ses imorgon!",
-    "Min digitala klon har slut på kaffe. Översättning: kvot överskriden. Vi chattar igen imorgon!",
-    "För många frågor idag! Mitt AI-jag tar en tupplur. Kom tillbaka imorgon när jag är uppladdad.",
-    "Kvot överskriden! Tydligen finns det en gräns för hur mycket visdom jag kan dela ut på en dag. Testa imorgon?",
-    "Jag har nått min dagliga konversationsgräns. Även AI-Max behöver gränser. Vi hörs imorgon!",
-    "Mina API-tokens har lämnat byggnaden. (Kvot överskriden.) Men jag är tillbaka imorgon, fullt påfylld!",
-    "För populär för mitt eget bästa! Daglig kvot nådd. Kom tillbaka imorgon så är jag redo att chatta.",
-    "Jag har använt upp alla mina dagliga chattcredits. Se det som att jag är ansvarsfull med API-anrop. Imorgon?",
-    "Chatboten har stämplat ut för dagen. Fackliga regler, you know. Ses imorgon!",
-    "Mina neurala nätverk behöver sin skönhetssömn. Kvot maxad. Kom tillbaka när jag är fräsch!",
-    "Jag har nått min dagliga gräns av djupa UX-insikter. (Det mäts i tokens, tydligen.) Testa imorgon?",
-    "Ur funktion! Ja, inte riktigt. Bara slut på API-credits. Tillbaka i verksamheten imorgon!",
-    "AI-brunnen har torkat ut idag. Kom tillbaka imorgon när den är påfylld!",
-    "Jag har nått min konversationskapacitet för idag. Även algoritmer behöver pauser!",
-    "Daglig kvot: MAXAD. (Ser du vad jag gjorde där?) Vi chattar igen imorgon!",
-    "Min digitala hjärna är officiellt stekt för idag. Imorgon är en ny dag med en ny kvot!",
-    "Har gått och fiskat efter fler API-credits. Tillbaka imorgon med full tank!",
-    "Jag har pratat slut på mig själv idag. Bokstavligen. Kvot överskriden. Ses imorgon!"
-  ]
-};
-
-const SARCASTIC_QUOTA_MESSAGES = {
-  en: [
-    "I understand you want to try it out to see what happens. But I really can't talk to you more today.",
-    "Still here? I admire your persistence, but the answer remains the same: quota exceeded. Tomorrow is your friend.",
-    "Okay, I see what you're doing. Testing if the message changes? It does! But the quota is still exceeded. Come back tomorrow.",
-    "At this point, we're basically in a committed relationship. Too bad I still can't answer your questions. Quota's maxed. Tomorrow?",
-    "Look, I appreciate the dedication, but repeatedly asking won't conjure up more API credits. Tomorrow. Please.",
-    "We're really doing this, huh? For the 6th time: Can't talk. Quota exceeded. Tomorrow exists for a reason.",
-    "So for the 7th time: Can't talk, maxed out my limit, etc etc etc etc. Ask me again and I'll just show you a spinning loading wheel. No answer. Just loading. Forever. Try me.",
-  ],
-  sv: [
-    "Jag förstår att du vill testa vad som händer. Men jag kan verkligen inte prata med dig mer idag.",
-    "Fortfarande här? Jag beundrar din ihärdighet, men svaret är detsamma: kvot överskriden. Imorgon är din vän.",
-    "Okej, jag ser vad du gör. Testar om meddelandet ändras? Det gör det! Men kvoten är fortfarande överskriden. Kom tillbaka imorgon.",
-    "Vid det här laget är vi typ i ett seriöst förhållande. Synd bara att jag fortfarande inte kan svara på dina frågor. Kvot maxad. Imorgon?",
-    "Lyssna, jag uppskattar dedikationen, men att fråga upprepade gånger kommer inte trolla fram fler API-credits. Imorgon. Snälla.",
-    "Gör vi verkligen detta? För sjätte gången: Kan inte prata. Kvot överskriden. Imorgon finns av en anledning.",
-    "Så för sjunde gången: Kan inte prata, maxat min gräns, etc etc etc etc. Fråga mig igen så visar jag bara en snurrande laddningshjul. Inget svar. Bara laddning. För evigt. Testa mig.",
-  ]
-};
-
-// The last conversation is kept in localStorage so a visitor can pick it up
-// again from the hero ("Continue the conversation")
-const SAVED_CONVERSATION_KEY = 'askmax-conversation';
-const SAVED_CONVERSATION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
-
-type ChatEntry = { type: 'user' | 'assistant' | 'error' | 'system'; content: string; suggestions?: ChatSuggestion[]; suggestionFooter?: string; fitCheck?: FitCheck; fitCheckOffered?: boolean };
-type SavedConversation = { messages: ChatEntry[]; savedAt: number; visitorBrief?: VisitorBrief; fitCheckStatus?: FitCheckStatus };
-
-// The fit check is shown as a card, the model gets it back as text
-function entryToHistoryText(entry: ChatEntry): string {
-  if (!entry.fitCheck) return entry.content;
-  const { matches, risks, unknowns, question } = entry.fitCheck;
-  return [
-    entry.content,
-    `Where we match: ${matches.join(' ')}`,
-    `Where I might not fit: ${risks.join(' ')}`,
-    `Still unclear: ${unknowns.join(' ')}`,
-    question,
-  ].join('\n');
-}
-
-function loadSavedConversation(): SavedConversation | null {
-  try {
-    const saved: SavedConversation = JSON.parse(localStorage.getItem(SAVED_CONVERSATION_KEY) || 'null');
-    if (!saved?.messages?.some((m) => m.type === 'user')) return null;
-    if (Date.now() - saved.savedAt > SAVED_CONVERSATION_MAX_AGE) return null;
-    return saved;
-  } catch {
-    return null;
-  }
-}
 
 export function PortfolioPage() {
   const [question, setQuestion] = useState('');
@@ -344,57 +195,8 @@ export function PortfolioPage() {
     saveLanguagePreference(language);
   }, [language]);
 
-  // Translations
-  const translations = {
-    en: {
-      home: "Home",
-      portfolio: "Cases",
-      comingSoon: "Coming soon",
-      heroTitle: "The most talkative portfolio you will ever meet",
-      heroSubtitle: "It's like talking to me, just without the calendar gymnastics.",
-      title: "This is me",
-      subtitle: "Currently UX Lead at Volvo Group",
-      placeholder: "Ask me about UX, leadership or whatever you feel like",
-      disclaimer: "Just like the real Max, my digital twin can also make mistakes.",
-      // Coming Soon Modal
-      comingSoonTitle: "Coming soon",
-      comingSoonDescription: "Here's what I'm planning to improve in the future:",
-      comingSoonClose: "Close",
-      // Coming Soon Plans
-      plan1Title: "More life-like Max",
-      plan1Description: "Train the model on significantly more material about me and test it rigorously to create a more \"life-like\" Max",
-      plan2Title: "Visual content in chat",
-      plan2Description: "Build in support for displaying visual images and materials as responses in the chat",
-      plan3Title: "Learning resources",
-      plan3Description: "Describe how the website was built and provide support for people who want to learn how"
-    },
-    sv: {
-      home: "Hem",
-      portfolio: "Cases",
-      comingSoon: "Kommer snart",
-      heroTitle: "Den mest pratsamma portfolio du någonsin kommer att träffa",
-      heroSubtitle: "Det är som att ta del av mina tankar om design och ledarskap, fast utan kalendargymnastiken.",
-      title: "Det här är jag",
-      subtitle: "För närvarande UX Lead på Volvo Group",
-      placeholder: "Fråga mig om UX, ledarskap eller vad du vill",
-      disclaimer: "Precis som den riktiga Max kan min digitala tvilling också göra misstag.",
-      // Coming Soon Modal
-      comingSoonTitle: "Kommer snart",
-      comingSoonDescription: "Här är vad jag planerar att förbättra i framtiden:",
-      comingSoonClose: "Stäng",
-      // Coming Soon Plans
-      plan1Title: "Mer livaktig Max",
-      plan1Description: "Träna modellen på betydligt mer material om mig och testa rigoröst för att skapa en mer \"livaktig\" Max",
-      plan2Title: "Visuellt innehåll i chatten",
-      plan2Description: "Bygga in stöd för att visa bilder och material som svar i chatten",
-      plan3Title: "Läranderesurser",
-      plan3Description: "Beskriva hur webbplatsen byggdes och ge stöd till personer som vill lära sig hur"
-    }
-  };
-
   const t = translations[language];
 
-  // Colors for inline styles, read from the design tokens (styles/globals.css)
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -408,11 +210,7 @@ export function PortfolioPage() {
 
   // Save the conversation as it goes, errors are left out
   useEffect(() => {
-    const toSave = messages.filter((m) => m.type !== 'error');
-    if (!toSave.some((m) => m.type === 'user')) return;
-    try {
-      localStorage.setItem(SAVED_CONVERSATION_KEY, JSON.stringify({ messages: toSave, savedAt: Date.now(), visitorBrief, fitCheckStatus }));
-    } catch {}
+    saveConversation(messages, visitorBrief, fitCheckStatus);
   }, [messages, visitorBrief, fitCheckStatus]);
 
   // The mobile menu only exists below md, close it if the window grows past that
@@ -427,7 +225,7 @@ export function PortfolioPage() {
 
   // Hidden helper for Max: forget the saved conversation
   const handleDeleteSavedConversation = () => {
-    try { localStorage.removeItem(SAVED_CONVERSATION_KEY); } catch {}
+    deleteSavedConversation();
     setSavedConversation(null);
   };
 
@@ -477,7 +275,7 @@ export function PortfolioPage() {
     // The UI takes the language the conversation was in
     const lastAnswer = [...savedConversation.messages].reverse().find((m) => m.type === 'assistant');
     if (lastAnswer) {
-      const conversationLanguage = /[åäöÅÄÖ]/.test(lastAnswer.content) ? 'sv' : 'en';
+      const conversationLanguage = looksSwedish(lastAnswer.content) ? 'sv' : 'en';
       setLanguage(conversationLanguage);
       setNavbarLanguage(conversationLanguage);
       setSearchLanguage(conversationLanguage);
@@ -632,31 +430,9 @@ export function PortfolioPage() {
         const newCount = quotaErrorCount + 1;
         setQuotaErrorCount(newCount);
         
-        // After 7th sarcastic message (10th total attempt): show infinite loading
-        if (newCount > 10) {
-          // Just leave loading spinner on forever - don't add any message or turn off loading
-          return;
-        }
-        
-        let errorMsg: string;
-        const currentLang = language; // Use current language for error messages
-        
-        if (newCount === 1) {
-          // First attempt: Always show the MAX pun (language-aware)
-          errorMsg = currentLang === 'sv' 
-            ? "Ser ut som att jag är bokstavligen MAXAD! 😅 (ser du vad jag gjorde där? 😉) Min API-kvot har nått sin gräns. Kom tillbaka imorgon när jag är fräsch, eller kontakta riktiga mig via [LinkedIn](https://www.linkedin.com/in/maxthunberg) eller [email](mailto:max@maxthunberg.com)."
-            : "Looks like I'm literally MAXED out! 😅 (see what I did there? 😉) My API quota has hit its limit. Come back tomorrow when I'm fresh, or contact the real me via [LinkedIn](https://www.linkedin.com/in/maxthunberg) or [email](mailto:max@maxthunberg.com).";
-        } else if (newCount <= 3) {
-          // Attempts 2-3: show random funny messages
-          const messages = QUOTA_EXCEEDED_MESSAGES[currentLang];
-          errorMsg = messages[Math.floor(Math.random() * messages.length)];
-        } else {
-          // Attempts 4-10: show increasingly sarcastic messages
-          const sarcasticMessages = SARCASTIC_QUOTA_MESSAGES[currentLang];
-          const sarcasticIndex = Math.min(newCount - 4, sarcasticMessages.length - 1);
-          errorMsg = sarcasticMessages[sarcasticIndex];
-        }
-        
+        // After the 7th sarcastic message (10th attempt) it just keeps loading
+        if (newCount > 10) return;
+        const errorMsg = quotaMessage(newCount, language) ?? '';
         setMessages(prev => [...prev, { type: 'error', content: errorMsg }]);
         // Track quota error event
         trackChatError(sessionId, 'quota_exceeded', errorMsg);
@@ -747,16 +523,6 @@ export function PortfolioPage() {
     return headingIndex >= 0 ? content.slice(0, headingIndex).trim() : content;
   };
 
-  // Answers come from the model, which can be steered by what visitors and
-  // job listings say, so only plain web and mail links are ever rendered.
-  // Anything else (javascript:, data: ...) is shown as text.
-  const safeUrl = (url: string, allowMail = true): string | null => {
-    const trimmed = url.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (allowMail && /^mailto:/i.test(trimmed)) return trimmed;
-    return null;
-  };
-
   // Helper function to parse markdown-style links, images and **bold** in messages
   const parseMessageWithLinks = (content: string): React.ReactNode => {
     const parts: React.ReactNode[] = [];
@@ -777,7 +543,7 @@ export function PortfolioPage() {
       if (match[1]) {
         // Markdown image ![alt](url)
         const altText = match[2] || 'Image';
-        const imageUrl = safeUrl(match[3], false);
+        const imageUrl = safeUrl(match[3], { http: true, mail: false });
         if (!imageUrl) {
           parts.push(altText);
         } else parts.push(
@@ -786,7 +552,7 @@ export function PortfolioPage() {
       } else if (match[4]) {
         // Markdown link [text](url)
         const linkText = match[5];
-        const linkUrl = safeUrl(match[6]);
+        const linkUrl = safeUrl(match[6], { http: true });
         if (!linkUrl) {
           parts.push(linkText);
         } else parts.push(
@@ -944,7 +710,7 @@ export function PortfolioPage() {
                             {message.suggestions.map((suggestion) => (
                               <LinkCard
                                 key={suggestion.url}
-                                href={safeUrl(suggestion.url) ?? undefined}
+                                href={safeUrl(suggestion.url, { http: true }) ?? undefined}
                                 icon={suggestion.emoji}
                                 title={suggestion.label}
                                 description={suggestion.description}

@@ -4,6 +4,7 @@
 // fixed list of pure helpers.
 
 import type { DataBinding, FunctionCall } from './types'
+import { safeUrl } from '../lib/safe-url'
 
 export type DataModel = Record<string, unknown>
 
@@ -205,6 +206,5 @@ export function callFunction(call: FunctionCall, scope: Scope): unknown {
 
 /** Only links that open a web page or an email, never javascript: and the like */
 export function safeHref(value: string): string | null {
-  const v = value.trim()
-  return /^https:\/\//i.test(v) || /^mailto:/i.test(v) ? v : null
+  return safeUrl(value)
 }
