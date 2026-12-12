@@ -57,13 +57,13 @@ export function CookieConsent({ theme, language }: CookieConsentProps) {
 
   const translations = {
     en: {
-      title: '🍪 Cookie preferences',
+      title: 'Cookie preferences',
       description: "I'd like to save how you use this site, including what you ask me (with names and contact details removed), to make digital me more like real me. Only if you accept, of course.",
       accept: 'Accept cookies',
       decline: 'Decline cookies'
     },
     sv: {
-      title: '🍪 Cookie-inställningar',
+      title: 'Cookie-inställningar',
       description: 'Jag vill spara hur du använder sajten, även vad du frågar mig (utan namn och kontaktuppgifter), för att göra digitala mig mer lik riktiga mig. Bara om du godkänner, förstås.',
       accept: 'Acceptera cookies',
       decline: 'Neka cookies'
