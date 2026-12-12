@@ -7,22 +7,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 // app/layout.tsx so it's the first thing the browser fetches.
 const imgMaxT13 = "/images/max-profile.png";
 import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, CompanyProfile, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
-import { BookOpen, Brain, Image as ImageIcon, Menu, X } from 'lucide-react';
 import { LuminousFilaments } from '@/design-system/decor/luminous-filaments';
 import { EyeGlow } from '@/design-system/decor/eye-glow';
 import { HeadCable } from '@/design-system/decor/head-cable';
 import { HeadJack, JACK_TOP, type JackPhase } from '@/design-system/decor/head-jack';
 import { SearchInput, SearchInputRef } from './SearchInput';
-import { Badge } from '@/design-system/ui/badge';
-import { Button } from '@/design-system/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/design-system/ui/dialog';
 import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
-import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/design-system/ui/sheet';
-import { Shimmer } from '@/design-system/ui/skeleton';
 import { Heading, Text } from '@/design-system/ui/typography';
-import { FeatureItem } from '@/design-system/layout/feature-item';
-import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
 import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { SkipLink } from '@/design-system/layout/skip-link';
 import { duration, ease } from '@/design-system/motion';
@@ -34,13 +26,13 @@ import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS, 
 import { quotaMessage } from '../utils/quota-messages';
 import { translations } from './home/translations';
 import { ChatThread } from './home/ChatThread';
+import { SiteNav } from './home/SiteNav';
+import { UpcomingPlansDialog } from './home/UpcomingPlansDialog';
 
 // Glowing purple eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
 const SHOW_EYE_GLOW = false;
 // Glowing filaments fanning up from the head (design-system/decor/luminous-filaments.tsx), set to true to turn on
 const SHOW_HEAD_FILAMENTS = false;
-
-const APP_VERSION = 'v1.3.2';
 
 // The ?who= profile is kept in this browser only, per company + listing + role
 const WHO_PROFILE_CACHE_PREFIX = 'askmax-who-profile:';
@@ -96,8 +88,6 @@ export function PortfolioPage() {
   const [searchLanguage, setSearchLanguage] = useState<'en' | 'sv'>('en');
   const [disclaimerLanguage, setDisclaimerLanguage] = useState<'en' | 'sv'>('en');
   
-  // Mobile menu state
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // Upcoming plans modal state
   const [showUpcomingPlansModal, setShowUpcomingPlansModal] = useState(false);
@@ -199,16 +189,6 @@ export function PortfolioPage() {
   useEffect(() => {
     saveConversation(messages, visitorBrief, fitCheckStatus);
   }, [messages, visitorBrief, fitCheckStatus]);
-
-  // The mobile menu only exists below md, close it if the window grows past that
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const desktop = window.matchMedia('(min-width: 768px)');
-    const close = () => { if (desktop.matches) setIsMobileMenuOpen(false); };
-    close();
-    desktop.addEventListener('change', close);
-    return () => desktop.removeEventListener('change', close);
-  }, [isMobileMenuOpen]);
 
   // Hidden helper for Max: forget the saved conversation
   const handleDeleteSavedConversation = () => {
@@ -441,14 +421,6 @@ export function PortfolioPage() {
     }
   };
 
-  const handleLinkedInClick = () => {
-    window.open('https://www.linkedin.com/in/maxthunberg', '_blank');
-  };
-
-  const handlePortfolioClick = () => {
-    window.open('https://maxthunberg.com', '_blank');
-  };
-
   // Back to the start page right away: the conversation is saved and can be
   // picked up again from the "Continue the conversation" card
   const handleHomeClick = () => {
@@ -488,19 +460,6 @@ export function PortfolioPage() {
     setDisclaimerLanguage(language);
   };
 
-  // Close modals on Escape key
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (showUpcomingPlansModal) {
-          setShowUpcomingPlansModal(false);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [showUpcomingPlansModal]);
-
   return (
     <div 
       className="relative flex min-h-screen flex-col bg-linear-to-b from-background-top to-background"
@@ -530,47 +489,12 @@ export function PortfolioPage() {
       <div className="flex flex-col h-screen items-center relative w-full">
         <div className="relative flex h-full w-full max-w-page flex-col" data-name="Page content">
 
-          {/* Navbar - fixed at top, not part of hero centering */}
-          <nav className="relative flex h-16 w-full shrink-0 items-center justify-between gap-8 px-3 md:px-4" data-name="Navbar" aria-label="Main navigation">
-            <div className="flex items-center gap-8">
-              <div className="flex items-center gap-2">
-                <NavBrand onClick={handleHomeClick} aria-label="Max Thunberg, go to home page">
-                  Max Thunberg
-                </NavBrand>
-                <Badge variant="highlight" subtle size="md" data-name="Beta tag">{APP_VERSION} Beta</Badge>
-              </div>
-              {/* Desktop links - hidden on mobile */}
-              <div className="hidden items-center gap-6 md:flex" data-name="Links">
-                <NavLink onClick={handleHomeClick} aria-label="Go to home page" className="overflow-hidden">
-                  <span className="relative">
-                    {translations[navbarLanguage].home}
-                    {skeletonStage === 'navbar' && <Shimmer />}
-                  </span>
-                </NavLink>
-                <NavLink external onClick={handleLinkedInClick} aria-label="Visit LinkedIn profile">
-                  LinkedIn
-                </NavLink>
-                <NavLink external onClick={handlePortfolioClick} aria-label="Visit portfolio website">
-                  {translations[navbarLanguage].portfolio}
-                </NavLink>
-                <NavLink onClick={() => setShowUpcomingPlansModal(true)} aria-label="View coming soon features">
-                  {translations[navbarLanguage].comingSoon}
-                </NavLink>
-              </div>
-            </div>
-
-            {/* Hamburger menu button - visible only on mobile */}
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              onClick={() => setIsMobileMenuOpen(true)}
-              className="opacity-80 hover:opacity-100 md:hidden"
-              aria-label="Open navigation menu"
-              aria-expanded={isMobileMenuOpen}
-            >
-              <Menu />
-            </Button>
-          </nav>
+          <SiteNav
+            labels={translations[navbarLanguage]}
+            translating={skeletonStage === 'navbar'}
+            onHome={handleHomeClick}
+            onComingSoon={() => setShowUpcomingPlansModal(true)}
+          />
 
           {/* CHAT MODE LAYOUT */}
           {isChatMode ? (
@@ -798,53 +722,7 @@ export function PortfolioPage() {
         </div>
       </div>
 
-      {/* Upcoming Plans Modal */}
-      <Dialog open={showUpcomingPlansModal} onOpenChange={setShowUpcomingPlansModal}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{t.comingSoonTitle}</DialogTitle>
-            <DialogDescription>{t.comingSoonDescription}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <FeatureItem icon={<Brain />} title={t.plan1Title} description={t.plan1Description} />
-            <FeatureItem icon={<ImageIcon />} title={t.plan2Title} description={t.plan2Description} />
-            <FeatureItem icon={<BookOpen />} title={t.plan3Title} description={t.plan3Description} />
-          </div>
-          <div className="flex justify-end">
-            <DialogClose asChild>
-              <Button variant="secondary">{t.comingSoonClose}</Button>
-            </DialogClose>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Mobile Menu - Fullscreen */}
-      <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-        <SheetContent fullScreen aria-describedby={undefined}>
-          <div className="flex h-16 items-center justify-between px-3">
-            <SheetTitle className="text-base font-semibold">Max Thunberg</SheetTitle>
-            <SheetClose asChild>
-              <Button variant="ghost" size="icon-lg" className="opacity-80 hover:opacity-100" aria-label="Close navigation menu">
-                <X />
-              </Button>
-            </SheetClose>
-          </div>
-          <nav className="flex flex-col gap-2 px-3 py-8" aria-label="Mobile navigation">
-            <MenuItem onClick={() => { handleHomeClick(); setIsMobileMenuOpen(false); }}>
-              {translations[navbarLanguage].home}
-            </MenuItem>
-            <MenuItem external onClick={() => { handleLinkedInClick(); setIsMobileMenuOpen(false); }}>
-              LinkedIn
-            </MenuItem>
-            <MenuItem external onClick={() => { handlePortfolioClick(); setIsMobileMenuOpen(false); }}>
-              {translations[navbarLanguage].portfolio}
-            </MenuItem>
-            <MenuItem onClick={() => { setIsMobileMenuOpen(false); setShowUpcomingPlansModal(true); }}>
-              {translations[navbarLanguage].comingSoon}
-            </MenuItem>
-          </nav>
-        </SheetContent>
-      </Sheet>
+      <UpcomingPlansDialog open={showUpcomingPlansModal} onOpenChange={setShowUpcomingPlansModal} t={t} />
 
       {/* Cookie Consent */}
       <CookieConsent language={language} />
