@@ -11,7 +11,7 @@ const chatMessageVariants = cva(
   {
     variants: {
       from: {
-        user: "rounded-lg border border-border bg-white/5 px-4 py-3",
+        user: "rounded-lg border border-border bg-foreground/5 px-4 py-3",
         assistant: "",
         error: "rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-foreground",
       },

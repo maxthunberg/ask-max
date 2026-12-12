@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '../styles/globals.css';
+import { themeScript } from '../design-system/theme-script';
 
 export const metadata: Metadata = {
   title: 'Max Thunberg – UX Leadership, Design Strategy och Modernisering',
@@ -48,11 +49,14 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning: browser extensions (like the Google Analytics
-    // opt-out add-on) add attributes to <html> before React loads
+    // opt-out add-on) add attributes to <html> before React loads, and so
+    // does the theme script (data-theme="light")
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Light mode, if chosen, before anything is painted */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* The hero photo is the first thing that should load */}
-        <link rel="preload" as="image" href="/images/max-profile-green.png" fetchPriority="high" />
+        <link rel="preload" as="image" href="/images/max-profile-warm.png" fetchPriority="high" />
       </head>
       <body>
         {children}

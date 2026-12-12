@@ -10,7 +10,7 @@ import type { Translations } from './translations';
 // Main image, compressed (about 580 KB) and served from the site itself.
 // 1052px wide, twice the 526px it's shown at for sharp screens. Preloaded in
 // app/layout.tsx so it's the first thing the browser fetches.
-const imgMaxT13 = "/images/max-profile-green.png";
+const imgMaxT13 = "/images/max-profile-warm.png";
 
 // Glowing eyes on the hero photo (design-system/decor/eye-glow.tsx), set to true to turn on
 const SHOW_EYE_GLOW = false;

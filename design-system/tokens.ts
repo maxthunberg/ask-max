@@ -9,41 +9,67 @@ export type ColorToken = {
   cssVar: string
   /** Typical Tailwind class. Any color utility works: bg-, text-, border-, ring-, fill- */
   tailwind: string
+  /** Dark mode, the default */
   value: string
+  /** Light mode, when it differs */
+  light?: string
   usage: string
 }
 
-const c = (name: string, key: string, util: string, value: string, usage: string): ColorToken => ({
+const c = (name: string, key: string, util: string, value: string, usage: string, light?: string): ColorToken => ({
   name,
   cssVar: `--color-${key}`,
   tailwind: `${util}-${key}`,
   value,
+  ...(light ? { light } : {}),
   usage,
 })
 
+// The gray scale's steps, as % darkness: 0 is white, 100 black
+export const graySteps = [0, 3, 5, 10, 15, 20, 50, 80, 85, 90, 95, 97, 100] as const
+
 export const colorGroups: { title: string; description?: string; tokens: ColorToken[] }[] = [
+  {
+    title: 'Gray scale',
+    description: 'Beige toned, named by how dark they are: gray-0 is white, gray-100 black. Every background comes from here. The tokens below point to a step, a different one in light mode.',
+    tokens: [
+      c('Gray 0', 'gray-0', 'bg', '#ffffff', 'Light mode: cards, menus, dialogs'),
+      c('Gray 3', 'gray-3', 'bg', '#fcf7ef', 'Dark mode: text. Light mode: top of the page'),
+      c('Gray 5', 'gray-5', 'bg', '#f8f1e8', 'Light mode: page, hover'),
+      c('Gray 10', 'gray-10', 'bg', '#ede4d9', 'Light mode: pressed'),
+      c('Gray 15', 'gray-15', 'bg', '#e1d7cc', 'Spare light step'),
+      c('Gray 20', 'gray-20', 'bg', '#d4cbbe', 'Dark mode: secondary text'),
+      c('Gray 50', 'gray-50', 'bg', '#887e71', 'The middle'),
+      c('Gray 80', 'gray-80', 'bg', '#38322a', 'Dark mode: pressed. Light mode: secondary text'),
+      c('Gray 85', 'gray-85', 'bg', '#2a251f', 'Dark mode: hover, prompt field while typing'),
+      c('Gray 90', 'gray-90', 'bg', '#1d1913', 'Dark mode: cards, menus'),
+      c('Gray 95', 'gray-95', 'bg', '#0f0c09', 'Dark mode: top of the page, dialogs. Light mode: text'),
+      c('Gray 97', 'gray-97', 'bg', '#090705', 'Dark mode: page'),
+      c('Gray 100', 'gray-100', 'bg', '#000000', 'Shadows'),
+    ],
+  },
   {
     title: 'Page and text',
     tokens: [
-      c('Background', 'background', 'bg', '#0b1811', 'Page background, bottom of the gradient'),
-      c('Background top', 'background-top', 'bg', '#0f2419', 'Top of the page gradient'),
-      c('Foreground', 'foreground', 'text', '#fbf7ef', 'Headings, bold text, labels'),
-      c('Body', 'body', 'text', 'rgb(251 247 239 / 0.8)', 'Running text, like chat answers. Bold inside it is foreground and font-bold'),
-      c('Muted foreground', 'muted-foreground', 'text', '#d6ccba', 'Body copy, descriptions'),
-      c('Subtle foreground', 'subtle-foreground', 'text', '#a69c89', 'Captions, placeholders, meta'),
+      c('Background', 'background', 'bg', 'var(--color-gray-97)', 'Page background, bottom of the gradient', 'var(--color-gray-5)'),
+      c('Background top', 'background-top', 'bg', 'var(--color-gray-95)', 'Top of the page gradient', 'var(--color-gray-3)'),
+      c('Foreground', 'foreground', 'text', 'var(--color-gray-3)', 'Headings, bold text, labels', 'var(--color-gray-95)'),
+      c('Body', 'body', 'text', 'color-mix(in srgb, var(--color-foreground) 80%, transparent)', 'Running text, like chat answers. Bold inside it is foreground and font-bold'),
+      c('Muted foreground', 'muted-foreground', 'text', 'var(--color-gray-20)', 'Body copy, descriptions', 'var(--color-gray-80)'),
+      c('Subtle foreground', 'subtle-foreground', 'text', 'color-mix(in srgb, var(--color-foreground) 65%, var(--color-background))', 'Captions, placeholders, meta'),
     ],
   },
   {
     title: 'Surfaces',
     tokens: [
-      c('Card', 'card', 'bg', '#18291f', 'Cards, fields, secondary buttons'),
-      c('Muted', 'muted', 'bg', '#1d3125', 'Hover on surfaces'),
-      c('Pressed', 'pressed', 'bg', '#213628', 'Surfaces while pressed (:active)'),
-      c('Accent', 'accent', 'bg', '#1d3125', 'Hovered or selected row in menus'),
-      c('Popover', 'popover', 'bg', '#18291f', 'Menus, tooltips'),
-      c('Dialog', 'dialog', 'bg', '#122019', 'Dialogs and banners above the page'),
-      c('Field focus', 'field-focus', 'bg', '#213628', 'Prompt field while typing'),
-      c('Input background', 'input-background', 'bg', 'rgb(240 228 205 / 0.05)', 'Text fields'),
+      c('Card', 'card', 'bg', 'var(--color-gray-90)', 'Cards, fields, secondary buttons', 'var(--color-gray-0)'),
+      c('Muted', 'muted', 'bg', 'var(--color-gray-85)', 'Hover on surfaces', 'var(--color-gray-5)'),
+      c('Pressed', 'pressed', 'bg', 'var(--color-gray-80)', 'Surfaces while pressed (:active)', 'var(--color-gray-10)'),
+      c('Accent', 'accent', 'bg', 'var(--color-gray-85)', 'Hovered or selected row in menus', 'var(--color-gray-5)'),
+      c('Popover', 'popover', 'bg', 'var(--color-gray-90)', 'Menus, tooltips', 'var(--color-gray-0)'),
+      c('Dialog', 'dialog', 'bg', 'var(--color-gray-95)', 'Dialogs and banners above the page', 'var(--color-gray-0)'),
+      c('Field focus', 'field-focus', 'bg', 'var(--color-gray-85)', 'Prompt field while typing', 'var(--color-gray-3)'),
+      c('Input background', 'input-background', 'bg', 'color-mix(in srgb, var(--color-foreground) 5%, transparent)', 'Text fields'),
     ],
   },
   {
@@ -52,19 +78,19 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
       c('Primary', 'primary', 'bg', '#1f7a4d', 'Primary actions, active states, focus ring'),
       c('Primary hover', 'primary-hover', 'bg', '#1a6942', 'Primary on hover'),
       c('Primary active', 'primary-active', 'bg', '#155737', 'Primary while pressed'),
-      c('Highlight', 'highlight', 'bg', '#ebd421', 'Beta tag, listening, link hover. Use sparingly'),
-      c('Link', 'link', 'text', '#8fd1a6', 'Inline links in text'),
+      c('Highlight', 'highlight', 'bg', '#ebd421', 'Beta tag, listening, link hover. Use sparingly', '#7d6300'),
+      c('Link', 'link', 'text', '#8fd1a6', 'Inline links in text', '#1a6942'),
     ],
   },
   {
     title: 'Feedback and lines',
     tokens: [
-      c('Destructive', 'destructive', 'text', '#ff9a9a', 'Errors, irreversible actions'),
-      c('Border', 'border', 'border', 'rgb(240 228 205 / 0.2)', 'Card and button outlines'),
-      c('Border subtle', 'border-subtle', 'border', 'rgb(240 228 205 / 0.1)', 'Dividers'),
-      c('Border guide', 'border-guide', 'border', 'rgb(240 228 205 / 0.15)', 'Dashed guide lines around the page'),
-      c('Input', 'input', 'border', 'rgb(240 228 205 / 0.2)', 'Field outlines'),
-      c('Ring', 'ring', 'ring', '#4fae7c', 'Keyboard focus'),
+      c('Destructive', 'destructive', 'text', '#ff9a9a', 'Errors, irreversible actions', '#b42318'),
+      c('Border', 'border', 'border', 'color-mix(in srgb, var(--color-foreground) 20%, transparent)', 'Card and button outlines'),
+      c('Border subtle', 'border-subtle', 'border', 'color-mix(in srgb, var(--color-foreground) 10%, transparent)', 'Dividers'),
+      c('Border guide', 'border-guide', 'border', 'color-mix(in srgb, var(--color-foreground) 15%, transparent)', 'Dashed guide lines around the page'),
+      c('Input', 'input', 'border', 'color-mix(in srgb, var(--color-foreground) 20%, transparent)', 'Field outlines'),
+      c('Ring', 'ring', 'ring', '#4fae7c', 'Keyboard focus', '#1f7a4d'),
     ],
   },
   {
@@ -72,8 +98,8 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
     description: 'Only for the illustrations: the cables, the jack, the glowing eyes and the swoosh. Not for UI.',
     tokens: [
       c('Signal', 'signal', 'fill', '#d6f2df', 'Light travelling along the cables'),
-      c('Gold', 'gold', 'fill', '#e4be3a', 'Swoosh next to the photo'),
-      c('Shadow', 'shadow', 'fill', '#050c08', 'Deep shadows'),
+      c('Gold', 'gold', 'fill', '#e4be3a', 'Swoosh next to the photo', '#b8901c'),
+      c('Shadow', 'shadow', 'fill', 'var(--color-gray-100)', 'Deep shadows'),
     ],
   },
   {

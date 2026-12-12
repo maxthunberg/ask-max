@@ -350,7 +350,7 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
             size="icon"
             onClick={toggleVoiceRecognition}
             disabled={disabled}
-            className={cn('shrink-0 [&_svg]:size-6', isListening && 'animate-pulse bg-highlight text-primary hover:bg-highlight')}
+            className={cn('shrink-0 [&_svg]:size-6', isListening && 'animate-pulse bg-highlight text-highlight-foreground hover:bg-highlight')}
             data-name="Button Voice"
             aria-label={isListening ? (language === 'sv' ? 'Sluta lyssna' : 'Stop listening') : (language === 'sv' ? 'Börja lyssna' : 'Start voice input')}
           >

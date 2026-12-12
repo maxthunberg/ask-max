@@ -309,6 +309,12 @@ export const components: ComponentEntry[] = [
     a2ui: null, hostOnly: true,
   },
   {
+    id: 'theme-toggle', group: 'layout', name: 'Theme toggle', file: 'layout/theme-toggle', exports: ['ThemeToggle'],
+    description: 'Switches dark and light mode, in the navbar. Dark is the default; the choice is remembered. useTheme() in design-system/theme gives the mode to code that needs it.',
+    props: { className: { type: 'string', description: 'Extra classes, like md:hidden' } },
+    a2ui: null, hostOnly: true,
+  },
+  {
     id: 'skip-link', group: 'layout', name: 'Skip link', file: 'layout/skip-link', exports: ['SkipLink'],
     description: 'First stop for keyboard users: hidden until focused, then jumps past the navigation.',
     props: { href: { type: 'string', default: '#main-content', description: 'Where it jumps' } },
@@ -361,7 +367,7 @@ export const components: ComponentEntry[] = [
   },
   {
     id: 'eye-glow', group: 'decor', name: 'Eye glow', file: 'decor/eye-glow', exports: ['EyeGlow'],
-    description: 'Purple glow in the eyes of the photo. Off on the site for now.',
+    description: 'Green glow in the eyes of the photo. Off on the site for now.',
     props: {},
     a2ui: null, hostOnly: true,
   },

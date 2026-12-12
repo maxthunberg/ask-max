@@ -15,6 +15,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/des
 import { Heading, Text } from '@/design-system/ui/typography';
 import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
 import { SkipLink } from '@/design-system/layout/skip-link';
+import { ThemeToggle } from '@/design-system/layout/theme-toggle';
 import { Guides } from '@/design-system/layout/guides';
 import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
@@ -94,7 +95,7 @@ function ComponentDoc({ id, children }: { id: string; children: ReactNode }) {
           {entry.a2uiNote && <Text as="span" size="xs" tone="subtle">{entry.a2uiNote}</Text>}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border-subtle bg-white/[0.03] p-6">
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border-subtle bg-foreground/[0.03] p-6">
         {children}
       </div>
       <code className="text-xs text-subtle-foreground">
@@ -137,6 +138,9 @@ function ComponentDoc({ id, children }: { id: string; children: ReactNode }) {
 // Foundations
 // ---------------------------------------------------------------------------
 
+// var(--color-gray-90) reads as gray-90
+const shortValue = (v: string) => v.replace(/var\(--color-([a-z0-9-]+)\)/g, '$1');
+
 function Colors() {
   return (
     <div className="flex flex-col gap-8">
@@ -149,13 +153,13 @@ function Colors() {
               <div key={t.cssVar} className="flex gap-3 rounded-lg border border-border-subtle p-3">
                 <div
                   className="h-14 w-14 shrink-0 rounded-md border border-border"
-                  style={{ background: t.value }}
+                  style={{ background: `var(${t.cssVar})` }}
                 />
                 <div className="flex min-w-0 flex-col gap-0.5 text-sm">
                   <span className="font-semibold">{t.name}</span>
                   <code className="text-xs text-link">{t.tailwind}</code>
                   <code className="text-xs text-subtle-foreground">
-                    {t.cssVar} · {t.value}
+                    {t.cssVar} · {t.light ? `dark ${shortValue(t.value)} · light ${shortValue(t.light)}` : shortValue(t.value)}
                   </code>
                   <span className="text-xs text-muted-foreground">{t.usage}</span>
                 </div>
@@ -281,7 +285,7 @@ function Effects() {
               <code className="text-link">{d.className}</code>
               <span className="text-subtle-foreground">{d.ms} ms</span>
             </div>
-            <div className="h-2 rounded-full bg-white/10">
+            <div className="h-2 rounded-full bg-foreground/10">
               <div className={`h-2 w-4 rounded-full bg-primary transition-[width] ease-standard group-hover:w-full ${d.className}`} />
             </div>
             <span className="text-muted-foreground">{d.usage}</span>
@@ -397,7 +401,7 @@ function ThemeEditor() {
           </Button>
         </div>
         {css && (
-          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-black/20 p-4 text-xs text-muted-foreground">
+          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-foreground/5 p-4 text-xs text-muted-foreground">
             {`@theme {\n${css}\n}`}
           </pre>
         )}
@@ -415,7 +419,7 @@ function Catalog() {
         {catalogEntries.map((e) => (
           <Badge key={e.name} variant={e.origin === 'basic' ? 'secondary' : 'default'} subtle>{e.name}</Badge>
         ))}
-        <Text as="span" size="xs" tone="subtle">Grey: from the A2UI standard catalog. Purple: Ask Max’s own. The colour only says where a component comes from, all of them work the same.</Text>
+        <Text as="span" size="xs" tone="subtle">Grey: from the A2UI standard catalog. Green: Ask Max’s own. The colour only says where a component comes from, all of them work the same.</Text>
       </div>
       <div className="flex">
         <Button
@@ -428,7 +432,7 @@ function Catalog() {
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Show JSON</summary>
-        <pre className="mt-3 max-h-120 overflow-auto rounded-lg border border-border-subtle bg-black/20 p-4 text-xs text-muted-foreground">{json}</pre>
+        <pre className="mt-3 max-h-120 overflow-auto rounded-lg border border-border-subtle bg-foreground/5 p-4 text-xs text-muted-foreground">{json}</pre>
       </details>
     </div>
   );
@@ -455,7 +459,7 @@ function PatternExample({ pattern }: { pattern: Pattern }) {
         <Text size="sm"><b>When:</b> {pattern.when}</Text>
         <Text size="sm"><b>Structure:</b> {pattern.structure}</Text>
       </div>
-      <div className="flex flex-col gap-3 rounded-md bg-black/20 p-4">
+      <div className="flex flex-col gap-3 rounded-md bg-foreground/5 p-4">
         <Text size="xs" tone="subtle">Visitor: “{pattern.example.question}”</Text>
         <Text size="sm" tone="muted">{pattern.example.answer}</Text>
         {surface && <SurfaceView surface={surface} onAction={() => {}} onDataChange={() => {}} className="w-full" />}
@@ -575,13 +579,13 @@ function Playground() {
           {Object.values(surfaces).map((surface) => (
             <details key={surface.surfaceId} className="text-sm">
               <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Data model of “{surface.surfaceId}”</summary>
-              <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-black/20 p-3 text-xs text-muted-foreground">
+              <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-foreground/5 p-3 text-xs text-muted-foreground">
                 {JSON.stringify(surface.dataModel, null, 2)}
               </pre>
             </details>
           ))}
           <span className="text-sm font-semibold">Sent to the agent</span>
-          <pre className="max-h-80 overflow-auto rounded-lg border border-border-subtle bg-black/20 p-3 text-xs text-muted-foreground" data-name="A2UI outgoing log">
+          <pre className="max-h-80 overflow-auto rounded-lg border border-border-subtle bg-foreground/5 p-3 text-xs text-muted-foreground" data-name="A2UI outgoing log">
             {log.length ? log.join('\n\n') : 'Nothing yet. Click a button or a quick reply.'}
           </pre>
         </div>
@@ -615,7 +619,7 @@ export function Showcase() {
         <nav className="sticky top-12 hidden max-h-[calc(100vh-6rem)] w-48 shrink-0 flex-col gap-1 overflow-y-auto text-sm lg:flex">
           <span className="mb-2 text-xs font-semibold uppercase tracking-wide text-subtle-foreground">Foundations</span>
           {nav.map((n) => (
-            <a key={n.id} href={`#${n.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+            <a key={n.id} href={`#${n.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
               {n.label}
             </a>
           ))}
@@ -623,7 +627,7 @@ export function Showcase() {
             <div key={g.id} className="flex flex-col gap-1">
               <span className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-subtle-foreground">{g.title}</span>
               {components.filter((c) => c.group === g.id).map((c) => (
-                <a key={c.id} href={`#${c.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+                <a key={c.id} href={`#${c.id}`} className="rounded-sm px-2 py-1 text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
                   {c.name}
                 </a>
               ))}
@@ -1128,6 +1132,13 @@ export function Showcase() {
                   <MenuItem>Home</MenuItem>
                   <MenuItem external>LinkedIn</MenuItem>
                 </div>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="theme-toggle">
+              <div className="flex items-center gap-3">
+                <ThemeToggle />
+                <Text size="sm" tone="muted">Switches the whole page, this one included.</Text>
               </div>
             </ComponentDoc>
 

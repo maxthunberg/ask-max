@@ -232,3 +232,21 @@ test('?ui=beta asks the server to let Digital Max build UI, without it nothing c
   await expect(page.getByText('Example answer.')).toBeVisible();
   expect(sent).toEqual([true, undefined]);
 });
+
+test('dark and light mode: the toggle switches the colors and the choice is remembered', async ({ page }) => {
+  await open(page);
+  const textColor = () => page.evaluate(() => getComputedStyle(document.body).color);
+  const dark = await textColor();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await textColor()).not.toBe(dark);
+
+  // Set before the page is drawn, so there's no dark flash on the next visit
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+  expect(await textColor()).toBe(dark);
+});

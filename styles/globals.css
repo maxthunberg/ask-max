@@ -6,60 +6,83 @@
    in @theme is both a CSS variable (var(--color-primary)) and a Tailwind class
    (bg-primary, text-primary, bg-primary/15). Change a value here and the site,
    the components and the design system page follow. Described for people and
-   tools in design-system/tokens.ts. Only a dark theme for now.
+   tools in design-system/tokens.ts. Dark by default, light mode below.
    ========================================================================== */
-@theme {
+/* static: every token is in the CSS even if no class uses it yet, so the whole
+   gray scale and the Theme editor always work */
+@theme static {
   --font-sans: 'Gunilla Sans', system-ui, sans-serif;
 
-  /* Page */
-  --color-background: #0b1811;          /* Bottom of the page gradient */
-  --color-background-top: #0f2419;      /* Top of the page gradient */
-  --color-foreground: #fbf7ef;          /* Primary text */
+  /* Gray scale, beige toned. The step is how dark it is: gray-0 is white,
+     gray-100 black. Every background comes from here. Both modes use the
+     same scale, the tokens below pick different steps (see [data-theme]) */
+  --color-gray-*: initial;
+  --color-gray-0: #ffffff;
+  --color-gray-3: #fcf7ef;
+  --color-gray-5: #f8f1e8;
+  --color-gray-10: #ede4d9;
+  --color-gray-15: #e1d7cc;
+  --color-gray-20: #d4cbbe;
+  --color-gray-50: #887e71;
+  --color-gray-80: #38322a;
+  --color-gray-85: #2a251f;
+  --color-gray-90: #1d1913;
+  --color-gray-95: #0f0c09;
+  --color-gray-97: #090705;
+  --color-gray-100: #000000;
 
-  /* Text */
-  --color-body: rgb(251 247 239 / 0.8); /* Running text. Bold and headings use foreground */
-  --color-muted-foreground: #d6ccba;    /* Secondary text */
-  --color-subtle-foreground: #a69c89;   /* Tertiary text, captions */
+  /* Everything below is the dark mode. Light mode changes some of them in
+     the [data-theme="light"] block after this one */
+
+  /* Page */
+  --color-background: var(--color-gray-97);      /* Bottom of the page gradient */
+  --color-background-top: var(--color-gray-95);  /* Top of the page gradient */
+  --color-foreground: var(--color-gray-3);       /* Primary text */
+
+  /* Text. Body and subtle follow the foreground, so they work in both modes */
+  --color-body: color-mix(in srgb, var(--color-foreground) 80%, transparent); /* Running text. Bold and headings use foreground */
+  --color-muted-foreground: var(--color-gray-20); /* Secondary text */
+  --color-subtle-foreground: color-mix(in srgb, var(--color-foreground) 65%, var(--color-background)); /* Tertiary text, captions */
 
   /* Surfaces */
-  --color-card: #18291f;                /* Cards, fields, secondary buttons */
-  --color-card-foreground: #fbf7ef;
-  --color-popover: #18291f;             /* Menus, tooltips */
-  --color-popover-foreground: #fbf7ef;
-  --color-dialog: #122019;              /* Dialogs and banners above the page */
-  --color-field-focus: #213628;         /* Prompt field while typing */
-  --color-pressed: #213628;             /* Surfaces while pressed (:active) */
-  --color-muted: #1d3125;               /* Hover on surfaces */
-  --color-accent: #1d3125;              /* Hover/selected row in menus */
-  --color-accent-foreground: #fbf7ef;
+  --color-card: var(--color-gray-90);            /* Cards, fields, secondary buttons */
+  --color-card-foreground: var(--color-foreground);
+  --color-popover: var(--color-gray-90);         /* Menus, tooltips */
+  --color-popover-foreground: var(--color-foreground);
+  --color-dialog: var(--color-gray-95);          /* Dialogs and banners above the page */
+  --color-field-focus: var(--color-gray-85);     /* Prompt field while typing */
+  --color-pressed: var(--color-gray-80);         /* Surfaces while pressed (:active) */
+  --color-muted: var(--color-gray-85);           /* Hover on surfaces */
+  --color-accent: var(--color-gray-85);          /* Hover/selected row in menus */
+  --color-accent-foreground: var(--color-foreground);
 
   /* Brand */
   --color-primary: #1f7a4d;             /* Primary actions */
   --color-primary-hover: #1a6942;
   --color-primary-active: #155737;
-  --color-primary-foreground: #fbf7ef;
-  --color-secondary: #18291f;           /* Same as card: quiet buttons */
-  --color-secondary-foreground: #fbf7ef;
+  --color-primary-foreground: var(--color-gray-3);
+  --color-secondary: var(--color-card); /* Same as card: quiet buttons */
+  --color-secondary-foreground: var(--color-foreground);
   --color-highlight: #ebd421;           /* Beta tag, link hover */
-  --color-highlight-foreground: #0b1811;
+  --color-highlight-foreground: var(--color-gray-95);
   --color-link: #8fd1a6;
 
   /* Feedback */
-  --color-destructive: #ff9a9a;         /* Errors on dark */
-  --color-destructive-foreground: #0b1811;
+  --color-destructive: #ff9a9a;         /* Errors */
+  --color-destructive-foreground: var(--color-gray-95);
 
-  /* Lines and focus */
-  --color-border: rgb(240 228 205 / 0.2);        /* Cards, buttons */
-  --color-border-subtle: rgb(240 228 205 / 0.1); /* Dividers */
-  --color-border-guide: rgb(240 228 205 / 0.15); /* Dashed page guides */
-  --color-input: rgb(240 228 205 / 0.2);
-  --color-input-background: rgb(240 228 205 / 0.05);
+  /* Lines and focus. Lines are the foreground, see-through */
+  --color-border: color-mix(in srgb, var(--color-foreground) 20%, transparent);        /* Cards, buttons */
+  --color-border-subtle: color-mix(in srgb, var(--color-foreground) 10%, transparent); /* Dividers */
+  --color-border-guide: color-mix(in srgb, var(--color-foreground) 15%, transparent);  /* Dashed page guides */
+  --color-input: color-mix(in srgb, var(--color-foreground) 20%, transparent);
+  --color-input-background: color-mix(in srgb, var(--color-foreground) 5%, transparent);
   --color-ring: #4fae7c;
 
   /* Decor: the cables, the jack, the glowing eyes and the swoosh by the photo */
   --color-signal: #d6f2df;              /* Light travelling along the cables */
   --color-gold: #e4be3a;                /* Swoosh next to the photo */
-  --color-shadow: #050c08;              /* Deep shadows */
+  --color-shadow: var(--color-gray-100); /* Deep shadows */
   --color-metal-50: #f8f6f1;            /* The jack's metal, light to dark */
   --color-metal-100: #f3efe7;
   --color-metal-200: #ddd5c6;
@@ -112,7 +135,33 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+
+/* Light mode: set by data-theme="light" on <html> (see design-system/theme.ts).
+   Only what differs from the dark mode in @theme. Described in tokens.ts */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-background: var(--color-gray-5);
+  --color-background-top: var(--color-gray-3);
+  --color-foreground: var(--color-gray-95);
+  --color-muted-foreground: var(--color-gray-80);
+  --color-card: var(--color-gray-0);
+  --color-popover: var(--color-gray-0);
+  --color-dialog: var(--color-gray-0);
+  --color-field-focus: var(--color-gray-3);
+  --color-pressed: var(--color-gray-10);
+  --color-muted: var(--color-gray-5);
+  --color-accent: var(--color-gray-5);
+  --color-highlight: #7d6300;
+  --color-highlight-foreground: var(--color-gray-0);
+  --color-link: #1a6942;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: var(--color-gray-0);
+  --color-ring: #1f7a4d;
+  --color-gold: #b8901c;
+}
+
 :root {
+  color-scheme: dark;
   --font-size: 16px;
 
   --duration-fast: 150ms;
@@ -183,7 +232,7 @@
   border-radius: 10px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(240 228 205 / 0.3);
+  background: color-mix(in srgb, var(--color-foreground) 30%, transparent);
 }
 .custom-scrollbar {
   scrollbar-width: thin;

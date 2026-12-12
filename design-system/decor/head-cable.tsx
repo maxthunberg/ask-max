@@ -2,6 +2,7 @@
 
 import { RefObject, useEffect, useRef } from 'react';
 import { tokenCss, tokenRgb } from '@/design-system/lib/token-color';
+import { onThemeChange } from '@/design-system/theme';
 
 // One glowing cable from Max's head to the search field, as if he's plugged
 // into the chat. It goes up out of the head and off screen with a slight wave,
@@ -198,6 +199,8 @@ export function HeadCable({ headRef, fieldRef, route = 'all', started = true, he
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    // Dark and light mode have different colors, read them again on a switch
+    const stopThemeChange = onThemeChange(loadColors);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let width = 0;
@@ -468,6 +471,7 @@ export function HeadCable({ headRef, fieldRef, route = 'all', started = true, he
     frame = requestAnimationFrame(loop);
 
     return () => {
+      stopThemeChange();
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointerdown', handleClick);

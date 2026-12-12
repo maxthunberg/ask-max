@@ -14,13 +14,14 @@ const conversation = {
   ],
 };
 
-async function open(page: Page, { saved = false } = {}) {
+async function open(page: Page, { saved = false, light = false } = {}) {
   // No analytics or AI calls from tests
   await page.route(/google-analytics|googletagmanager|supabase\.co/, (route) => route.abort());
-  await page.addInitScript((data) => {
+  await page.addInitScript(({ data, light }) => {
     localStorage.setItem('cookie-consent', 'declined');
     if (data) localStorage.setItem('askmax-conversation', JSON.stringify(data));
-  }, saved ? conversation : null);
+    if (light) localStorage.setItem('askmax-theme', 'light');
+  }, { data: saved ? conversation : null, light });
   await page.goto('/');
   // The page fades in once fonts and the photo have loaded
   await page.waitForFunction(() => ![...document.querySelectorAll('style')].some((s) => s.textContent?.includes('opacity: 0 !important')));
@@ -40,6 +41,18 @@ test('start page', async ({ page }) => {
 test('start page with a saved conversation', async ({ page }) => {
   await open(page, { saved: true });
   await expect(page).toHaveScreenshot('start-saved.png');
+});
+
+test('start page in light mode', async ({ page }) => {
+  await open(page, { light: true });
+  await expect(page).toHaveScreenshot('start-light.png');
+});
+
+test('chat in light mode', async ({ page }) => {
+  await open(page, { saved: true, light: true });
+  await page.getByRole('button', { name: /continue the conversation/i }).click();
+  await page.waitForTimeout(800);
+  await expect(page).toHaveScreenshot('chat-light.png');
 });
 
 test('chat', async ({ page }) => {

@@ -49,7 +49,7 @@ const MenuItem = React.forwardRef<HTMLButtonElement, NavProps & { external?: boo
       <Comp
         ref={ref}
         className={cn(
-          "flex min-h-14 w-full items-center justify-between gap-2.5 rounded-md bg-white/5 px-4 py-3 text-left text-lg font-medium text-foreground transition-colors duration-base hover:bg-white/10 active:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          "flex min-h-14 w-full items-center justify-between gap-2.5 rounded-md bg-foreground/5 px-4 py-3 text-left text-lg font-medium text-foreground transition-colors duration-base hover:bg-foreground/10 active:bg-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
           className
         )}
         {...props}

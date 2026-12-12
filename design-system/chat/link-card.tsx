@@ -25,7 +25,7 @@ const LinkCard = React.forwardRef<HTMLAnchorElement, LinkCardProps>(
       {...props}
     >
       {icon && (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/[0.08] text-xl" aria-hidden="true">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-foreground/[0.08] text-xl" aria-hidden="true">
           {icon}
         </span>
       )}

@@ -5,6 +5,7 @@ import { Button } from '@/design-system/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/design-system/ui/sheet';
 import { Shimmer } from '@/design-system/ui/skeleton';
 import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
+import { ThemeToggle } from '@/design-system/layout/theme-toggle';
 import type { Translations } from './translations';
 
 const APP_VERSION = 'v1.3.2';
@@ -64,6 +65,9 @@ export function SiteNav({ labels, translating, onHome, onComingSoon }: SiteNavPr
         </div>
       </div>
 
+      <div className="flex items-center gap-1">
+      {/* Dark or light mode */}
+      <ThemeToggle />
       {/* Hamburger menu button - visible only on mobile */}
       <Button
         variant="ghost"
@@ -75,6 +79,7 @@ export function SiteNav({ labels, translating, onHome, onComingSoon }: SiteNavPr
       >
         <Menu />
       </Button>
+      </div>
     </nav>
 
     <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>

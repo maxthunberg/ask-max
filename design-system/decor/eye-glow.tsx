@@ -18,7 +18,7 @@ export function EyeGlow() {
           width: 0;
           height: 0;
         }
-        /* Purple iris, keeps the eye's own detail */
+        /* Green iris, keeps the eye's own detail */
         .eye-glow .iris {
           position: absolute;
           left: -6px;

@@ -7,7 +7,8 @@
 //    duration-base) and the components instead. Layout sizes in px (a photo
 //    that is 526px wide) are fine.
 // 2. design-system/tokens.ts describes the same colors as the @theme block in
-//    styles/globals.css, with the same values.
+//    styles/globals.css, with the same values, and the light mode values as
+//    the [data-theme="light"] block.
 //
 // A line can opt out with a comment containing "ds-allow" and the reason.
 
@@ -72,7 +73,7 @@ for (const m of themeForSizes.matchAll(/--text-([a-z0-9]+):\s*(\d+)px/g)) {
 
 // tokens.ts against globals.css
 const css = readFileSync(join(root, 'styles', 'globals.css'), 'utf8')
-const theme = css.slice(css.indexOf('@theme {'), css.indexOf('\n}', css.indexOf('@theme {')))
+const theme = css.slice(css.indexOf('@theme static {'), css.indexOf('\n}', css.indexOf('@theme static {')))
 const cssColors = new Map([...theme.matchAll(/--color-([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], norm(m[2])]))
 const tokensTs = readFileSync(join(root, 'design-system', 'tokens.ts'), 'utf8')
 const described = new Map([
@@ -92,9 +93,24 @@ for (const name of cssColors.keys()) {
   if (!described.has(name)) problems.push(`styles/globals.css  --color-${name} is missing from design-system/tokens.ts`)
 }
 
+// Light mode: the [data-theme="light"] block against the light values in tokens.ts
+const lightStart = css.indexOf(':root[data-theme="light"] {')
+const lightCss = lightStart < 0 ? '' : css.slice(lightStart, css.indexOf('\n}', lightStart))
+const lightColors = new Map([...lightCss.matchAll(/--color-([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], norm(m[2])]))
+const describedLight = new Map(
+  [...tokensTs.matchAll(/c\('[^']*', '([a-z0-9-]+)', '[a-z]+', '[^']+', '[^']*', '([^']+)'\)/g)].map((m) => [m[1], norm(m[2])])
+)
+for (const [name, value] of describedLight) {
+  if (lightColors.get(name) !== value) problems.push(`design-system/tokens.ts  light --color-${name} is ${value} but ${lightColors.get(name) ?? 'missing'} in the light block of styles/globals.css`)
+}
+for (const name of lightColors.keys()) {
+  if (name.endsWith('-foreground') && !['muted-foreground', 'subtle-foreground'].includes(name)) continue
+  if (!describedLight.has(name)) problems.push(`styles/globals.css  light --color-${name} has no light value in design-system/tokens.ts`)
+}
+
 if (problems.length) {
   console.error(`Design system check: ${problems.length} problem(s)\n`)
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log(`Design system check: OK (${cssColors.size} colors, ${scanDirs.join(', ')} scanned)`)
+console.log(`Design system check: OK (${cssColors.size} colors, ${lightColors.size} in light mode, ${scanDirs.join(', ')} scanned)`)

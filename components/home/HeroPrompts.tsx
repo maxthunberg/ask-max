@@ -39,7 +39,7 @@ export function WhoPromptCard({ displayName, whoName, hasListing, ready, loading
               // Exit needs its own transition, the infinite pulse would otherwise block the swap to the logo
               exit={{ opacity: 0, scale: 0.8, transition: { duration: duration.base } }}
               transition={{ opacity: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } }}
-              className="absolute inset-0 flex items-center justify-center rounded-md bg-white/[0.12] text-sm font-semibold text-muted-foreground"
+              className="absolute inset-0 flex items-center justify-center rounded-md bg-foreground/[0.12] text-sm font-semibold text-muted-foreground"
               aria-hidden="true"
             >
               {(whoName ?? '?').charAt(0).toUpperCase()}

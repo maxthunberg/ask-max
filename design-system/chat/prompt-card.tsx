@@ -16,7 +16,7 @@ const PromptCard = React.forwardRef<HTMLButtonElement, PromptCardProps>(
       ref={ref}
       type="button"
       className={cn(
-        "relative flex min-w-[220px] max-w-full items-center gap-3 overflow-hidden rounded-xl bg-white/5 px-4 py-3 text-left transition-colors duration-base hover:bg-white/10 active:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "relative flex min-w-[220px] max-w-full items-center gap-3 overflow-hidden rounded-xl bg-foreground/5 px-4 py-3 text-left transition-colors duration-base hover:bg-foreground/10 active:bg-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         className
       )}
       {...props}
@@ -37,7 +37,7 @@ function PromptCardIcon({ className, ...props }: React.HTMLAttributes<HTMLSpanEl
   return (
     <span
       aria-hidden="true"
-      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-white/[0.12] text-lg leading-none", className)}
+      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-foreground/[0.12] text-lg leading-none", className)}
       {...props}
     />
   )
