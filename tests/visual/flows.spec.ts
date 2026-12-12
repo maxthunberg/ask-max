@@ -234,7 +234,8 @@ test('?ui=beta asks the server to let Digital Max build UI, without it nothing c
 });
 
 test('dark and light mode: the toggle switches the colors and the choice is remembered', async ({ page }) => {
-  await open(page);
+  // Hidden on the site until light mode is finished, so the design system page's toggle
+  await open(page, { url: '/design-system' });
   const textColor = () => page.evaluate(() => getComputedStyle(document.body).color);
   const dark = await textColor();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
