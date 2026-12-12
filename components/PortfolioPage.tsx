@@ -1,469 +1,62 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { sendChatMessage, sendHandoff, fetchCompanyProfile, ChatMessage, CompanyProfile, FitCheckStatus, VisitorBrief, WhoRole } from '../utils/chat-api';
+import { useRef, useState } from 'react';
 import { LuminousFilaments } from '@/design-system/decor/luminous-filaments';
 import { HeadCable } from '@/design-system/decor/head-cable';
-import { JACK_TOP, type JackPhase } from '@/design-system/decor/head-jack';
-import { SearchInput, SearchInputRef } from './SearchInput';
+import { JACK_TOP } from '@/design-system/decor/head-jack';
 import { SkipLink } from '@/design-system/layout/skip-link';
 import { CookieConsent } from './CookieConsent';
-import { trackChatMessage, trackChatStarted, trackChatEnd, trackChatError, detectUnknownResponse, generateSessionId, rememberVisitorName } from '../utils/analytics';
-import { saveLanguagePreference, getLanguagePreference } from '../utils/language-cookie';
-import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '../utils/conversation';
-import { parseListingParam, parseRoleParam, parseWhoParam, WHO_LOADING_STEP_MS } from '../utils/who-params';
-import { quotaMessage } from '../utils/quota-messages';
-import { translations } from './home/translations';
+import { SearchInput, type SearchInputRef } from './SearchInput';
 import { ChatThread } from './home/ChatThread';
-import { SiteNav } from './home/SiteNav';
-import { UpcomingPlansDialog } from './home/UpcomingPlansDialog';
 import { Hero } from './home/Hero';
 import { ContinueConversationCard, WhoPromptCard } from './home/HeroPrompts';
+import { SiteNav } from './home/SiteNav';
+import { translations } from './home/translations';
+import { UpcomingPlansDialog } from './home/UpcomingPlansDialog';
+import { useChat } from './home/useChat';
+import { usePageIntro } from './home/usePageIntro';
+import { useSiteLanguage } from './home/useSiteLanguage';
+import { useWhoProfile } from './home/useWhoProfile';
 
 // Glowing filaments fanning up from the head (design-system/decor/luminous-filaments.tsx), set to true to turn on
 const SHOW_HEAD_FILAMENTS = false;
 
-// The ?who= profile is kept in this browser only, per company + listing + role
-const WHO_PROFILE_CACHE_PREFIX = 'askmax-who-profile:';
-const WHO_PROFILE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
-
+// The site: the start page with Max's photo, which turns into the chat with
+// Digital Max once the visitor asks something. The logic lives in the hooks in
+// components/home, this puts the pieces together.
 export function PortfolioPage() {
-  const [question, setQuestion] = useState('');
-  const [messages, setMessages] = useState<ChatEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isChatMode, setIsChatMode] = useState(false);
-  const [quotaErrorCount, setQuotaErrorCount] = useState(0);
-  const [language, setLanguage] = useState<'en' | 'sv'>('en');
-  const [whoName, setWhoName] = useState<string | null>(null);
   // The hero photo, the background cables start at the head
   const heroImageRef = useRef<HTMLDivElement>(null);
-  // First load: only the background shows until the fonts and the hero photo
-  // have loaded, then text, photo and cables fade in together
-  const [pageVisible, setPageVisible] = useState(false);
-  // The fade-in rule is removed once done, so it can't fight other animations
-  // (the coming soon modal etc. animate their own opacity)
-  const [pageFadeDone, setPageFadeDone] = useState(false);
-  // If the photo arrives after the page has faded in, it fades in on its own
-  const [photoLoaded, setPhotoLoaded] = useState(false);
-  // The head jack hovers above the head while the page fades in, then plugs
-  // in; the cable's signals start once it's in
-  const [jackPhase, setJackPhase] = useState<JackPhase>('waiting');
-  const jackPlugged = jackPhase === 'plugged';
+  // Where the cable comes out of the head jack
   const jackExitRef = useRef<SVGCircleElement>(null);
   // The hero search field, the cable from the head plugs into it
   const heroSearchRef = useRef<HTMLDivElement>(null);
   // The chat input, a short piece of cable plugs into it while chatting
   const chatSearchRef = useRef<HTMLDivElement>(null);
-  const [whoCompany, setWhoCompany] = useState<CompanyProfile | null>(null);
-  const [whoLogoFailed, setWhoLogoFailed] = useState(false);
-  const [whoReady, setWhoReady] = useState(false);
-  const [whoLoadingStep, setWhoLoadingStep] = useState(0);
-  const [whoListing, setWhoListing] = useState<string | null>(null);
-  const [whoRole, setWhoRole] = useState<WhoRole | null>(null);
-  // The lookup runs once per visit, the chat waits for it before sending
-  const whoLookupRef = useRef<Promise<CompanyProfile | null> | null>(null);
-  const hasWhoCard = !!(whoName || whoListing);
-  // Official name from the lookup (e.g. ?who=volvocars.com -> Volvo Cars). A
-  // listing link without ?who= reads "Why should you hire me?" until it's known.
-  const whoDisplayName = (whoCompany?.found && whoCompany.name) || whoName || 'you';
-  const [savedConversation, setSavedConversation] = useState<SavedConversation | null>(null);
-  // What Digital Max has learned about the visitor, updated by the server
-  const [visitorBrief, setVisitorBrief] = useState<VisitorBrief | undefined>(undefined);
-  const [fitCheckStatus, setFitCheckStatus] = useState<FitCheckStatus>('none');
-  const [skeletonStage, setSkeletonStage] = useState<'navbar' | 'search' | 'disclaimer' | null>(null);
-  
-  // Individual language states for progressive translation
-  const [navbarLanguage, setNavbarLanguage] = useState<'en' | 'sv'>('en');
-  const [searchLanguage, setSearchLanguage] = useState<'en' | 'sv'>('en');
-  const [disclaimerLanguage, setDisclaimerLanguage] = useState<'en' | 'sv'>('en');
-  
-  
-  // Upcoming plans modal state
-  const [showUpcomingPlansModal, setShowUpcomingPlansModal] = useState(false);
-  
-  // Session ID for analytics tracking
-  const [sessionId, setSessionId] = useState<string>('');
-  const [messageNumber, setMessageNumber] = useState<number>(0); // Track message order in conversation
-  const [chatStartTime, setChatStartTime] = useState<number | null>(null); // Track when chat started (for duration)
   const searchInputRef = useRef<SearchInputRef>(null);
+  const [showUpcomingPlansModal, setShowUpcomingPlansModal] = useState(false);
 
-  // Load language preference from cookie on mount
-  useEffect(() => {
-    const savedLanguage = getLanguagePreference();
-    // Set language based on saved preference (defaults to 'en' if not set)
-    setLanguage(savedLanguage);
-    setNavbarLanguage(savedLanguage);
-    setSearchLanguage(savedLanguage);
-    setDisclaimerLanguage(savedLanguage);
-  }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setWhoName(parseWhoParam(params.get('who')));
-    setWhoListing(parseListingParam(params.get('listing')));
-    setWhoRole(parseRoleParam(params.get('role')));
-    // Old cache from before ?listing= and ?role=, keyed on the company only
-    try {
-      Object.keys(localStorage)
-        .filter((key) => key.startsWith('who_profile_'))
-        .forEach((key) => localStorage.removeItem(key));
-    } catch {}
-  }, []);
-
-  // Lookup + logo preload; the card shows a loading state until both are done.
-  // The server never stores the answer, so a new visitor always watches it
-  // being written. Only this browser keeps it, so repeat visits are instant.
-  useEffect(() => {
-    if (!whoName && !whoListing) return;
-    let cancelled = false;
-    const cacheKey = `${WHO_PROFILE_CACHE_PREFIX}${[whoName, whoListing, whoRole].map((v) => (v ?? '').toLowerCase()).join('|')}`;
-    if (!whoLookupRef.current) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-        if (cached?.profile && Date.now() - cached.savedAt < WHO_PROFILE_MAX_AGE) {
-          whoLookupRef.current = Promise.resolve(cached.profile as CompanyProfile);
-        }
-      } catch {}
-    }
-    whoLookupRef.current ??= fetchCompanyProfile({
-      who: whoName ?? undefined,
-      listing: whoListing ?? undefined,
-      role: whoRole ?? undefined,
-    })
-      .then((profile) => new Promise<CompanyProfile>((resolve) => {
-        if (!profile.logoUrl) return resolve(profile);
-        const img = new Image();
-        img.onload = () => resolve(profile);
-        img.onerror = () => { setWhoLogoFailed(true); resolve(profile); };
-        img.src = profile.logoUrl;
-      }))
-      .then((profile) => {
-        if (profile.found) {
-          try { localStorage.setItem(cacheKey, JSON.stringify({ profile, savedAt: Date.now() })); } catch {}
-        }
-        return profile;
-      })
-      .catch((error) => {
-        console.warn('Company lookup failed:', error);
-        return null;
-      });
-    whoLookupRef.current.then((profile) => {
-      if (cancelled) return;
-      if (profile) setWhoCompany(profile);
-      setWhoReady(true);
-    });
-    return () => { cancelled = true; };
-  }, [whoName, whoListing, whoRole]);
-
-  // Keep the loading messages flowing until the lookup is really done
-  useEffect(() => {
-    if (!hasWhoCard || whoReady) return;
-    const interval = setInterval(() => setWhoLoadingStep((step) => step + 1), WHO_LOADING_STEP_MS);
-    return () => clearInterval(interval);
-  }, [hasWhoCard, whoReady]);
-
-  // Save language preference to cookie when it changes
-  useEffect(() => {
-    // Save preference whenever language changes
-    saveLanguagePreference(language);
-  }, [language]);
-
-  const t = translations[language];
-
-  useEffect(() => {
-    setSavedConversation(loadSavedConversation());
-  }, []);
-
-  // Save the conversation as it goes, errors are left out
-  useEffect(() => {
-    saveConversation(messages, visitorBrief, fitCheckStatus);
-  }, [messages, visitorBrief, fitCheckStatus]);
-
-  // Hidden helper for Max: forget the saved conversation
-  const handleDeleteSavedConversation = () => {
-    deleteSavedConversation();
-    setSavedConversation(null);
-  };
-
-  // Ready once the fonts and the hero photo (when it's shown) have loaded,
-  // never waiting more than a couple of seconds
-  useEffect(() => {
-    let cancelled = false;
-    const fonts = document.fonts?.ready ?? Promise.resolve();
-    const photo = heroImageRef.current?.querySelector('img');
-    const photoReady = !photo || (photo.complete && photo.naturalWidth > 0)
-      ? Promise.resolve()
-      : new Promise<void>((resolve) => {
-          photo.addEventListener('load', () => resolve(), { once: true });
-          photo.addEventListener('error', () => resolve(), { once: true });
-        });
-    photoReady.then(() => { if (!cancelled) setPhotoLoaded(true); });
-    // Hidden on small screens, nothing to wait for there
-    const photoLoadedOrHidden = photo && !photo.offsetParent ? Promise.resolve() : photoReady;
-    const minimum = new Promise((resolve) => setTimeout(resolve, 250));
-    const maximum = new Promise((resolve) => setTimeout(resolve, 3000));
-    Promise.race([Promise.all([fonts, photoLoadedOrHidden, minimum]), maximum]).then(() => {
-      if (!cancelled) setPageVisible(true);
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  // The jack starts moving in as soon as the page fades in; the signals start
-  // when it's in (HeadJack reports it). Already plugged when coming back later.
-  useEffect(() => {
-    if (!pageVisible) return;
-    const fadeDone = setTimeout(() => setPageFadeDone(true), 1500);
-    return () => clearTimeout(fadeDone);
-  }, [pageVisible]);
-
-  useEffect(() => {
-    if (!pageVisible) return;
-    setJackPhase((phase) => (phase === 'waiting' ? 'plugging' : phase));
-    // In case the jack never shows (the photo failed to load), start anyway
-    const fallback = setTimeout(() => setJackPhase('plugged'), 4000);
-    return () => clearTimeout(fallback);
-  }, [pageVisible]);
-
-  const handleContinueConversation = () => {
-    if (!savedConversation || isLoading) return;
-    const newSessionId = generateSessionId();
-    setSessionId(newSessionId);
-    // The UI takes the language the conversation was in
-    const lastAnswer = [...savedConversation.messages].reverse().find((m) => m.type === 'assistant');
-    if (lastAnswer) {
-      const conversationLanguage = looksSwedish(lastAnswer.content) ? 'sv' : 'en';
-      setLanguage(conversationLanguage);
-      setNavbarLanguage(conversationLanguage);
-      setSearchLanguage(conversationLanguage);
-      setDisclaimerLanguage(conversationLanguage);
-      saveLanguagePreference(conversationLanguage);
-    }
-    setMessages(savedConversation.messages);
-    setVisitorBrief(savedConversation.visitorBrief);
-    rememberVisitorName(String(savedConversation.visitorBrief?.name ?? ''));
-    setFitCheckStatus(savedConversation.fitCheckStatus ?? 'none');
-    setMessageNumber(savedConversation.messages.length);
-    setIsChatMode(true);
-    setChatStartTime(Date.now());
-    trackChatStarted(newSessionId, language, language);
-  };
-
-  const handleSubmit = async (overrideMessage?: string, runFitCheck = false) => {
-    const userMessage = overrideMessage ?? question;
-    if (!userMessage.trim() || isLoading) return;
-
-    setQuestion('');
-    
-    // Generate session ID on first message (chat started)
-    let currentSessionId = sessionId;
-    if (!isChatMode) {
-      currentSessionId = generateSessionId();
-      setSessionId(currentSessionId);
-      setIsChatMode(true);
-        setChatStartTime(Date.now()); // Record chat start time
-      trackChatStarted(currentSessionId, language, language); // ui_language and chat_language (same initially)
-    }
-    
-    // Track user message in Google Analytics
-    const nextMessageNumber = messageNumber + 1;
-    setMessageNumber(nextMessageNumber);
-    trackChatMessage(userMessage, currentSessionId, true, language, nextMessageNumber);
-    
-    // Add user message
-    setMessages(prev => [...prev, { type: 'user', content: userMessage }]);
-
-    // Make API call - backend will detect language
-    setIsLoading(true);
-    await performAPICall(userMessage, nextMessageNumber, runFitCheck);
-  };
-
-  const handleHandoff = (contact: { email: string; name: string; note: string }) =>
-    sendHandoff({
-      ...contact,
-      who: whoName ?? undefined,
-      listing: whoListing ?? undefined,
-      role: whoRole ?? undefined,
-      visitorBrief,
-      fitCheck: [...messages].reverse().find((m) => m.fitCheck)?.fitCheck,
-      transcript: messages
-        .filter((m) => m.type !== 'error')
-        .map((m) => ({ role: m.type === 'user' ? 'user' : 'assistant', content: entryToHistoryText(m) })),
-    });
-
-  const performAPICall = async (userMessage: string, userMessageNumber: number, runFitCheck = false) => {
-    setIsLoading(true);
-
-    try {
-      // Build conversation history (include system messages as assistant messages so AI is context-aware)
-      const conversationHistory: ChatMessage[] = messages
-        .filter(m => m.type !== 'error') // Only exclude error messages
-        .map(m => ({
-          role: m.type === 'user' ? 'user' : 'assistant', // system and assistant both become 'assistant'
-          content: entryToHistoryText(m),
-        }));
-
-      // The server never stores the company profile, so it goes with every
-      // message. A message sent before the lookup is done waits for it.
-      const companyProfile = (await whoLookupRef.current) ?? undefined;
-
-      // Send current UI language so backend can make smart decision about switching
-      const result = await sendChatMessage(
-        userMessage,
-        conversationHistory,
-        undefined,
-        language,
-        whoName?.toLowerCase() === 'airon' ? 'airon' : undefined,
-        whoName ?? undefined,
-        { visitorBrief, fitCheckStatus, runFitCheck, companyProfile, role: whoRole ?? undefined }
-      );
-      if (result.visitorBrief) {
-        setVisitorBrief(result.visitorBrief);
-        rememberVisitorName(String(result.visitorBrief.name ?? ''));
-      }
-      if (result.fitCheckStatus) setFitCheckStatus(result.fitCheckStatus);
-      
-      // Check if backend detected 'other' language
-      if (result.detectedLanguage === 'other') {
-        setMessages(prev => [...prev, { type: 'assistant', content: result.message }]);
-        setIsLoading(false);
-        return;
-      }
-      
-      // Only switch UI if backend says we should (full sentence in new language)
-      if (result.shouldSwitchUI && result.detectedLanguage && result.detectedLanguage !== language) {
-        
-        // Start skeleton animation sequence
-        setTimeout(() => {
-          setSkeletonStage('navbar');
-          
-          setTimeout(() => {
-            setNavbarLanguage(result.detectedLanguage as 'en' | 'sv');
-            setSkeletonStage('search');
-            
-            setTimeout(() => {
-              setSearchLanguage(result.detectedLanguage as 'en' | 'sv');
-              setSkeletonStage('disclaimer');
-              
-              setTimeout(() => {
-                setDisclaimerLanguage(result.detectedLanguage as 'en' | 'sv');
-                setSkeletonStage(null);
-                setLanguage(result.detectedLanguage as 'en' | 'sv');
-                saveLanguagePreference(result.detectedLanguage as 'en' | 'sv');
-              }, 800);
-            }, 800);
-          }, 800);
-        }, 300);
-      }
-      
-      // Detect if this is an "unknown" response
-      const isUnknownResponse = detectUnknownResponse(result.message);
-      
-      // Track the AI response in Google Analytics (increment message number from user message)
-      const aiMessageNumber = userMessageNumber + 1;
-      setMessageNumber(aiMessageNumber);
-      
-      if (isUnknownResponse) {
-        trackChatMessage(result.message, sessionId, false, language, aiMessageNumber, 'unknown');
-      } else {
-        trackChatMessage(result.message, sessionId, false, language, aiMessageNumber, 'success');
-      }
-      
-      // Add AI message
-      setMessages(prev => [...prev, {
-        type: 'assistant',
-        content: result.message,
-        suggestions: result.suggestions,
-        suggestionFooter: result.suggestionFooter,
-        fitCheck: result.fitCheck,
-        fitCheckOffered: result.fitCheckOffered,
-      }]);
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to send message';
-      const lowerMessage = errorMessage.toLowerCase();
-      
-      // Check if it's a quota error (OpenAI quota exceeded)
-      if (lowerMessage.includes('quota') && lowerMessage.includes('exceeded')) {
-        const newCount = quotaErrorCount + 1;
-        setQuotaErrorCount(newCount);
-        
-        // After the 7th sarcastic message (10th attempt) it just keeps loading
-        if (newCount > 10) return;
-        const errorMsg = quotaMessage(newCount, language) ?? '';
-        setMessages(prev => [...prev, { type: 'error', content: errorMsg }]);
-        // Track quota error event
-        trackChatError(sessionId, 'quota_exceeded', errorMsg);
-      } else {
-        setMessages(prev => [...prev, { type: 'error', content: errorMessage }]);
-        // Track general error event
-        const errorType = errorMessage.toLowerCase().includes('timeout') ? 'timeout' : 'other';
-        trackChatError(sessionId, errorType, errorMessage);
-      }
-    } finally {
-      // Only turn off loading if we're not in infinite loading mode
-      if (quotaErrorCount <= 10) {
-        setIsLoading(false);
-        // Refocus the input after response is received
-        setTimeout(() => {
-          searchInputRef.current?.focus();
-        }, 100);
-      }
-    }
-  };
-
-  // Back to the start page right away: the conversation is saved and can be
-  // picked up again from the "Continue the conversation" card
-  const handleHomeClick = () => {
-    if (isChatMode && messages.length > 0) {
-      goToStartPage();
-    }
-  };
-
-  const goToStartPage = () => {
-    
-    // Track chat end event before resetting
-    if (sessionId && chatStartTime) {
-      const durationSeconds = Math.floor((Date.now() - chatStartTime) / 1000);
-      trackChatEnd(sessionId, messageNumber, durationSeconds);
-    }
-    
-    // IMPORTANT: First ensure current language is saved to cookie before reading
-    // This prevents race conditions where the language was just changed but cookie not yet saved
-    saveLanguagePreference(language);
-    
-    setSavedConversation(loadSavedConversation());
-    setMessages([]);
-    setQuestion('');
-    setIsChatMode(false);
-    setQuotaErrorCount(0); // Reset quota error counter
-    setIsLoading(false); // Reset loading state in case they were in infinite loading
-    setSessionId(''); // Reset session ID for new chat
-    setMessageNumber(0); // Reset message counter for new conversation
-    setChatStartTime(null); // Reset chat start time
-    setVisitorBrief(undefined);
-    setFitCheckStatus('none');
-    
-    // KEEP language preference - language state should already be correct,
-    // but we keep all individual language states in sync
-    setNavbarLanguage(language);
-    setSearchLanguage(language);
-    setDisclaimerLanguage(language);
-  };
+  const lang = useSiteLanguage();
+  const who = useWhoProfile();
+  const intro = usePageIntro(heroImageRef);
+  const chat = useChat({ lang, who, focusInput: () => searchInputRef.current?.focus() });
+  const t = translations[lang.language];
 
   const searchInput = (
     <SearchInput
       ref={searchInputRef}
-      value={question}
-      onChange={setQuestion}
-      onSubmit={handleSubmit}
-      disabled={isLoading}
-      isLoading={isLoading}
-      showDisclaimer={isChatMode}
-      placeholder={translations[searchLanguage].placeholder}
-      disclaimerText={translations[disclaimerLanguage].disclaimer}
-      language={searchLanguage}
-      isChatMode={isChatMode}
-      showPlaceholderSkeleton={skeletonStage === 'search'}
-      showDisclaimerSkeleton={skeletonStage === 'disclaimer'}
+      value={chat.question}
+      onChange={chat.setQuestion}
+      onSubmit={() => chat.submit()}
+      disabled={chat.isLoading}
+      isLoading={chat.isLoading}
+      showDisclaimer={chat.isChatMode}
+      placeholder={translations[lang.searchLanguage].placeholder}
+      disclaimerText={translations[lang.disclaimerLanguage].disclaimer}
+      language={lang.searchLanguage}
+      isChatMode={chat.isChatMode}
+      showPlaceholderSkeleton={lang.translating === 'search'}
+      showDisclaimerSkeleton={lang.translating === 'disclaimer'}
       showVoiceButton={true}
     />
   );
@@ -476,18 +69,17 @@ export function PortfolioPage() {
       {/* Everything fades in together once loaded. The hide rule is !important
           so it also wins over elements with their own opacity (the cables);
           the transition rule stays so removing it animates */}
-      {!pageFadeDone && <style dangerouslySetInnerHTML={{ __html: `[data-name="Front Page"] > * { transition: opacity 1.4s ease; }` }} />}
-      {!pageVisible && <style dangerouslySetInnerHTML={{ __html: `[data-name="Front Page"] > * { opacity: 0 !important; }` }} />}
+      {!intro.pageFadeDone && <style dangerouslySetInnerHTML={{ __html: `[data-name="Front Page"] > * { transition: opacity 1.4s ease; }` }} />}
+      {!intro.pageVisible && <style dangerouslySetInnerHTML={{ __html: `[data-name="Front Page"] > * { opacity: 0 !important; }` }} />}
 
-      
       {/* Cables from the head in the hero photo */}
       {SHOW_HEAD_FILAMENTS && <LuminousFilaments anchorRef={heroImageRef} />}
       {/* Cable into the search field. With the filaments off it runs all the
           way from the head (route="all") */}
-      {!isChatMode && (
-        <HeadCable headRef={heroImageRef} fieldRef={heroSearchRef} route={SHOW_HEAD_FILAMENTS ? 'field' : 'all'} headX={JACK_TOP.x} headY={JACK_TOP.y} headAnchorRef={jackExitRef} started={SHOW_HEAD_FILAMENTS ? pageVisible : jackPlugged} />
+      {!chat.isChatMode && (
+        <HeadCable headRef={heroImageRef} fieldRef={heroSearchRef} route={SHOW_HEAD_FILAMENTS ? 'field' : 'all'} headX={JACK_TOP.x} headY={JACK_TOP.y} headAnchorRef={jackExitRef} started={SHOW_HEAD_FILAMENTS ? intro.pageVisible : intro.jackPlugged} />
       )}
-      {isChatMode && (
+      {chat.isChatMode && (
         <HeadCable headRef={heroImageRef} fieldRef={chatSearchRef} route="chat" />
       )}
 
@@ -498,22 +90,22 @@ export function PortfolioPage() {
         <div className="relative flex h-full w-full max-w-page flex-col" data-name="Page content">
 
           <SiteNav
-            labels={translations[navbarLanguage]}
-            translating={skeletonStage === 'navbar'}
-            onHome={handleHomeClick}
+            labels={translations[lang.navbarLanguage]}
+            translating={lang.translating === 'navbar'}
+            onHome={chat.goHome}
             onComingSoon={() => setShowUpcomingPlansModal(true)}
           />
 
           {/* CHAT MODE LAYOUT */}
-          {isChatMode ? (
+          {chat.isChatMode ? (
             <>
               <ChatThread
-                messages={messages}
-                isLoading={isLoading}
-                language={language}
-                fitCheckStatus={fitCheckStatus}
-                onFitCheck={(reply) => handleSubmit(reply, true)}
-                onHandoff={handleHandoff}
+                messages={chat.messages}
+                isLoading={chat.isLoading}
+                language={lang.language}
+                fitCheckStatus={chat.fitCheckStatus}
+                onFitCheck={(reply) => chat.submit(reply, true)}
+                onHandoff={chat.handoff}
               />
 
               {/* Search input - fixed at bottom */}
@@ -526,38 +118,38 @@ export function PortfolioPage() {
             <Hero
               t={t}
               imageRef={heroImageRef}
-              photoLoaded={photoLoaded}
-              onPhotoLoad={() => setPhotoLoaded(true)}
+              photoLoaded={intro.photoLoaded}
+              onPhotoLoad={intro.markPhotoLoaded}
               showJack={!SHOW_HEAD_FILAMENTS}
-              jackPhase={jackPhase}
-              onJackPlugged={() => setJackPhase('plugged')}
+              jackPhase={intro.jackPhase}
+              onJackPlugged={intro.markJackPlugged}
               jackExitRef={jackExitRef}
             >
               <div ref={heroSearchRef} className="relative flex w-full max-w-hero shrink-0 flex-col items-start gap-2" data-name="Search input">
                 {searchInput}
-                {(hasWhoCard || savedConversation) && (
+                {(who.hasCard || chat.savedConversation) && (
                   <div className="flex w-full flex-wrap gap-3 pt-2" data-name="Prompt suggestions">
-                    {hasWhoCard && (
+                    {who.hasCard && (
                       <WhoPromptCard
-                        displayName={whoDisplayName}
-                        whoName={whoName}
-                        hasListing={!!whoListing}
-                        ready={whoReady}
-                        loadingStep={whoLoadingStep}
-                        logoUrl={whoCompany?.logoUrl}
-                        logoFailed={whoLogoFailed}
-                        onLogoError={() => setWhoLogoFailed(true)}
-                        disabled={isLoading}
-                        onClick={() => handleSubmit(`Why should ${whoDisplayName} hire me?`)}
+                        displayName={who.displayName}
+                        whoName={who.name}
+                        hasListing={!!who.listing}
+                        ready={who.ready}
+                        loadingStep={who.loadingStep}
+                        logoUrl={who.company?.logoUrl}
+                        logoFailed={who.logoFailed}
+                        onLogoError={who.markLogoFailed}
+                        disabled={chat.isLoading}
+                        onClick={() => chat.submit(`Why should ${who.displayName} hire me?`)}
                       />
                     )}
-                    {savedConversation && (
+                    {chat.savedConversation && (
                       <ContinueConversationCard
-                        conversation={savedConversation}
-                        language={language}
-                        disabled={isLoading}
-                        onContinue={handleContinueConversation}
-                        onDelete={handleDeleteSavedConversation}
+                        conversation={chat.savedConversation}
+                        language={lang.language}
+                        disabled={chat.isLoading}
+                        onContinue={chat.continueConversation}
+                        onDelete={chat.deleteSaved}
                       />
                     )}
                   </div>
@@ -570,9 +162,7 @@ export function PortfolioPage() {
 
       <UpcomingPlansDialog open={showUpcomingPlansModal} onOpenChange={setShowUpcomingPlansModal} t={t} />
 
-      {/* Cookie Consent */}
-      <CookieConsent language={language} />
-
+      <CookieConsent language={lang.language} />
     </div>
   );
 }

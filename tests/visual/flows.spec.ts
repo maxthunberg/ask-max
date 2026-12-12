@@ -1,0 +1,138 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+// The chat's flows end to end, with a fake server: answers, the fit check,
+// home and continue, deleting the saved conversation, ?who= links, the coming
+// soon dialog, switching language and running out of quota. Neutral example
+// content, nothing here is about Max. Desktop only, the flows are the same on mobile.
+
+type Reply = Record<string, unknown> | { status: number; body: Record<string, unknown> };
+
+async function open(page: Page, { url = '/', replies = [] as Reply[], company }: { url?: string; replies?: Reply[]; company?: Record<string, unknown> } = {}) {
+  await page.route(/google-analytics|googletagmanager/, (route) => route.abort());
+  const queue = [...replies];
+  await page.route(/supabase\.co/, async (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/company') && company) return route.fulfill({ json: company });
+    if (path.endsWith('/chat')) {
+      const reply = queue.shift();
+      if (reply && 'status' in reply) return route.fulfill({ status: reply.status as number, json: reply.body });
+      if (reply) return route.fulfill({ json: { sources: [], ...reply } });
+    }
+    return route.abort();
+  });
+  await page.addInitScript(() => localStorage.setItem('cookie-consent', 'declined'));
+  await page.goto(url);
+  await page.waitForFunction(() => ![...document.querySelectorAll('style')].some((s) => s.textContent?.includes('opacity: 0 !important')));
+}
+
+const input = (page: Page) => page.getByRole('textbox', { name: /ask max/i });
+
+async function ask(page: Page, text: string) {
+  await input(page).fill(text);
+  await input(page).press('Enter');
+}
+
+test.beforeEach(({ isMobile }) => {
+  test.skip(!!isMobile, 'desktop only');
+});
+
+test('answer, fit check, home, continue and delete', async ({ page }) => {
+  await open(page, {
+    replies: [
+      {
+        message: 'Example answer with a [link](https://example.com), a [bad link](javascript:alert(1)) and **bold** text.',
+        suggestions: [{ label: 'Example card', description: 'Example description', url: 'https://example.com', emoji: '📁', domain: 'example.com' }],
+        fitCheckOffered: true,
+        fitCheckStatus: 'offered',
+      },
+      {
+        message: 'Example fit check intro.',
+        fitCheck: { intro: 'Example fit check intro.', matches: ['Example match.'], risks: ['Example risk.'], unknowns: ['Example unknown.'], question: 'Example question?' },
+        suggestionFooter: 'Example question?',
+        fitCheckStatus: 'done',
+      },
+    ],
+  });
+
+  await ask(page, 'Example question');
+  const chat = page.locator('[data-name="Chat"]');
+  await expect(chat.getByText('Example question', { exact: true })).toBeVisible();
+  await expect(chat.getByRole('link', { name: 'link', exact: true })).toHaveAttribute('href', 'https://example.com');
+  // A javascript: link is shown as text
+  await expect(chat.getByRole('link', { name: 'bad link' })).toHaveCount(0);
+  await expect(chat.getByText('bad link')).toBeVisible();
+  await expect(chat.locator('strong', { hasText: 'bold' })).toBeVisible();
+  await expect(chat.getByText('Example card')).toBeVisible();
+
+  await chat.getByRole('button', { name: /fit check/i }).click();
+  await expect(chat.getByText('Example match.')).toBeVisible();
+  await expect(chat.getByText('Example question?').first()).toBeVisible();
+  // The offer is gone once used
+  await expect(chat.getByRole('button', { name: /let's do the fit check/i })).toHaveCount(0);
+
+  // Home: back to the start page, the conversation can be picked up again
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /go to home page/i }).first().click();
+  const continueCard = page.getByRole('button', { name: /continue the conversation/i });
+  await expect(continueCard).toBeVisible();
+  await continueCard.click();
+  await expect(page.locator('[data-name="Chat"]').getByText('Example match.')).toBeVisible();
+
+  // Right-click the continue card to forget the conversation
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /go to home page/i }).first().click();
+  await page.getByRole('button', { name: /continue the conversation/i }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /delete conversation/i }).click();
+  await expect(page.getByRole('button', { name: /continue the conversation/i })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('askmax-conversation'))).toBeNull();
+});
+
+test('?who= card: loading, then the company, and the profile goes with the question', async ({ page }) => {
+  let sentProfile: unknown;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/chat')) sentProfile = request.postDataJSON()?.companyProfile;
+  });
+  await open(page, {
+    url: '/?who=example',
+    company: { found: true, name: 'Example Inc' },
+    replies: [{ message: 'Example pitch.' }],
+  });
+  const card = page.getByRole('button', { name: /why should example inc hire me/i });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Quick pitch, portfolio & CV');
+  await card.click();
+  await expect(page.locator('[data-name="Chat"]').getByText('Example pitch.')).toBeVisible();
+  expect(sentProfile).toMatchObject({ found: true, name: 'Example Inc' });
+});
+
+test('coming soon dialog opens and closes on Escape', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: /coming soon/i }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('switches to Swedish part by part when the visitor writes Swedish', async ({ page }) => {
+  await open(page, { replies: [{ message: 'Exempelsvar på svenska.', detectedLanguage: 'sv', shouldSwitchUI: true }] });
+  await ask(page, 'Exempelfråga på svenska');
+  await expect(page.locator('[data-name="Chat"]').getByText('Exempelsvar på svenska.')).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(nav.getByText('Hem', { exact: true })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText(/Precis som den riktiga Max/)).toBeVisible({ timeout: 5000 });
+  expect(await page.evaluate(() => document.cookie)).toContain('portfolio-language=sv');
+});
+
+test('out of quota: a reply each time, then it keeps loading', async ({ page }) => {
+  const quota = { status: 429, body: { error: 'QUOTA_EXCEEDED', message: 'Quota exceeded' } };
+  await open(page, { replies: Array.from({ length: 11 }, () => quota) });
+  const errors = page.locator('[data-name="Chat"] [data-name="Response container"]');
+  for (let i = 1; i <= 10; i++) {
+    await ask(page, `Example question ${i}`);
+    await expect(errors).toHaveCount(i);
+    await expect(input(page)).toBeEnabled();
+  }
+  await expect(errors.first()).toContainText('MAXED');
+  await ask(page, 'Example question 11');
+  await page.waitForTimeout(1000);
+  await expect(errors).toHaveCount(10);
+  await expect(page.getByLabel('Loading response')).toBeVisible();
+});
