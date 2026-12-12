@@ -7,7 +7,8 @@ import {
   colorGroups, containers, durations, easing, fontSizes, fontWeights, radii, shadows, spacing, typeScale, zIndex,
 } from '@/design-system/tokens';
 import { components, groups, type ComponentEntry } from '@/design-system/registry';
-import { catalog, catalogEntries, SurfaceView, useA2ui } from '@/design-system/a2ui';
+import { applyMessages, catalog, catalogEntries, SurfaceView, useA2ui } from '@/design-system/a2ui';
+import { patterns, rules, usage, type Availability, type Pattern } from '@/design-system/a2ui/guidelines';
 import { examples } from '@/design-system/a2ui/examples';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/design-system/ui/sheet';
@@ -433,6 +434,70 @@ function Catalog() {
   );
 }
 
+// How the agent should use the catalog: rules, patterns with their example
+// drawn, and when to use each component (design-system/a2ui/guidelines.ts)
+const availabilityLabel: Record<Availability, { text: string; variant: 'default' | 'secondary' | 'highlight' }> = {
+  now: { text: 'Now', variant: 'default' },
+  'with-actions': { text: 'Needs actions', variant: 'highlight' },
+  host: { text: 'Site only', variant: 'secondary' },
+};
+
+function PatternExample({ pattern }: { pattern: Pattern }) {
+  const surface = useMemo(() => {
+    if (pattern.example.components.length === 0) return null;
+    const message = { version: '1.0', createSurface: { surfaceId: pattern.id, catalogId: 'ask-max:v1', components: pattern.example.components } };
+    return applyMessages({}, [message]).state[pattern.id] ?? null;
+  }, [pattern]);
+  return (
+    <div className="flex flex-col gap-4 rounded-lg border border-border-subtle p-5" id={`pattern-${pattern.id}`}>
+      <div className="flex flex-col gap-1">
+        <Heading size="label">{pattern.name}</Heading>
+        <Text size="sm"><b>When:</b> {pattern.when}</Text>
+        <Text size="sm"><b>Structure:</b> {pattern.structure}</Text>
+      </div>
+      <div className="flex flex-col gap-3 rounded-md bg-black/20 p-4">
+        <Text size="xs" tone="subtle">Visitor: “{pattern.example.question}”</Text>
+        <Text size="sm" tone="muted">{pattern.example.answer}</Text>
+        {surface && <SurfaceView surface={surface} onAction={() => {}} onDataChange={() => {}} className="w-full" />}
+      </div>
+    </div>
+  );
+}
+
+function Guidelines() {
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-3">
+        <Heading size="subtitle">Rules</Heading>
+        <ol className="flex max-w-2xl list-decimal flex-col gap-1.5 pl-5">
+          {rules.map((rule) => <li key={rule}><Text size="sm">{rule}</Text></li>)}
+        </ol>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Heading size="subtitle">Patterns</Heading>
+        <Text size="sm" tone="muted" className="max-w-2xl">The agent picks one of these, or none. Examples show the structure; their wording is placeholder unless it comes from the link library.</Text>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {patterns.map((pattern) => <PatternExample key={pattern.id} pattern={pattern} />)}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Heading size="subtitle">When to use each component</Heading>
+        <Text size="sm" tone="muted" className="max-w-2xl">Now: the agent may use it in answers. Needs actions: waits until taps reach the agent. Site only: used by the site’s own flows.</Text>
+        <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
+          {Object.entries(usage).map(([name, u]) => (
+            <div key={name} className="grid gap-2 p-4 md:grid-cols-[10rem_7rem_1fr_1fr]">
+              <Text size="sm" tone="default" className="font-semibold">{name}</Text>
+              <div><Badge variant={availabilityLabel[u.availability].variant} subtle>{availabilityLabel[u.availability].text}</Badge></div>
+              <Text size="sm"><b>Use:</b> {u.use}</Text>
+              <Text size="sm" tone="muted"><b>Avoid:</b> {u.avoid}</Text>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -444,6 +509,7 @@ const nav = [
   { id: 'effects', label: 'Shadows, motion, layers' },
   { id: 'theme-editor', label: 'Theme editor' },
   { id: 'a2ui', label: 'A2UI catalog' },
+  { id: 'a2ui-guidelines', label: 'A2UI guidelines' },
   { id: 'a2ui-playground', label: 'A2UI playground' },
 ];
 
@@ -607,6 +673,14 @@ export function Showcase() {
             intro="What an agent may put in an answer. Generated from design-system/a2ui/catalog.tsx, where each component's schema sits next to the code that draws it. Host UI (prompt field, navigation, decor) is left out."
           >
             <Catalog />
+          </Section>
+
+          <Section
+            id="a2ui-guidelines"
+            title="A2UI guidelines"
+            intro="How Digital Max should use the catalog: when UI belongs in an answer, patterns for the usual situations, and when to use each component. Edited in design-system/a2ui/guidelines.ts."
+          >
+            <Guidelines />
           </Section>
 
           <Section
