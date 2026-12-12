@@ -15,3 +15,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Design system
+
+All UI is built from the design system in `design-system/`. Read `design-system/registry.ts` (components, props, when to use them) and `design-system/tokens.ts` (colors, type, radius, motion, layers) before writing UI.
+
+- Use the components: `Button`, `Badge`, `Heading`/`Text`, `Dialog`, `Sheet`, the chat components in `design-system/chat/`, and `design-system/layout/` for navigation and the page frame. Don't restyle raw elements.
+- Use tokens, never raw values: `bg-primary`, `text-muted-foreground`, `text-caption`, `rounded-lg`, `max-w-chat`, `z-(--z-modal)`, `duration-base`, `ease-standard`. In framer-motion, import `{ duration, ease }` from `@/design-system/motion`. No hex or rgb colors, font sizes or radii in px outside `design-system/` and `styles/`.
+- Pressed (`:active`) states change color, never scale. Focus rings use `focus-visible:`.
+- A new component goes in `design-system/`, gets an entry in `registry.ts` and a demo on `/design-system` (local only).
+- A new token goes in the `@theme` block in `styles/globals.css` and in `tokens.ts`.
+- Run `npm run lint:ds` before committing. It fails on hardcoded styling and on tokens.ts out of step with the CSS. `npm run test:visual` compares screenshots of the key states.

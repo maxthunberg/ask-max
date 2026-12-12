@@ -1,0 +1,76 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// A saved conversation, so the "Continue" card and the chat can be shown
+// without calling the AI. Neutral example content.
+const conversation = {
+  savedAt: Date.now(),
+  messages: [
+    { type: 'user', content: 'What do you work with?' },
+    {
+      type: 'assistant',
+      content: 'Example answer with a [link](https://example.com) and **bold** text.',
+      suggestions: [{ label: 'Example link', description: 'Example description', url: 'https://example.com', emoji: '📁', domain: 'example.com' }],
+    },
+  ],
+};
+
+async function open(page: Page, { saved = false } = {}) {
+  // No analytics or AI calls from tests
+  await page.route(/google-analytics|googletagmanager|supabase\.co/, (route) => route.abort());
+  await page.addInitScript((data) => {
+    localStorage.setItem('cookie-consent', 'declined');
+    if (data) localStorage.setItem('askmax-conversation', JSON.stringify(data));
+  }, saved ? conversation : null);
+  await page.goto('/');
+  // The page fades in once fonts and the photo have loaded
+  await page.waitForFunction(() => ![...document.querySelectorAll('style')].some((s) => s.textContent?.includes('opacity: 0 !important')));
+  await page.waitForTimeout(800);
+}
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+
+test('start page', async ({ page }) => {
+  await open(page);
+  await expect(page).toHaveScreenshot('start.png');
+});
+
+test('start page with a saved conversation', async ({ page }) => {
+  await open(page, { saved: true });
+  await expect(page).toHaveScreenshot('start-saved.png');
+});
+
+test('chat', async ({ page }) => {
+  await open(page, { saved: true });
+  await page.getByRole('button', { name: /continue the conversation/i }).click();
+  await page.waitForTimeout(800);
+  await expect(page).toHaveScreenshot('chat.png');
+});
+
+test('typing in the prompt field', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: /ask max/i }).fill('Tell me about your design leadership');
+  await page.mouse.move(5, 5);
+  await expect(page).toHaveScreenshot('typed.png');
+});
+
+test('coming soon dialog', async ({ page }) => {
+  test.skip(isMobile(page), 'desktop navbar');
+  await open(page);
+  await page.getByRole('button', { name: /coming soon/i }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page).toHaveScreenshot('coming-soon.png');
+});
+
+test('mobile menu', async ({ page }) => {
+  test.skip(!isMobile(page), 'mobile only');
+  await open(page);
+  await page.getByRole('button', { name: /open navigation menu/i }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page).toHaveScreenshot('menu.png');
+});
+
+test('design system page', async ({ page }) => {
+  await page.goto('/design-system');
+  await page.waitForTimeout(500);
+  await expect(page).toHaveScreenshot('design-system.png', { fullPage: true });
+});
