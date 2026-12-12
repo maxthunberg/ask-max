@@ -69,16 +69,26 @@ export const components: ComponentEntry[] = [
     a2ui: null, a2uiNote: 'Ask Max extension',
   },
   {
-    id: 'typography', group: 'base', name: 'Heading and Text', file: 'ui/typography', exports: ['Heading', 'Text'],
-    description: 'Headings and running text in the type scale. Use instead of font sizes and colors on raw elements.',
+    id: 'heading', group: 'base', name: 'Heading', file: 'ui/typography', exports: ['Heading'],
+    description: 'Headings in the type scale. Use instead of font sizes on raw elements.',
     props: {
-      size: { type: 'string', enum: ['display', 'title', 'subtitle', 'label', 'lg', 'body', 'sm', 'caption', 'xs'], description: 'Heading: display | title | subtitle | label. Text: lg | body | sm | caption | xs' },
-      tone: { type: 'string', enum: ['default', 'muted', 'subtle', 'link', 'highlight', 'destructive', 'inherit'], default: 'default', description: 'Text only: color' },
-      weight: { type: 'string', enum: ['regular', 'medium', 'semibold'], default: 'regular', description: 'Text only' },
-      as: { type: 'string', description: 'Element: h1-h4 for Heading, p | span | div | li | label for Text' },
-      children,
+      size: { type: 'string', enum: ['display', 'title', 'subtitle', 'label'], default: 'title', description: 'display is the hero, label a small heading in a card' },
+      as: { type: 'string', enum: ['h1', 'h2', 'h3', 'h4', 'p'], default: 'h2', description: 'Element, for the document outline' },
+      children: { type: 'node', required: true, description: 'The heading' },
     },
-    a2ui: 'Text', a2uiNote: 'usageHint: h1-h5 | body | caption',
+    a2ui: 'Text', a2uiNote: 'usageHint: h1-h5',
+  },
+  {
+    id: 'text', group: 'base', name: 'Text', file: 'ui/typography', exports: ['Text'],
+    description: 'Running text in the type scale and the text colors.',
+    props: {
+      size: { type: 'string', enum: ['lg', 'body', 'sm', 'caption', 'xs'], default: 'body', description: 'body is chat text, caption card descriptions' },
+      tone: { type: 'string', enum: ['default', 'muted', 'subtle', 'link', 'highlight', 'destructive', 'inherit'], default: 'default', description: 'Color' },
+      weight: { type: 'string', enum: ['regular', 'medium', 'semibold'], default: 'regular', description: 'Weight' },
+      as: { type: 'string', enum: ['p', 'span', 'div', 'li', 'label'], default: 'p', description: 'Element' },
+      children: { type: 'node', required: true, description: 'The text' },
+    },
+    a2ui: 'Text', a2uiNote: 'usageHint: body | caption',
   },
   {
     id: 'card', group: 'base', name: 'Card', file: 'ui/card', exports: ['Card', 'CardHeader', 'CardTitle', 'CardDescription', 'CardContent', 'CardFooter'],
@@ -175,7 +185,7 @@ export const components: ComponentEntry[] = [
       side: { type: 'string', enum: ['right', 'left'], default: 'right', description: 'SheetContent: edge it slides in from' },
       fullScreen: { type: 'boolean', default: false, description: 'SheetContent: cover the whole screen' },
     },
-    a2ui: 'Modal', a2uiNote: 'host UI on the site',
+    a2ui: null, a2uiNote: 'Agents use Dialog (A2UI Modal)', hostOnly: true,
   },
   {
     id: 'context-menu', group: 'base', name: 'Context menu', file: 'ui/context-menu', exports: ['ContextMenu', 'ContextMenuTrigger', 'ContextMenuContent', 'ContextMenuItem'],

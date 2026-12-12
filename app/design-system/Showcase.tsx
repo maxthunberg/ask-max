@@ -637,12 +637,17 @@ export function Showcase() {
               </div>
             </ComponentDoc>
 
-            <ComponentDoc id="typography">
+            <ComponentDoc id="heading">
               <div className="flex w-full flex-col gap-3">
                 <Heading as="p" size="display">Display</Heading>
                 <Heading as="p" size="title">Title</Heading>
                 <Heading as="p" size="subtitle">Subtitle</Heading>
                 <Heading as="p" size="label">Label</Heading>
+              </div>
+            </ComponentDoc>
+
+            <ComponentDoc id="text">
+              <div className="flex w-full flex-col gap-3">
                 <Text>Body text in the default tone.</Text>
                 <Text tone="muted">Muted, for descriptions.</Text>
                 <Text size="sm" tone="subtle">Subtle, for meta.</Text>

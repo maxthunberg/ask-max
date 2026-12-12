@@ -24,7 +24,10 @@ async function open(page: Page, { saved = false } = {}) {
   await page.goto('/');
   // The page fades in once fonts and the photo have loaded
   await page.waitForFunction(() => ![...document.querySelectorAll('style')].some((s) => s.textContent?.includes('opacity: 0 !important')));
-  await page.waitForTimeout(800);
+  // Wait for what still moves. With reduced motion the placeholder stays on
+  // its first topic; the jack above the head takes about 2.2s to plug in
+  await expect(page.getByRole('textbox', { name: /ask max/i })).toHaveAttribute('placeholder', 'Ask me about UX');
+  await page.waitForTimeout(2500);
 }
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;

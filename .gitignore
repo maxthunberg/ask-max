@@ -10,6 +10,7 @@ playwright-report/
 
 # Next.js
 .next/
+.next-test/
 out/
 build/
 dist/

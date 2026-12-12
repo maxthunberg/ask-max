@@ -96,6 +96,13 @@ export const SearchInput = forwardRef<SearchInputRef, SearchInputProps>((props, 
     const BASE_TEXT = language === 'sv' ? BASE_TEXT_SV : BASE_TEXT_EN;
     const ROTATING_WORDS = language === 'sv' ? ROTATING_WORDS_SV : ROTATING_WORDS_EN;
     
+    // Text that changes by itself is motion too: with reduced motion the
+    // first topic just stays
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplayedPlaceholder(BASE_TEXT + ROTATING_WORDS[0]);
+      return;
+    }
+
     const targetWord = ROTATING_WORDS[currentPlaceholderIndex];
     let charIndex = 0;
     let isDeleting = false;

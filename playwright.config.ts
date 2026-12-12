@@ -30,7 +30,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    // The design system page is part of the test, so this build shows it
-    env: { NEXT_PUBLIC_SHOW_DESIGN_SYSTEM: 'true' },
+    // The design system page is part of the test, so this build shows it.
+    // Own build folder, so a running `next start` on .next is left alone
+    env: { NEXT_PUBLIC_SHOW_DESIGN_SYSTEM: 'true', NEXT_DIST_DIR: '.next-test' },
   },
 });
