@@ -34,7 +34,8 @@ const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(
 )
 Heading.displayName = "Heading"
 
-const textVariants = cva("", {
+// Emphasis inside running text is bold and full white, never just semibold
+const textVariants = cva("[&_b]:font-bold [&_b]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground", {
   variants: {
     size: {
       lg: "text-lg",           // 18/28
@@ -44,7 +45,8 @@ const textVariants = cva("", {
       xs: "text-xs",           // 12/16, meta and fine print
     },
     tone: {
-      default: "text-foreground",
+      body: "text-body",             // Running text, 80% white
+      default: "text-foreground",    // Full white, like labels
       muted: "text-muted-foreground",
       subtle: "text-subtle-foreground",
       link: "text-link",
@@ -58,7 +60,7 @@ const textVariants = cva("", {
       semibold: "font-semibold",
     },
   },
-  defaultVariants: { size: "body", tone: "default", weight: "regular" },
+  defaultVariants: { size: "body", tone: "body", weight: "regular" },
 })
 
 export interface TextProps

@@ -815,7 +815,7 @@ export function PortfolioPage() {
       } else if (match[8]) {
         // Bold **text**, which can itself contain links
         parts.push(
-          <strong key={match.index} className="font-semibold">
+          <strong key={match.index}>
             {parseMessageWithLinks(match[9])}
           </strong>
         );

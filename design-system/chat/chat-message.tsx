@@ -4,15 +4,16 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/design-system/lib/utils"
 
 // One message in the conversation. The visitor's own messages get a bubble,
-// Digital Max answers in plain text, errors get a red frame.
+// Digital Max answers in plain text, errors get a red frame. Running text is
+// the body color; emphasis is bold and full white so it stands out.
 const chatMessageVariants = cva(
-  "relative max-w-[480px] whitespace-pre-wrap text-base leading-6 text-foreground",
+  "relative max-w-[480px] whitespace-pre-wrap text-base leading-6 text-body [&_b]:font-bold [&_b]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground",
   {
     variants: {
       from: {
         user: "rounded-lg border border-border bg-white/5 px-4 py-3",
         assistant: "",
-        error: "rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3",
+        error: "rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-foreground",
       },
     },
     defaultVariants: { from: "assistant" },

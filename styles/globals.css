@@ -17,6 +17,7 @@
   --color-foreground: #ffffff;          /* Primary text */
 
   /* Text */
+  --color-body: rgb(255 255 255 / 0.8); /* Running text. Bold and headings use foreground */
   --color-muted-foreground: #c7c1cc;    /* Secondary text */
   --color-subtle-foreground: #968fa6;   /* Tertiary text, captions */
 

@@ -14,7 +14,9 @@ export default defineConfig({
   outputDir: 'test-results',
   expect: {
     // Strict: even a thin line coming or going (~0.07% of the page) fails
-    toHaveScreenshot: { maxDiffPixelRatio: 0.0002, animations: 'disabled' },
+    // threshold: how different one pixel may be (0-1). Playwright's 0.2 let a
+    // change from 100% to 80% white text through
+    toHaveScreenshot: { maxDiffPixelRatio: 0.0002, threshold: 0.05, animations: 'disabled' },
   },
   use: {
     baseURL: `http://localhost:${PORT}`,

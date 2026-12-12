@@ -648,7 +648,8 @@ export function Showcase() {
 
             <ComponentDoc id="text">
               <div className="flex w-full flex-col gap-3">
-                <Text>Body text in the default tone.</Text>
+                <Text>Body text is 80% white, and <strong>emphasis is bold and full white</strong> so it stands out.</Text>
+                <Text tone="default">Default tone: full white, for labels.</Text>
                 <Text tone="muted">Muted, for descriptions.</Text>
                 <Text size="sm" tone="subtle">Subtle, for meta.</Text>
                 <Text size="caption" tone="link">Caption in the link color.</Text>

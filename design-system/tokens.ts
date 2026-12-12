@@ -27,7 +27,8 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
     tokens: [
       c('Background', 'background', 'bg', '#130521', 'Page background, bottom of the gradient'),
       c('Background top', 'background-top', 'bg', '#170641', 'Top of the page gradient'),
-      c('Foreground', 'foreground', 'text', '#ffffff', 'Primary text, headings'),
+      c('Foreground', 'foreground', 'text', '#ffffff', 'Headings, bold text, labels'),
+      c('Body', 'body', 'text', 'rgb(255 255 255 / 0.8)', 'Running text, like chat answers. Bold inside it is foreground and font-bold'),
       c('Muted foreground', 'muted-foreground', 'text', '#c7c1cc', 'Body copy, descriptions'),
       c('Subtle foreground', 'subtle-foreground', 'text', '#968fa6', 'Captions, placeholders, meta'),
     ],
