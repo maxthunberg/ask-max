@@ -29,7 +29,7 @@ export type GrayScaleSettings = {
 export const GRAY_SCALE_DEFAULTS: GrayScaleSettings = {
   hue: 30,
   saturation: 100,
-  opacity: { 3: 50, 5: 30, 10: 15, 15: 12, 20: 10, 50: 5, 80: 10, 85: 12, 90: 15, 95: 30, 97: 50 },
+  opacity: { 3: 60, 5: 50, 10: 40, 15: 30, 20: 20, 50: 10, 80: 20, 85: 30, 90: 40, 95: 50, 97: 60 },
 }
 
 // The same distance from each end: 3 and 97, 5 and 95 ...
