@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/design-system/ui/button';
 import { STUDIO_PATH, useInPreview } from '@/design-system/tools/paths';
@@ -24,7 +24,7 @@ const ColorTesterEditor = dynamic(
 // so they follow you between pages until Reset. Not in the full screen color
 // tester, which has its own controls, and not in its example pages. Not on
 // /design-system either, which has the same controls in its page.
-export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolean }) {
+export function ColorTesterPanel() {
   const [open, setOpen] = useState(false);
   const inPreview = useInPreview();
   const pathname = usePathname();
@@ -49,8 +49,8 @@ export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolea
 
   if (inPreview || ownControls) return null;
 
-  // Desktop only; in development above the design system link
-  const corner = cn('fixed right-4 z-(--z-dev) hidden lg:flex', aboveDevNav ? 'bottom-16' : 'bottom-4');
+  // Desktop only, above the design system button
+  const corner = 'fixed bottom-16 right-4 z-(--z-dev) hidden lg:flex';
 
   if (!open) {
     return (
@@ -89,11 +89,6 @@ export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolea
         </Button>
       </div>
       <ColorTesterEditor />
-      <Button asChild variant="ghost" size="sm" className="self-start">
-        <a href="/design-system">
-          The whole design system <ArrowRight />
-        </a>
-      </Button>
     </div>
   );
 }

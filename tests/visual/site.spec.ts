@@ -92,16 +92,22 @@ test('design system page', async ({ page }) => {
   await expect(page).toHaveScreenshot('design-system.png', { fullPage: true, mask: [page.locator('iframe')] });
 });
 
-test('color tester button: in the corner on desktop, not on mobile', async ({ page }) => {
+test('color tester and design system buttons: in the corner on desktop, not on mobile', async ({ page }) => {
   await open(page);
-  const button = page.getByRole('button', { name: 'Color tester' });
+  const tester = page.getByRole('button', { name: 'Color tester' });
+  const designSystem = page.getByRole('link', { name: 'Design system' });
   if (isMobile(page)) {
-    await expect(button).toBeHidden();
+    await expect(tester).toBeHidden();
+    await expect(designSystem).toBeHidden();
     return;
   }
-  await expect(button).toBeVisible();
-  const box = (await button.boundingBox())!;
+  await expect(designSystem).toHaveAttribute('href', '/design-system');
   const view = page.viewportSize()!;
-  expect(box.x + box.width).toBeGreaterThan(view.width - 40);
-  expect(box.y + box.height).toBeGreaterThan(view.height - 40);
+  const ds = (await designSystem.boundingBox())!;
+  const ct = (await tester.boundingBox())!;
+  expect(ds.x + ds.width).toBeGreaterThan(view.width - 40);
+  expect(ds.y + ds.height).toBeGreaterThan(view.height - 40);
+  // The color tester right above it
+  expect(ct.x + ct.width).toBeGreaterThan(view.width - 40);
+  expect(ct.y + ct.height).toBeLessThanOrEqual(ds.y);
 });

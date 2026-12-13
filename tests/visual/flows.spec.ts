@@ -374,7 +374,6 @@ test('color tester on the site: the corner button opens the tabs, the colors sta
   await panel.getByRole('tab', { name: 'Primary' }).click();
   await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
   await expect.poll(primary).toBe('#2266cc');
-  await expect(panel.getByRole('link', { name: 'The whole design system' })).toHaveAttribute('href', '/design-system');
 
   // Escape closes it; the color stays, also after a reload
   await page.keyboard.press('Escape');

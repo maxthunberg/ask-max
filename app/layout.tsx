@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '../styles/globals.css';
 import { themeScript } from '../design-system/theme-script';
 import { ColorTesterPanel } from '../components/ColorTesterPanel';
+import { DevNav } from '../components/DevNav';
 
 export const metadata: Metadata = {
   title: 'Max Thunberg – UX Leadership, Design Strategy och Modernisering',
@@ -44,9 +45,6 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Local shortcut to the design system. Imported only under `next dev`, so
-  // the production build doesn't contain it at all
-  const DevNav = process.env.NODE_ENV === 'development' ? (await import('../components/DevNav')).DevNav : null;
 
   return (
     // suppressHydrationWarning: browser extensions (like the Google Analytics
@@ -61,9 +59,9 @@ export default async function RootLayout({
       </head>
       <body>
         {children}
-        {DevNav && <DevNav />}
-        {/* The color tester, a button in the corner on desktop, live too */}
-        <ColorTesterPanel aboveDevNav={!!DevNav} />
+        {/* Desktop, bottom right: the color tester and the design system */}
+        <ColorTesterPanel />
+        <DevNav />
       </body>
     </html>
   );
