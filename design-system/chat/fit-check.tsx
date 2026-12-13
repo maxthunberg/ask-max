@@ -21,7 +21,7 @@ const FitCheck = React.forwardRef<HTMLDivElement, FitCheckProps>(
     <Card ref={ref} data-name="Fit check" className={cn("flex w-full max-w-[480px] flex-col gap-4 p-4", className)} {...props}>
       {sections.filter((s) => s.items.length > 0).map((section) => (
         <div key={section.title} className="flex flex-col gap-1.5">
-          <p className="text-sm font-semibold">{section.title}</p>
+          <p className="text-sm font-semibold text-heading">{section.title}</p>
           <ul className="flex list-disc flex-col gap-1.5 pl-[18px]">
             {section.items.map((item) => (
               <li key={item} className="text-sm text-muted-foreground">{item}</li>

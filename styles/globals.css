@@ -15,22 +15,23 @@
 
   /* Gray scale. The step is how dark it is: gray-0 is white, gray-100 black.
      Orange toward both ends, set like Figma HSB: brightness 100 - step, hue
-     30, saturation 22/18/15/12/10% from the ends in, 8% at 50. Every background
+     30, saturation 15/12/10/8/6% from the ends in, 4% at 50. The editor on
+     /design-system#gray-scale-editor sets these (design-system/tools/gray-scale.ts). Every background
      comes from here. Both modes use the same scale, the tokens below pick
      different steps (see [data-theme]) */
   --color-gray-*: initial;
   --color-gray-0: #ffffff;
-  --color-gray-3: #f7dcc1;
-  --color-gray-5: #f2dcc7;
-  --color-gray-10: #e6d4c3;
-  --color-gray-15: #d9ccbf;
-  --color-gray-20: #ccc2b8;
-  --color-gray-50: #807a75;
-  --color-gray-80: #33302e;
-  --color-gray-85: #262422;
-  --color-gray-90: #1a1816;
-  --color-gray-95: #0d0c0a;
-  --color-gray-97: #080706;
+  --color-gray-3: #f7e5d2;
+  --color-gray-5: #f2e4d5;
+  --color-gray-10: #e6dacf;
+  --color-gray-15: #d9d0c7;
+  --color-gray-20: #ccc6c0;
+  --color-gray-50: #807d7a;
+  --color-gray-80: #333130;
+  --color-gray-85: #262523;
+  --color-gray-90: #1a1817;
+  --color-gray-95: #0d0c0b;
+  --color-gray-97: #080707;
   --color-gray-100: #000000;
 
   /* Everything below is the dark mode. Light mode changes some of them in
@@ -38,11 +39,12 @@
 
   /* Page */
   --color-background: var(--color-gray-97);      /* Bottom of the page gradient */
-  --color-background-top: var(--color-gray-95);  /* Top of the page gradient */
+  --color-background-top: var(--color-gray-97);  /* Top of the page gradient: same, the page is flat */
   --color-foreground: var(--color-gray-3);       /* Primary text */
+  --color-heading: var(--color-gray-3);          /* Headings and titles */
 
-  /* Text. Body and subtle follow the foreground, so they work in both modes */
-  --color-body: color-mix(in srgb, var(--color-foreground) 80%, transparent); /* Running text. Bold and headings use foreground */
+  /* Text. Subtle follows the foreground, so it works in both modes */
+  --color-body: var(--color-gray-20);            /* Running text. Bold inside it uses foreground */
   --color-muted-foreground: var(--color-gray-20); /* Secondary text */
   --color-subtle-foreground: color-mix(in srgb, var(--color-foreground) 65%, var(--color-background)); /* Tertiary text, captions */
 
@@ -59,10 +61,10 @@
   --color-accent-foreground: var(--color-foreground);
 
   /* Brand */
-  --color-primary: #1f7a4d;             /* Primary actions */
+  --color-primary: #1d7549;             /* Primary actions. Dark enough for gray-3 text (4.6:1) */
   --color-primary-hover: #1a6942;
   --color-primary-active: #155737;
-  --color-primary-foreground: var(--color-gray-0); /* White: orange gray-3 is too faint on green */
+  --color-primary-foreground: var(--color-gray-3);
   --color-secondary: var(--color-card); /* Same as card: quiet buttons */
   --color-secondary-foreground: var(--color-foreground);
   --color-highlight: #ebd421;           /* Beta tag, link hover */
@@ -84,7 +86,7 @@
   /* Decor: the cables, the jack, the glowing eyes and the swoosh by the photo */
   --color-signal: #d6f2df;              /* Light travelling along the cables */
   --color-gold: #e4be3a;                /* Swoosh next to the photo */
-  --color-shadow: var(--color-gray-100); /* Deep shadows */
+  --color-shadow: var(--color-gray-97);  /* Deep shadows, scrims */
   --color-metal-50: #f8f6f1;            /* The jack's metal, light to dark */
   --color-metal-100: #f3efe7;
   --color-metal-200: #ddd5c6;
@@ -142,23 +144,25 @@
    Only what differs from the dark mode in @theme. Described in tokens.ts */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-background: var(--color-gray-5);
+  --color-background: var(--color-gray-3);
   --color-background-top: var(--color-gray-3);
   --color-foreground: var(--color-gray-95);
+  --color-heading: var(--color-gray-97);
+  --color-body: var(--color-gray-80);
   --color-muted-foreground: var(--color-gray-80);
-  --color-card: var(--color-gray-0);
-  --color-popover: var(--color-gray-0);
-  --color-dialog: var(--color-gray-0);
-  --color-field-focus: var(--color-gray-3);
-  --color-pressed: var(--color-gray-10);
-  --color-muted: var(--color-gray-5);
-  --color-accent: var(--color-gray-5);
-  --color-highlight: #7d6300;
-  --color-highlight-foreground: var(--color-gray-0);
+  --color-card: var(--color-gray-10);
+  --color-popover: var(--color-gray-10);
+  --color-dialog: var(--color-gray-5);
+  --color-field-focus: var(--color-gray-15);
+  --color-pressed: var(--color-gray-20);
+  --color-muted: var(--color-gray-15);
+  --color-accent: var(--color-gray-15);
+  --color-highlight: #735b00;
+  --color-highlight-foreground: var(--color-gray-3);
   --color-link: #1a6942;
   --color-destructive: #b42318;
-  --color-destructive-foreground: var(--color-gray-0);
-  --color-ring: #1f7a4d;
+  --color-destructive-foreground: var(--color-gray-3);
+  --color-ring: #1d7549;
   --color-gold: #b8901c;
 }
 

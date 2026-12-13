@@ -85,7 +85,7 @@ export const components: ComponentEntry[] = [
     description: 'Running text in the type scale and the text colors.',
     props: {
       size: { type: 'string', enum: ['xl', 'lg', 'body', 'sm', 'xs'], default: 'body', description: 'Running text is 12-20px: body (16) for chat, sm (14) in cards, xs (12) for descriptions and meta' },
-      tone: { type: 'string', enum: ['body', 'default', 'muted', 'subtle', 'link', 'highlight', 'destructive', 'inherit'], default: 'body', description: 'body is running text (80% white), default full white. Bold inside is always full white' },
+      tone: { type: 'string', enum: ['body', 'default', 'muted', 'subtle', 'link', 'highlight', 'destructive', 'inherit'], default: 'body', description: 'body is running text (gray-20, gray-80 in light mode), default is foreground (gray-3). Bold inside is always foreground' },
       weight: { type: 'string', enum: ['regular', 'medium', 'semibold'], default: 'regular', description: 'Weight' },
       as: { type: 'string', enum: ['p', 'span', 'div', 'li', 'label'], default: 'p', description: 'Element' },
       children: { type: 'node', required: true, description: 'The text' },

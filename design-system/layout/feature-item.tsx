@@ -23,7 +23,7 @@ export function FeatureItem({ icon, title, description, className }: { icon: Rea
     <div className={cn("flex items-start gap-4", className)}>
       <IconTile>{icon}</IconTile>
       <div className="flex flex-1 flex-col gap-1">
-        <p className="text-base font-medium text-foreground">{title}</p>
+        <p className="text-base font-medium text-heading">{title}</p>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
     </div>

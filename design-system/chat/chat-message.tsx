@@ -5,7 +5,7 @@ import { cn } from "@/design-system/lib/utils"
 
 // One message in the conversation. The visitor's own messages get a bubble,
 // Digital Max answers in plain text, errors get a red frame. Running text is
-// the body color; emphasis is bold and full white so it stands out.
+// the body color (gray-20); emphasis is bold and foreground so it stands out.
 const chatMessageVariants = cva(
   "relative max-w-[480px] whitespace-pre-wrap text-base leading-6 text-body [&_b]:font-bold [&_b]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground",
   {

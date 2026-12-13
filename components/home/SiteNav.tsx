@@ -89,7 +89,7 @@ export function SiteNav({ labels, translating, onHome, onComingSoon }: SiteNavPr
     <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
       <SheetContent fullScreen aria-describedby={undefined}>
         <div className="flex h-16 items-center justify-between px-3">
-          <SheetTitle className="text-base font-semibold">Max Thunberg</SheetTitle>
+          <SheetTitle className="text-base font-semibold text-heading">Max Thunberg</SheetTitle>
           <SheetClose asChild>
             <Button variant="ghost" size="icon-lg" className="opacity-80 hover:opacity-100" aria-label="Close navigation menu">
               <X />

@@ -30,7 +30,7 @@ const LinkCard = React.forwardRef<HTMLAnchorElement, LinkCardProps>(
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
+        <span className="flex items-center justify-between gap-2 text-sm font-semibold text-heading">
           <span className="truncate">{title}</span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />
         </span>
@@ -48,7 +48,7 @@ export { LinkCard }
 export function LinkCardGroup({ title, children, className }: { title?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("w-full max-w-[480px]", className)} data-name="Suggestion cards">
-      {title && <p className="mb-2.5 text-base font-semibold">{title}</p>}
+      {title && <p className="mb-2.5 text-base font-semibold text-heading">{title}</p>}
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   )

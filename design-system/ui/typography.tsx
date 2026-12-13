@@ -8,7 +8,7 @@ import { cn } from "@/design-system/lib/utils"
 // raw elements, so the type scale stays in one place.
 
 // text-balance: lines of similar length, no lone word on the last line
-const headingVariants = cva("text-balance font-semibold text-foreground", {
+const headingVariants = cva("text-balance font-semibold text-heading", {
   variants: {
     size: {
       display: "text-display", // 40/48, the hero
@@ -35,7 +35,7 @@ const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(
 )
 Heading.displayName = "Heading"
 
-// Emphasis inside running text is bold and full white, never just semibold
+// Emphasis inside running text is bold and foreground, never just semibold
 const textVariants = cva("[&_b]:font-bold [&_b]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground", {
   variants: {
     size: {
@@ -46,7 +46,7 @@ const textVariants = cva("[&_b]:font-bold [&_b]:text-foreground [&_strong]:font-
       xs: "text-xs",           // 12/16, descriptions in cards, meta, fine print
     },
     tone: {
-      body: "text-body",             // Running text, 80% white
+      body: "text-body",             // Running text, gray-20 (gray-80 in light mode)
       default: "text-foreground",    // Full white, like labels
       muted: "text-muted-foreground",
       subtle: "text-subtle-foreground",

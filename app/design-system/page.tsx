@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Showcase } from './Showcase';
+import { designSystemVisible } from './visible';
 
-// Internal reference page: not linked from the site and kept out of search.
-// Only in development, unless a build sets NEXT_PUBLIC_SHOW_DESIGN_SYSTEM=true
-// (read at build time).
-const visible = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_DESIGN_SYSTEM === 'true';
+// Internal reference page, see visible.ts
 
 export const metadata: Metadata = {
   title: 'Ask Max – Design system',
@@ -13,6 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default function DesignSystemPage() {
-  if (!visible) notFound();
+  if (!designSystemVisible) notFound();
   return <Showcase />;
 }

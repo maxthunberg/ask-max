@@ -46,8 +46,8 @@ export default async function RootLayout({
   // Local shortcut to the design system. Imported only under `next dev`, so
   // the production build doesn't contain it at all
   const DevNav = process.env.NODE_ENV === 'development' ? (await import('../components/DevNav')).DevNav : null;
-  // TEMPORARY: sliders for the gray scale's orange, also only under next dev
-  const GrayTuner = process.env.NODE_ENV === 'development' ? (await import('../components/GrayTuner')).GrayTuner : null;
+  // The gray scale editor in a floating panel, also only under next dev
+  const GrayScalePanel = process.env.NODE_ENV === 'development' ? (await import('../components/GrayScalePanel')).GrayScalePanel : null;
 
   return (
     // suppressHydrationWarning: browser extensions (like the Google Analytics
@@ -63,7 +63,7 @@ export default async function RootLayout({
       <body>
         {children}
         {DevNav && <DevNav />}
-        {GrayTuner && <GrayTuner />}
+        {GrayScalePanel && <GrayScalePanel />}
       </body>
     </html>
   );

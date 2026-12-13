@@ -16,6 +16,7 @@ import { Heading, Text } from '@/design-system/ui/typography';
 import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
 import { SkipLink } from '@/design-system/layout/skip-link';
 import { ThemeToggle } from '@/design-system/layout/theme-toggle';
+import { GrayScaleEditor } from '@/design-system/tools/gray-scale-editor';
 import { Guides } from '@/design-system/layout/guides';
 import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
@@ -512,6 +513,7 @@ const nav = [
   { id: 'shape', label: 'Radius, spacing, widths' },
   { id: 'effects', label: 'Shadows, motion, layers' },
   { id: 'theme-editor', label: 'Theme editor' },
+  { id: 'gray-scale-editor', label: 'Gray scale editor' },
   { id: 'a2ui', label: 'A2UI catalog' },
   { id: 'a2ui-guidelines', label: 'A2UI guidelines' },
   { id: 'a2ui-playground', label: 'A2UI playground' },
@@ -672,6 +674,14 @@ export function Showcase() {
           </Section>
 
           <Section
+            id="gray-scale-editor"
+            title="Gray scale editor"
+            intro="One hue for the whole scale and a saturation per step, like Figma's HSB picker: brightness is 100 minus the step. This page and the previews change as you drag, and the scale follows you to other pages until Reset. Copy CSS gives the lines for styles/globals.css."
+          >
+            <GrayScaleEditor />
+          </Section>
+
+          <Section
             id="a2ui"
             title="A2UI catalog"
             intro="What an agent may put in an answer. Generated from design-system/a2ui/catalog.tsx, where each component's schema sits next to the code that draws it. Host UI (prompt field, navigation, decor) is left out."
@@ -826,8 +836,8 @@ export function Showcase() {
 
             <ComponentDoc id="text">
               <div className="flex w-full flex-col gap-3">
-                <Text>Body text is 80% white, and <strong>emphasis is bold and full white</strong> so it stands out.</Text>
-                <Text tone="default">Default tone: full white, for labels.</Text>
+                <Text>Body text is gray-20, and <strong>emphasis is bold and foreground</strong> so it stands out.</Text>
+                <Text tone="default">Default tone: foreground (gray-3), for labels.</Text>
                 <Text tone="muted">Muted, for descriptions.</Text>
                 <Text size="sm" tone="subtle">Subtle, for meta.</Text>
                 <Text size="xs" tone="link">Extra small in the link color.</Text>

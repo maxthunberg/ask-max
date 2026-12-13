@@ -8,7 +8,7 @@ export function PhotoCaption({ title, subtitle, className }: { title: React.Reac
   return (
     <div className={cn("flex items-end gap-3", className)} data-name="Image details">
       <div className="flex flex-col overflow-hidden text-right text-sm">
-        <p className="font-semibold text-foreground">{title}</p>
+        <p className="font-semibold text-heading">{title}</p>
         {subtitle && <p className="text-muted-foreground opacity-80">{subtitle}</p>}
       </div>
       <svg className="block h-[81.5px] w-[39px] shrink-0" fill="none" preserveAspectRatio="none" viewBox="0 0 41 87" aria-hidden="true">

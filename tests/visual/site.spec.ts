@@ -88,5 +88,6 @@ test('mobile menu', async ({ page }) => {
 test('design system page', async ({ page }) => {
   await page.goto('/design-system');
   await page.waitForTimeout(500);
-  await expect(page).toHaveScreenshot('design-system.png', { fullPage: true });
+  // The gray scale editor's previews are live pages with moving cables
+  await expect(page).toHaveScreenshot('design-system.png', { fullPage: true, mask: [page.locator('iframe')] });
 });

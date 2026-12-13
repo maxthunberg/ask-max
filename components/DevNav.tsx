@@ -2,11 +2,16 @@
 
 import { usePathname } from 'next/navigation';
 import { Palette, ArrowLeft } from 'lucide-react';
+import { STUDIO_PATH, useInPreview } from '@/design-system/tools/gray-scale-editor';
 
 // Shortcut between the site and the design system. Only rendered by
 // `next dev` (see app/layout.tsx), never in the production build.
 export function DevNav() {
-  const onDesignSystem = usePathname()?.startsWith('/design-system');
+  const pathname = usePathname();
+  const onDesignSystem = pathname?.startsWith('/design-system');
+  const inPreview = useInPreview();
+  // Not inside the gray scale studio's examples, nor over its controls
+  if (inPreview || pathname === STUDIO_PATH) return null;
   return (
     <a
       href={onDesignSystem ? '/' : '/design-system'}

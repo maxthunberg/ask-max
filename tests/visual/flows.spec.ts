@@ -251,3 +251,34 @@ test('dark and light mode: the toggle switches the colors and the choice is reme
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
   expect(await textColor()).toBe(dark);
 });
+
+test('gray scale studio: dragging changes the page and both examples, Reset puts it back', async ({ page }) => {
+  await open(page, { url: '/design-system/gray-scale' });
+  const gray3 = (frame: string) =>
+    page.evaluate((title) => {
+      const d = title ? (document.querySelector(`iframe[title="${title}"]`) as HTMLIFrameElement).contentDocument! : document;
+      return d.documentElement.style.getPropertyValue('--color-gray-3');
+    }, frame);
+  const light = page.frameLocator('iframe[title="Example, light mode"]');
+  await expect(light.getByRole('heading', { level: 1 })).toBeVisible();
+
+  const thumb = page.getByRole('slider', { name: 'Saturation gray-3' });
+  await thumb.focus();
+  await page.keyboard.press('End'); // 100%
+  await expect.poll(() => gray3('')).not.toBe('');
+  const value = await gray3('');
+  await expect.poll(() => gray3('Example, dark mode')).toBe(value);
+  await expect.poll(() => gray3('Example, light mode')).toBe(value);
+  expect(await page.evaluate(() => (document.querySelector('iframe[title="Example, light mode"]') as HTMLIFrameElement).contentDocument!.documentElement.dataset.theme)).toBe('light');
+  // Pairs move together: 97 followed 3
+  await expect(page.getByRole('slider', { name: 'Saturation gray-97' })).toHaveAttribute('aria-valuenow', '100');
+
+  // One mode at a time
+  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  await expect(page.locator('iframe[title="Example, dark mode"]')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(() => gray3('')).toBe('');
+  await expect.poll(() => gray3('Example, light mode')).toBe('');
+  expect(await page.evaluate(() => localStorage.getItem('askmax-gray-scale'))).toBeNull();
+});
