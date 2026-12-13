@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Check, Copy, Maximize2, RotateCcw } from "lucide-react"
+import { Check, Copy, RotateCcw } from "lucide-react"
 
 import { Button } from "@/design-system/ui/button"
 import { Checkbox } from "@/design-system/ui/checkbox"
@@ -21,7 +21,6 @@ import {
   type GrayScaleSettings,
   type TunableStep,
 } from "./gray-scale"
-import { openStudio } from "./paths"
 
 // Try the gray scale live, the way it's done in Figma: a color layer (hue on
 // the color wheel, 0-360, and saturation) over each neutral gray in blend
@@ -30,8 +29,8 @@ import { openStudio } from "./paths"
 // settings are kept in this browser until Reset; Copy gives them to paste
 // into styles/globals.css (or to send on).
 //
-// GrayScaleEditor: the controls, on /design-system and in a panel under
-// `next dev`, with a way to the full screen color tester (color-tester.tsx).
+// GrayScaleControls: the gray scale tab of the color tester
+// (color-tester-studio.tsx), on its own page and in its editor.
 
 // The settings, kept on the page and in storage. settings is null until
 // something is moved (or was saved before): until then the CSS rules.
@@ -152,14 +151,3 @@ export function GrayScaleControls({ state }: { state: GrayScaleState }) {
 }
 
 // The controls, with a way to the full screen color tester
-export function GrayScaleEditor({ className }: { className?: string }) {
-  const state = useGrayScale()
-  return (
-    <div className={cn("flex max-w-sm flex-col gap-5", className)}>
-      <Button variant="outline" size="sm" className="self-start" onClick={openStudio}>
-        <Maximize2 /> Color tester, full screen in dark and light mode
-      </Button>
-      <GrayScaleControls state={state} />
-    </div>
-  )
-}

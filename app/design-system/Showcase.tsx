@@ -16,7 +16,7 @@ import { Heading, Text } from '@/design-system/ui/typography';
 import { MenuItem, NavBrand, NavLink } from '@/design-system/layout/nav';
 import { SkipLink } from '@/design-system/layout/skip-link';
 import { ThemeToggle } from '@/design-system/layout/theme-toggle';
-import { GrayScaleEditor } from '@/design-system/tools/gray-scale-editor';
+import { ColorTesterEditor } from '@/design-system/tools/color-tester-studio';
 import { Guides } from '@/design-system/layout/guides';
 import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
@@ -513,7 +513,7 @@ const nav = [
   { id: 'shape', label: 'Radius, spacing, widths' },
   { id: 'effects', label: 'Shadows, motion, layers' },
   { id: 'theme-editor', label: 'Theme editor' },
-  { id: 'gray-scale-editor', label: 'Gray scale editor' },
+  { id: 'color-tester', label: 'Color tester' },
   { id: 'a2ui', label: 'A2UI catalog' },
   { id: 'a2ui-guidelines', label: 'A2UI guidelines' },
   { id: 'a2ui-playground', label: 'A2UI playground' },
@@ -674,11 +674,11 @@ export function Showcase() {
           </Section>
 
           <Section
-            id="gray-scale-editor"
-            title="Gray scale editor"
-            intro="Like in Figma: each step is a neutral gray with a color layer on top in blend mode Color, at an opacity per step. The color changes, the lightness never does. This page and the previews change as you drag, and the scale follows you to other pages until Reset. Copy CSS gives the lines for styles/globals.css."
+            id="color-tester"
+            title="Color tester"
+            intro="Try the gray scale, primary and support colors. The gray scale is built like in Figma: each step is a neutral gray with a color layer on top in blend mode Color, at an opacity per step, so the color changes and the lightness never does. Primary and support colors show their contrast. This page changes as you go, and the colors follow you to other pages until Reset. Full screen shows an example site in dark and light mode. Copy CSS gives the lines for styles/globals.css."
           >
-            <GrayScaleEditor />
+            <ColorTesterEditor />
           </Section>
 
           <Section

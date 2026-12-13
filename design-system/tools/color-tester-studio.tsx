@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Copy, PanelRightClose, PanelRightOpen, RotateCcw, X } from "lucide-react"
+import { Check, Copy, Maximize2, PanelRightClose, PanelRightOpen, RotateCcw, X } from "lucide-react"
 
 import { Button } from "@/design-system/ui/button"
 import { Input } from "@/design-system/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/design-system/ui/tabs"
 import { cn } from "@/design-system/lib/utils"
+import { useTheme } from "@/design-system/theme"
 import { GrayScaleControls, useGrayScale } from "./gray-scale-editor"
 import { GRAY_SCALE_DEFAULTS, applyGrayScale, grayScale } from "./gray-scale"
 import {
@@ -23,7 +24,7 @@ import {
   type ColorOverrides,
   type TesterColor,
 } from "./color-tester"
-import { SAMPLE_PATH, studioReturnPath } from "./paths"
+import { SAMPLE_PATH, openStudio, studioReturnPath } from "./paths"
 
 // The color tester: an example website (lorem ipsum, built from the design
 // system) fills the screen in dark and light mode, the controls float
@@ -31,20 +32,25 @@ import { SAMPLE_PATH, studioReturnPath } from "./paths"
 // Every change shows at once in both modes. Kept in this browser until
 // Reset; Copy gives the values or the CSS. A local tool, at
 // /design-system/color-tester.
+//
+// ColorTesterEditor: the same three tabs without the examples, on
+// /design-system and in a panel under `next dev`, where the page you're on
+// changes as you go.
 
 // The changed primary and support colors, kept on the page and in storage
 export function useColorOverrides() {
   // null until read from storage, so nothing is saved over it before then
   const [stored, setStored] = useState<ColorOverrides | null>(null)
+  const { theme } = useTheme()
 
   useEffect(() => setStored(loadColorOverrides() ?? {}), [])
 
   useEffect(() => {
     if (!stored) return
     saveColorOverrides(stored)
-    // The tester page itself is dark
-    applyColorOverrides(document, stored, "dark")
-  }, [stored])
+    // The page you're on, in its mode
+    applyColorOverrides(document, stored, theme)
+  }, [stored, theme])
 
   const overrides = stored ?? {}
   const setColor = (key: string, mode: ColorMode, value: string) =>
@@ -169,6 +175,55 @@ function CopyAndReset({ values, css, onReset, canReset }: { values: string; css:
   )
 }
 
+type GrayState = ReturnType<typeof useGrayScale>
+
+// The three tabs: the gray scale, primary and support colors
+function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+  const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
+  // Pages: gray-97 dark, gray-3 light. Text on primary: gray-3
+  const backgrounds = { dark: scale[97], light: scale[3] }
+  const changedColors = Object.keys(colors.overrides).length > 0
+
+  return (
+    <Tabs defaultValue="gray">
+      <TabsList className="w-full">
+        <TabsTrigger value="gray" className="grow">Gray scale</TabsTrigger>
+        {COLOR_GROUPS.map((g) => (
+          <TabsTrigger key={g.id} value={g.id} className="grow">{g.title}</TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value="gray" className="pt-4">
+        <GrayScaleControls state={gray} />
+      </TabsContent>
+      {COLOR_GROUPS.map((g) => (
+        <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
+          <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} textOn={scale[3]} />
+          <CopyAndReset
+            values={colorOverridesSummary(colors.overrides)}
+            css={colorOverridesCss(colors.overrides)}
+            onReset={colors.reset}
+            canReset={changedColors}
+          />
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}
+
+// The tabs on a page, with the way to the full screen tester
+export function ColorTesterEditor({ className }: { className?: string }) {
+  const gray = useGrayScale()
+  const colors = useColorOverrides()
+  return (
+    <div className={cn("flex max-w-sm flex-col gap-5", className)}>
+      <Button variant="outline" size="sm" className="self-start" onClick={openStudio}>
+        <Maximize2 /> Color tester, full screen in dark and light mode
+      </Button>
+      <ColorTesterTabs gray={gray} colors={colors} />
+    </div>
+  )
+}
+
 type View = "split" | "dark" | "light"
 
 export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
@@ -196,11 +251,6 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
     applyGrayScale(doc, gray.settings)
     applyColorOverrides(doc, colors.overrides, mode)
   }
-
-  const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
-  // Pages: gray-97 dark, gray-3 light. Text on primary: gray-3
-  const backgrounds = { dark: scale[97], light: scale[3] }
-  const changedColors = Object.keys(colors.overrides).length > 0
 
   return (
     <div className="fixed inset-0 flex">
@@ -233,28 +283,7 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
             ))}
           </div>
 
-          <Tabs defaultValue="gray">
-            <TabsList className="w-full">
-              <TabsTrigger value="gray" className="grow">Gray scale</TabsTrigger>
-              {COLOR_GROUPS.map((g) => (
-                <TabsTrigger key={g.id} value={g.id} className="grow">{g.title}</TabsTrigger>
-              ))}
-            </TabsList>
-            <TabsContent value="gray" className="pt-4">
-              <GrayScaleControls state={gray} />
-            </TabsContent>
-            {COLOR_GROUPS.map((g) => (
-              <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
-                <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} textOn={scale[3]} />
-                <CopyAndReset
-                  values={colorOverridesSummary(colors.overrides)}
-                  css={colorOverridesCss(colors.overrides)}
-                  onReset={colors.reset}
-                  canReset={changedColors}
-                />
-              </TabsContent>
-            ))}
-          </Tabs>
+          <ColorTesterTabs gray={gray} colors={colors} />
         </aside>
       ) : (
         <div className="absolute right-4 top-4 flex gap-2">

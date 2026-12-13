@@ -9,7 +9,7 @@ export const SAMPLE_PATH = "/design-system/sample"
 
 // Where the tester's close button goes: the page it was opened from (?from=),
 // only a path on this site, else the gray scale editor on the design system page
-const FALLBACK_RETURN = "/design-system#gray-scale-editor"
+const FALLBACK_RETURN = "/design-system#color-tester"
 export function studioReturnPath(search: string) {
   const from = new URLSearchParams(search).get("from")
   return from && from.startsWith("/") && !from.startsWith("//") && !from.startsWith(STUDIO_PATH) ? from : FALLBACK_RETURN

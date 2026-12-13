@@ -4,13 +4,13 @@ import { usePathname } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/design-system/ui/button';
-import { GrayScaleEditor } from '@/design-system/tools/gray-scale-editor';
+import { ColorTesterEditor } from '@/design-system/tools/color-tester-studio';
 import { STUDIO_PATH, useInPreview } from '@/design-system/tools/paths';
 import { applyGrayScale, loadGrayScale } from '@/design-system/tools/gray-scale';
 import { applyColorOverrides, loadColorOverrides } from '@/design-system/tools/color-tester';
 import { getTheme } from '@/design-system/theme';
 
-// The gray scale editor in a floating panel, on every page. Only rendered by
+// The color tester (gray scale, primary and support colors) in a floating panel, on every page. Only rendered by
 // `next dev` (see app/layout.tsx), never in the production build. While
 // closed it still puts back the scale you were trying, so it follows you
 // between pages, and so do the colors from the color tester. Not in the
@@ -40,7 +40,7 @@ export function GrayScalePanel() {
         className="fixed bottom-16 right-4 z-(--z-dev) flex items-center gap-2 rounded-full border border-border bg-dialog/90 px-3 py-2 text-xs font-semibold text-foreground shadow-popover backdrop-blur transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        Gray scale
+        Color tester
       </button>
     );
   }
@@ -49,16 +49,16 @@ export function GrayScalePanel() {
     <div
       data-dev-only
       role="dialog"
-      aria-label="Gray scale editor"
+      aria-label="Color tester"
       className="fixed bottom-16 right-4 z-(--z-dev) flex max-h-[85vh] w-[min(28rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-dialog p-4 shadow-dialog"
     >
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-heading">Gray scale</span>
+        <span className="text-sm font-semibold text-heading">Color tester</span>
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close">
           <X />
         </Button>
       </div>
-      <GrayScaleEditor />
+      <ColorTesterEditor />
     </div>
   );
 }

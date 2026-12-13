@@ -291,13 +291,13 @@ test('color tester: close goes back to where you opened it', async ({ page }) =>
       await expect(page).toHaveURL(url, { timeout: 1000 });
     }).toPass();
 
-  await open(page, { url: '/design-system#gray-scale-editor' });
+  await open(page, { url: '/design-system#color-tester' });
   await until(() => page.getByRole('button', { name: /Color tester, full screen/ }).click(), /\/design-system\/color-tester\?from=/);
-  await until(() => page.getByRole('button', { name: 'Close full screen' }).click(), /\/design-system#gray-scale-editor$/);
+  await until(() => page.getByRole('button', { name: 'Close full screen' }).click(), /\/design-system#color-tester$/);
 
   // Escape does the same; a from that isn't a path on this site is ignored
   await page.goto('/design-system/color-tester?from=https%3A%2F%2Fexample.com');
-  await until(() => page.keyboard.press('Escape'), /\/design-system#gray-scale-editor$/);
+  await until(() => page.keyboard.press('Escape'), /\/design-system#color-tester$/);
 });
 
 test('color tester: primary and support colors reach both examples, light-only values only light', async ({ page }) => {
@@ -330,4 +330,24 @@ test('color tester: primary and support colors reach both examples, light-only v
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(() => colorVar('Example, dark mode', '--color-primary')).toBe('');
   expect(await page.evaluate(() => localStorage.getItem('askmax-color-tester'))).toBeNull();
+});
+
+test('color tester on /design-system: gray scale, primary and support tabs, the page changes', async ({ page }) => {
+  await open(page, { url: '/design-system#color-tester' });
+  const section = page.locator('#color-tester');
+  await expect(async () => {
+    await section.getByRole('tab', { name: 'Primary' }).click();
+    await expect(section.getByRole('textbox', { name: 'Primary, both modes, hex' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await section.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'))).toBe('#2266cc');
+
+  await section.getByRole('tab', { name: 'Support' }).click();
+  await expect(section.getByRole('textbox', { name: 'Highlight, dark, hex' })).toBeVisible();
+  await section.getByRole('tab', { name: 'Gray scale' }).click();
+  await expect(section.getByRole('slider', { name: 'Opacity gray-3' })).toBeVisible();
+
+  await section.getByRole('tab', { name: 'Primary' }).click();
+  await section.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'))).toBe('');
 });
