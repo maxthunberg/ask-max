@@ -59,7 +59,7 @@ export function ColorTesterPanel() {
         onClick={() => setOpen(true)}
         className={cn(
           corner,
-          'items-center gap-2 rounded-full border border-border bg-dialog/90 px-3 py-2 text-xs font-semibold text-foreground shadow-popover backdrop-blur transition-colors hover:bg-muted active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'items-center gap-2 rounded-full border border-border bg-dialog/90 px-3 py-2 text-xs font-semibold text-foreground backdrop-blur transition-colors hover:bg-muted active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         )}
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
