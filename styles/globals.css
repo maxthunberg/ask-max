@@ -15,22 +15,22 @@
 
   /* Gray scale. The step is how dark it is: gray-0 is white, gray-100 black.
      Orange toward both ends, set like Figma HSB: brightness 100 - step, hue
-     30, saturation 50/30/15/12/10/5% from the ends in. Every background
+     30, saturation 22/18/15/12/10% from the ends in, 8% at 50. Every background
      comes from here. Both modes use the same scale, the tokens below pick
      different steps (see [data-theme]) */
   --color-gray-*: initial;
   --color-gray-0: #ffffff;
-  --color-gray-3: #f7ba7c;
-  --color-gray-5: #f2ceaa;
+  --color-gray-3: #f7dcc1;
+  --color-gray-5: #f2dcc7;
   --color-gray-10: #e6d4c3;
   --color-gray-15: #d9ccbf;
   --color-gray-20: #ccc2b8;
-  --color-gray-50: #807c79;
+  --color-gray-50: #807a75;
   --color-gray-80: #33302e;
   --color-gray-85: #262422;
-  --color-gray-90: #191816;
-  --color-gray-95: #0d0b09;
-  --color-gray-97: #080604;
+  --color-gray-90: #1a1816;
+  --color-gray-95: #0d0c0a;
+  --color-gray-97: #080706;
   --color-gray-100: #000000;
 
   /* Everything below is the dark mode. Light mode changes some of them in

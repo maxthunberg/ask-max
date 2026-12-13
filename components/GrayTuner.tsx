@@ -17,7 +17,7 @@ import { Checkbox } from '@/design-system/ui/checkbox';
 const STEPS = [3, 5, 10, 15, 20, 50, 80, 85, 90, 95, 97] as const;
 type Step = (typeof STEPS)[number];
 // What's in styles/globals.css now
-const DEFAULTS = { hue: 30, sat: { 3: 50, 5: 30, 10: 15, 15: 12, 20: 10, 50: 5, 80: 10, 85: 12, 90: 15, 95: 30, 97: 50 } as Record<Step, number> };
+const DEFAULTS = { hue: 30, sat: { 3: 22, 5: 18, 10: 15, 15: 12, 20: 10, 50: 8, 80: 10, 85: 12, 90: 15, 95: 18, 97: 22 } as Record<Step, number> };
 const PAIRS: Partial<Record<Step, Step>> = { 3: 97, 5: 95, 10: 90, 15: 85, 20: 80, 80: 20, 85: 15, 90: 10, 95: 5, 97: 3 };
 const STORAGE_KEY = 'askmax-gray-tuner';
 
