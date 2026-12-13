@@ -91,3 +91,17 @@ test('design system page', async ({ page }) => {
   // The gray scale editor's previews are live pages with moving cables
   await expect(page).toHaveScreenshot('design-system.png', { fullPage: true, mask: [page.locator('iframe')] });
 });
+
+test('color tester button: in the corner on desktop, not on mobile', async ({ page }) => {
+  await open(page);
+  const button = page.getByRole('button', { name: 'Color tester' });
+  if (isMobile(page)) {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await expect(button).toBeVisible();
+  const box = (await button.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(box.x + box.width).toBeGreaterThan(view.width - 40);
+  expect(box.y + box.height).toBeGreaterThan(view.height - 40);
+});

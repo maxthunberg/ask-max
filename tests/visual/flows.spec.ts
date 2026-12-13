@@ -362,3 +362,30 @@ test('color tester on /design-system: gray scale, primary and support tabs, the 
   await section.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'))).toBe('');
 });
+
+test('color tester on the site: the corner button opens the tabs, the colors stay until Reset', async ({ page }) => {
+  await open(page);
+  const primary = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'));
+  const panel = page.getByRole('dialog', { name: 'Color tester' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Color tester' }).click();
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel.getByRole('tab', { name: 'Primary' }).click();
+  await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
+  await expect.poll(primary).toBe('#2266cc');
+
+  // Escape closes it; the color stays, also after a reload
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await expect.poll(primary).toBe('#2266cc');
+
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Color tester' }).click();
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel.getByRole('tab', { name: 'Primary' }).click();
+  await panel.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(primary).toBe('');
+});

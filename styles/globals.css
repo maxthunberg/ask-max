@@ -186,7 +186,7 @@
   --z-sheet: 150;        /* Mobile menu */
   --z-banner: 200;       /* Cookie banner, skip link */
   --z-popover: 300;      /* Menus */
-  --z-dev: 400;          /* Local-only tools */
+  --z-dev: 400;          /* Tools over the site: color tester, design system link */
 }
 
 /* Durations as classes: duration-fast, duration-base, ... */

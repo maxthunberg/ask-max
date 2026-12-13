@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '../styles/globals.css';
 import { themeScript } from '../design-system/theme-script';
+import { ColorTesterPanel } from '../components/ColorTesterPanel';
 
 export const metadata: Metadata = {
   title: 'Max Thunberg – UX Leadership, Design Strategy och Modernisering',
@@ -46,8 +47,6 @@ export default async function RootLayout({
   // Local shortcut to the design system. Imported only under `next dev`, so
   // the production build doesn't contain it at all
   const DevNav = process.env.NODE_ENV === 'development' ? (await import('../components/DevNav')).DevNav : null;
-  // The gray scale editor in a floating panel, also only under next dev
-  const GrayScalePanel = process.env.NODE_ENV === 'development' ? (await import('../components/GrayScalePanel')).GrayScalePanel : null;
 
   return (
     // suppressHydrationWarning: browser extensions (like the Google Analytics
@@ -63,7 +62,8 @@ export default async function RootLayout({
       <body>
         {children}
         {DevNav && <DevNav />}
-        {GrayScalePanel && <GrayScalePanel />}
+        {/* The color tester, a button in the corner on desktop, live too */}
+        <ColorTesterPanel aboveDevNav={!!DevNav} />
       </body>
     </html>
   );

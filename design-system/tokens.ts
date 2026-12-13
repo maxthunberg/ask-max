@@ -203,5 +203,5 @@ export const zIndex = [
   { name: 'sheet', value: 150, usage: 'Mobile menu' },
   { name: 'banner', value: 200, usage: 'Cookie banner, skip link' },
   { name: 'popover', value: 300, usage: 'Menus' },
-  { name: 'dev', value: 400, usage: 'Local-only tools' },
+  { name: 'dev', value: 400, usage: 'Tools over the site: color tester, design system link' },
 ]
