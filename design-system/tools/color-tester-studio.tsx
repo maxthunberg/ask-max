@@ -1,0 +1,286 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Check, Copy, PanelRightClose, PanelRightOpen, RotateCcw, X } from "lucide-react"
+
+import { Button } from "@/design-system/ui/button"
+import { Input } from "@/design-system/ui/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/design-system/ui/tabs"
+import { cn } from "@/design-system/lib/utils"
+import { GrayScaleControls, useGrayScale } from "./gray-scale-editor"
+import { GRAY_SCALE_DEFAULTS, applyGrayScale, grayScale } from "./gray-scale"
+import {
+  COLOR_GROUPS,
+  applyColorOverrides,
+  colorOverridesCss,
+  colorOverridesSummary,
+  colorValue,
+  contrastRatio,
+  isHex,
+  loadColorOverrides,
+  saveColorOverrides,
+  type ColorMode,
+  type ColorOverrides,
+  type TesterColor,
+} from "./color-tester"
+import { SAMPLE_PATH, studioReturnPath } from "./paths"
+
+// The color tester: an example website (lorem ipsum, built from the design
+// system) fills the screen in dark and light mode, the controls float
+// beside it in three tabs: the gray scale, primary and support colors.
+// Every change shows at once in both modes. Kept in this browser until
+// Reset; Copy gives the values or the CSS. A local tool, at
+// /design-system/color-tester.
+
+// The changed primary and support colors, kept on the page and in storage
+export function useColorOverrides() {
+  // null until read from storage, so nothing is saved over it before then
+  const [stored, setStored] = useState<ColorOverrides | null>(null)
+
+  useEffect(() => setStored(loadColorOverrides() ?? {}), [])
+
+  useEffect(() => {
+    if (!stored) return
+    saveColorOverrides(stored)
+    // The tester page itself is dark
+    applyColorOverrides(document, stored, "dark")
+  }, [stored])
+
+  const overrides = stored ?? {}
+  const setColor = (key: string, mode: ColorMode, value: string) =>
+    setStored((o) => ({ ...o, [key]: { ...o?.[key], [mode]: value.toLowerCase() } }))
+  const reset = () => setStored({})
+
+  return { overrides, setColor, reset }
+}
+
+type ColorState = ReturnType<typeof useColorOverrides>
+
+// One color in one mode: a picker, the hex, and its contrast
+function ColorField({
+  label,
+  value,
+  against,
+  minContrast,
+  onChange,
+}: {
+  label: string
+  value: string
+  against: string
+  minContrast: number
+  onChange: (hex: string) => void
+}) {
+  const [text, setText] = useState(value)
+  useEffect(() => setText(value), [value])
+  const ratio = contrastRatio(value, against)
+  const ok = ratio >= minContrast
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="color"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="h-9 w-9 shrink-0 cursor-pointer rounded-md border border-border bg-transparent"
+      />
+      <Input
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          if (isHex(e.target.value)) onChange(e.target.value)
+        }}
+        aria-label={`${label}, hex`}
+        className="h-9 w-24 font-mono text-xs"
+      />
+      <span
+        className={cn("whitespace-nowrap text-xs", ok ? "text-muted-foreground" : "text-destructive")}
+        title={`Contrast, needs ${minContrast}:1`}
+      >
+        {ratio.toFixed(1)}:1 {ok ? "✓" : "✗"}
+      </span>
+    </div>
+  )
+}
+
+function ColorGroupControls({
+  colors,
+  state,
+  backgrounds,
+  textOn,
+}: {
+  colors: TesterColor[]
+  state: ColorState
+  /** The page in each mode, for the contrast */
+  backgrounds: Record<ColorMode, string>
+  /** Text on primary buttons */
+  textOn: string
+}) {
+  return (
+    <div className="flex flex-col gap-5 text-xs text-foreground">
+      {colors.map((color) => {
+        const modes: ColorMode[] = color.light ? ["dark", "light"] : ["dark"]
+        return (
+          <div key={color.key} className="flex flex-col gap-2">
+            <div className="flex flex-col">
+              <span className="font-semibold text-heading">{color.name}</span>
+              <span className="text-subtle-foreground">{color.usage}</span>
+            </div>
+            {modes.map((mode) => (
+              <div key={mode} className="flex items-center gap-3">
+                <span className="w-10 shrink-0 text-subtle-foreground">
+                  {color.light ? (mode === "dark" ? "Dark" : "Light") : "Both"}
+                </span>
+                <ColorField
+                  label={`${color.name}, ${color.light ? mode : "both modes"}`}
+                  value={colorValue(color, mode, state.overrides)}
+                  against={color.contrast === "text-on" ? textOn : backgrounds[mode]}
+                  minContrast={color.minContrast}
+                  onChange={(hex) => state.setColor(color.key, mode, hex)}
+                />
+              </div>
+            ))}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function CopyAndReset({ values, css, onReset, canReset }: { values: string; css: string; onReset: () => void; canReset: boolean }) {
+  const [copied, setCopied] = useState<"values" | "css" | null>(null)
+  const copy = (what: "values" | "css") =>
+    navigator.clipboard.writeText(what === "values" ? values : css).then(() => {
+      setCopied(what)
+      setTimeout(() => setCopied(null), 1500)
+    })
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="secondary" size="sm" onClick={() => copy("values")}>
+        {copied === "values" ? <Check /> : <Copy />} {copied === "values" ? "Copied" : "Copy values"}
+      </Button>
+      <Button variant="secondary" size="sm" onClick={() => copy("css")} disabled={!css}>
+        {copied === "css" ? <Check /> : <Copy />} {copied === "css" ? "Copied" : "Copy CSS"}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={onReset} disabled={!canReset}>
+        <RotateCcw /> Reset
+      </Button>
+    </div>
+  )
+}
+
+type View = "split" | "dark" | "light"
+
+export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
+  const gray = useGrayScale()
+  const colors = useColorOverrides()
+  const [view, setView] = useState<View>("split")
+  const [panelOpen, setPanelOpen] = useState(true)
+
+  // Close: back to where you were. Escape does the same
+  const close = () => {
+    window.location.href = studioReturnPath(window.location.search)
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  // Each example gets the gray scale and the colors of its own mode
+  const paint = (doc: Document, mode: ColorMode) => {
+    if (mode === "light") doc.documentElement.dataset.theme = "light"
+    else delete doc.documentElement.dataset.theme
+    applyGrayScale(doc, gray.settings)
+    applyColorOverrides(doc, colors.overrides, mode)
+  }
+
+  const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
+  // Pages: gray-97 dark, gray-3 light. Text on primary: gray-3
+  const backgrounds = { dark: scale[97], light: scale[3] }
+  const changedColors = Object.keys(colors.overrides).length > 0
+
+  return (
+    <div className="fixed inset-0 flex">
+      <div className="flex min-w-0 grow">
+        {view !== "light" && <ModePreview mode="dark" src={src} paint={paint} />}
+        {view !== "dark" && <ModePreview mode="light" src={src} paint={paint} />}
+      </div>
+
+      {panelOpen ? (
+        <aside
+          aria-label="Color tester"
+          className="absolute bottom-4 right-4 top-4 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-dialog/95 p-4 shadow-dialog backdrop-blur"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-heading">Color tester</span>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" onClick={() => setPanelOpen(false)} aria-label="Hide the controls">
+                <PanelRightClose />
+              </Button>
+              <Button variant="ghost" size="icon" onClick={close} aria-label="Close full screen">
+                <X />
+              </Button>
+            </div>
+          </div>
+          <div className="flex gap-1" role="group" aria-label="Show">
+            {(["split", "dark", "light"] as const).map((v) => (
+              <Button key={v} variant={view === v ? "secondary" : "ghost"} size="sm" onClick={() => setView(v)} aria-pressed={view === v}>
+                {v === "split" ? "Dark and light" : v === "dark" ? "Dark" : "Light"}
+              </Button>
+            ))}
+          </div>
+
+          <Tabs defaultValue="gray">
+            <TabsList className="w-full">
+              <TabsTrigger value="gray" className="grow">Gray scale</TabsTrigger>
+              {COLOR_GROUPS.map((g) => (
+                <TabsTrigger key={g.id} value={g.id} className="grow">{g.title}</TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="gray" className="pt-4">
+              <GrayScaleControls state={gray} />
+            </TabsContent>
+            {COLOR_GROUPS.map((g) => (
+              <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
+                <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} textOn={scale[3]} />
+                <CopyAndReset
+                  values={colorOverridesSummary(colors.overrides)}
+                  css={colorOverridesCss(colors.overrides)}
+                  onReset={colors.reset}
+                  canReset={changedColors}
+                />
+              </TabsContent>
+            ))}
+          </Tabs>
+        </aside>
+      ) : (
+        <div className="absolute right-4 top-4 flex gap-2">
+          <Button variant="secondary" size="icon" onClick={() => setPanelOpen(true)} aria-label="Show the controls" className="shadow-popover">
+            <PanelRightOpen />
+          </Button>
+          <Button variant="secondary" size="icon" onClick={close} aria-label="Close full screen" className="shadow-popover">
+            <X />
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// One page in a mode, filling its share of the screen. Scrollable, like the
+// real thing. paint sets the mode and the colors on the page inside.
+function ModePreview({ mode, src, paint }: { mode: ColorMode; src: string; paint: (doc: Document, mode: ColorMode) => void }) {
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const repaint = () => {
+    const doc = frameRef.current?.contentDocument
+    if (doc) paint(doc, mode)
+  }
+
+  // Again on every change; onLoad covers the first time
+  useEffect(repaint)
+
+  return <iframe ref={frameRef} src={src} title={`Example, ${mode} mode`} onLoad={repaint} className="h-full min-w-0 grow border-0" />
+}

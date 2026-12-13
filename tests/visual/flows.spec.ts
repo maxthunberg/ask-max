@@ -252,8 +252,8 @@ test('dark and light mode: the toggle switches the colors and the choice is reme
   expect(await textColor()).toBe(dark);
 });
 
-test('gray scale studio: dragging changes the page and both examples, Reset puts it back', async ({ page }) => {
-  await open(page, { url: '/design-system/gray-scale' });
+test('color tester, gray scale: dragging changes the page and both examples, Reset puts it back', async ({ page }) => {
+  await open(page, { url: '/design-system/color-tester' });
   const gray3 = (frame: string) =>
     page.evaluate((title) => {
       const d = title ? (document.querySelector(`iframe[title="${title}"]`) as HTMLIFrameElement).contentDocument! : document;
@@ -283,7 +283,7 @@ test('gray scale studio: dragging changes the page and both examples, Reset puts
   expect(await page.evaluate(() => localStorage.getItem('askmax-gray-scale'))).toBeNull();
 });
 
-test('gray scale studio: close goes back to where you opened it', async ({ page }) => {
+test('color tester: close goes back to where you opened it', async ({ page }) => {
   // Buttons work once the page has hydrated: retry each step until it does
   const until = async (act: () => Promise<void>, url: RegExp) =>
     expect(async () => {
@@ -292,10 +292,42 @@ test('gray scale studio: close goes back to where you opened it', async ({ page 
     }).toPass();
 
   await open(page, { url: '/design-system#gray-scale-editor' });
-  await until(() => page.getByRole('button', { name: /Full screen, with examples/ }).click(), /\/design-system\/gray-scale\?from=/);
+  await until(() => page.getByRole('button', { name: /Color tester, full screen/ }).click(), /\/design-system\/color-tester\?from=/);
   await until(() => page.getByRole('button', { name: 'Close full screen' }).click(), /\/design-system#gray-scale-editor$/);
 
   // Escape does the same; a from that isn't a path on this site is ignored
-  await page.goto('/design-system/gray-scale?from=https%3A%2F%2Fexample.com');
+  await page.goto('/design-system/color-tester?from=https%3A%2F%2Fexample.com');
   await until(() => page.keyboard.press('Escape'), /\/design-system#gray-scale-editor$/);
+});
+
+test('color tester: primary and support colors reach both examples, light-only values only light', async ({ page }) => {
+  await open(page, { url: '/design-system/color-tester' });
+  const colorVar = (frame: string, name: string) =>
+    page.evaluate(
+      ([title, v]) => {
+        const d = title ? (document.querySelector(`iframe[title="${title}"]`) as HTMLIFrameElement).contentDocument! : document;
+        return d.documentElement.style.getPropertyValue(v);
+      },
+      [frame, name],
+    );
+  await expect(page.frameLocator('iframe[title="Example, light mode"]').getByRole('heading', { level: 1 })).toBeVisible();
+
+  // Primary is one value for both modes
+  await expect(async () => {
+    await page.getByRole('tab', { name: 'Primary' }).click();
+    await expect(page.getByRole('textbox', { name: 'Primary, both modes, hex' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary')).toBe('#2266cc');
+  await expect.poll(() => colorVar('Example, light mode', '--color-primary')).toBe('#2266cc');
+
+  // Link has its own light value: only the light example gets it
+  await page.getByRole('tab', { name: 'Support' }).click();
+  await page.getByRole('textbox', { name: 'Link, light, hex' }).fill('#003399');
+  await expect.poll(() => colorVar('Example, light mode', '--color-link')).toBe('#003399');
+  expect(await colorVar('Example, dark mode', '--color-link')).not.toBe('#003399');
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary')).toBe('');
+  expect(await page.evaluate(() => localStorage.getItem('askmax-color-tester'))).toBeNull();
 });

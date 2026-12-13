@@ -4,14 +4,17 @@ import { usePathname } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/design-system/ui/button';
-import { GrayScaleEditor, STUDIO_PATH, useInPreview } from '@/design-system/tools/gray-scale-editor';
+import { GrayScaleEditor } from '@/design-system/tools/gray-scale-editor';
+import { STUDIO_PATH, useInPreview } from '@/design-system/tools/paths';
 import { applyGrayScale, loadGrayScale } from '@/design-system/tools/gray-scale';
+import { applyColorOverrides, loadColorOverrides } from '@/design-system/tools/color-tester';
+import { getTheme } from '@/design-system/theme';
 
 // The gray scale editor in a floating panel, on every page. Only rendered by
 // `next dev` (see app/layout.tsx), never in the production build. While
 // closed it still puts back the scale you were trying, so it follows you
-// between pages. Not in the studio, which has its own controls, and not in
-// its example pages.
+// between pages, and so do the colors from the color tester. Not in the
+// color tester, which has its own controls, and not in its example pages.
 export function GrayScalePanel() {
   const [open, setOpen] = useState(false);
   const inPreview = useInPreview();
@@ -21,6 +24,9 @@ export function GrayScalePanel() {
     if (inPreview) return;
     const saved = loadGrayScale();
     if (saved) applyGrayScale(document, saved);
+    // And the colors tried in the color tester
+    const colors = loadColorOverrides();
+    if (colors) applyColorOverrides(document, colors, getTheme());
   }, [inPreview]);
 
   if (inPreview || inStudio) return null;
