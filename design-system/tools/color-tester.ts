@@ -4,6 +4,7 @@
 // styles/globals.css. No React here, so the tester and tests can share it.
 
 import { colorGroups, type ColorToken } from "../tokens"
+import { GRAY_SCALE_DEFAULTS, grayScale, type GrayScaleSettings } from "./gray-scale"
 
 export type ColorMode = "dark" | "light"
 
@@ -52,6 +53,73 @@ export const COLOR_GROUPS: { id: "primary" | "support"; title: string; colors: T
 
 export const TESTER_COLORS = COLOR_GROUPS.flatMap((g) => g.colors)
 
+const testerByKey = new Map(TESTER_COLORS.map((c) => [c.key, c]))
+
+// Text on a color (buttons, badges) follows WCAG by itself: one end of the
+// gray scale or the other, light gray-3 or dark gray-97, whichever has the
+// most contrast with the color. A light primary gets dark text, a dark one
+// light text. Hover and active go with primary: one text color for all
+// three, the one that does best on the worst of them.
+export type TextEnd = "light" | "dark"
+export const TEXT_STEPS = { light: 3, dark: 97 } as const
+/** The two text colors as hex, from the gray scale in use */
+export type TextEnds = Record<TextEnd, string>
+
+export function textEnds(settings: GrayScaleSettings = GRAY_SCALE_DEFAULTS): TextEnds {
+  const scale = grayScale(settings)
+  return { light: scale[TEXT_STEPS.light], dark: scale[TEXT_STEPS.dark] }
+}
+
+export const textVar = (end: TextEnd) => `var(--color-gray-${TEXT_STEPS[end]})`
+
+export const TEXT_ON: { key: string; on: string[] }[] = [
+  { key: "primary-foreground", on: ["primary", "primary-hover", "primary-active"] },
+  { key: "highlight-foreground", on: ["highlight"] },
+  { key: "destructive-foreground", on: ["destructive"] },
+]
+
+/** The text for a set of colors: the end whose lowest contrast is highest */
+export function pickText(colors: string[], ends: TextEnds): { end: TextEnd; ratio: number } {
+  const worst = (text: string) => Math.min(...colors.map((c) => contrastRatio(text, c)))
+  const light = worst(ends.light)
+  const dark = worst(ends.dark)
+  return light >= dark ? { end: "light", ratio: light } : { end: "dark", ratio: dark }
+}
+
+/** The text on a TEXT_ON entry in a mode, with what you've changed */
+export function textOn(entry: (typeof TEXT_ON)[number], mode: ColorMode, overrides: ColorOverrides, ends: TextEnds) {
+  return pickText(entry.on.map((k) => colorValue(testerByKey.get(k)!, mode, overrides)), ends)
+}
+
+/** Has its own light value when one of its colors has */
+export const textHasLight = (entry: (typeof TEXT_ON)[number]) => entry.on.some((k) => testerByKey.get(k)!.light)
+
+const textChanged = (entry: (typeof TEXT_ON)[number], overrides: ColorOverrides) => entry.on.some((k) => overrides[k])
+
+// Hover and active follow primary: 15% and 30% further from its text, so
+// their contrast only grows. Light text: darker, as on the site today. Dark
+// text: lighter.
+export const STATE_STEPS = { "primary-hover": 0.15, "primary-active": 0.3 } as const
+
+export function primaryStates(primary: string, ends: TextEnds): Record<keyof typeof STATE_STEPS, string> {
+  const toward = pickText([primary], ends).end === "light" ? "#000000" : "#ffffff"
+  const mix = (amount: number) =>
+    "#" +
+    [1, 3, 5]
+      .map((i) => {
+        const a = parseInt(primary.slice(i, i + 2), 16)
+        const b = parseInt(toward.slice(i, i + 2), 16)
+        return Math.round(a + (b - a) * amount).toString(16).padStart(2, "0")
+      })
+      .join("")
+  return { "primary-hover": mix(STATE_STEPS["primary-hover"]), "primary-active": mix(STATE_STEPS["primary-active"]) }
+}
+
+/** The TEXT_ON entry a color leads (primary, highlight, destructive) */
+export const textLedBy = (key: string) => TEXT_ON.find((t) => t.on[0] === key)
+/** The TEXT_ON entry a color belongs to */
+export const textFor = (key: string) => TEXT_ON.find((t) => t.on.includes(key))
+
 /** Changed colors only: key → dark and/or light value */
 export type ColorOverrides = Record<string, { dark?: string; light?: string }>
 
@@ -64,12 +132,17 @@ export function colorValue(color: TesterColor, mode: ColorMode, overrides: Color
 
 // Sets the changed colors on a document (the page or an example iframe) for
 // its mode. Colors without their own light value use the dark one in both.
-export function applyColorOverrides(doc: Document, overrides: ColorOverrides | null, mode: ColorMode) {
+// Text on a changed color is picked again for it.
+export function applyColorOverrides(doc: Document, overrides: ColorOverrides | null, mode: ColorMode, ends: TextEnds = textEnds()) {
   const root = doc.documentElement
   for (const color of TESTER_COLORS) {
     const changed = overrides?.[color.key]
     if (changed && (changed.dark || changed.light)) root.style.setProperty(`--color-${color.key}`, colorValue(color, mode, overrides!))
     else root.style.removeProperty(`--color-${color.key}`)
+  }
+  for (const entry of TEXT_ON) {
+    if (overrides && textChanged(entry, overrides)) root.style.setProperty(`--color-${entry.key}`, textVar(textOn(entry, mode, overrides, ends).end))
+    else root.style.removeProperty(`--color-${entry.key}`)
   }
 }
 
@@ -110,7 +183,7 @@ export const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v)
 
 // For styles/globals.css: the dark values for @theme, the light ones for the
 // [data-theme="light"] block. Only what was changed.
-export function colorOverridesCss(overrides: ColorOverrides) {
+export function colorOverridesCss(overrides: ColorOverrides, ends: TextEnds = textEnds()) {
   const dark: string[] = []
   const light: string[] = []
   for (const color of TESTER_COLORS) {
@@ -118,6 +191,11 @@ export function colorOverridesCss(overrides: ColorOverrides) {
     if (!o) continue
     if (o.dark) dark.push(`  --color-${color.key}: ${o.dark};`)
     if (o.light && color.light) light.push(`  --color-${color.key}: ${o.light};`)
+  }
+  for (const entry of TEXT_ON) {
+    if (!textChanged(entry, overrides)) continue
+    dark.push(`  --color-${entry.key}: ${textVar(textOn(entry, "dark", overrides, ends).end)};`)
+    if (textHasLight(entry)) light.push(`  --color-${entry.key}: ${textVar(textOn(entry, "light", overrides, ends).end)};`)
   }
   return [
     dark.length ? `@theme static {\n${dark.join("\n")}\n}` : "",
@@ -128,7 +206,14 @@ export function colorOverridesCss(overrides: ColorOverrides) {
 }
 
 // For a person: every color, dark and light, changed ones marked
-export function colorOverridesSummary(overrides: ColorOverrides) {
+export function colorOverridesSummary(overrides: ColorOverrides, ends: TextEnds = textEnds()) {
+  const text = (entry: (typeof TEXT_ON)[number], mode: ColorMode) => {
+    const t = textOn(entry, mode, overrides, ends)
+    return `gray-${TEXT_STEPS[t.end]} (${t.ratio.toFixed(1)}:1)`
+  }
+  const texts = TEXT_ON.map((e) =>
+    textHasLight(e) ? `  ${e.key}: dark ${text(e, "dark")}, light ${text(e, "light")}` : `  ${e.key}: ${text(e, "dark")}`
+  )
   return COLOR_GROUPS.flatMap((g) => [
     `${g.title}:`,
     ...g.colors.map((c) => {
@@ -136,5 +221,7 @@ export function colorOverridesSummary(overrides: ColorOverrides) {
       const changed = overrides[c.key] ? " (changed)" : ""
       return c.light ? `  ${c.key}: dark ${dark}, light ${colorValue(c, "light", overrides)}${changed}` : `  ${c.key}: ${dark}${changed}`
     }),
-  ]).join("\n")
+  ])
+    .concat(["Text on them, by contrast:", ...texts])
+    .join("\n")
 }

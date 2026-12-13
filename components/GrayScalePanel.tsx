@@ -7,7 +7,7 @@ import { Button } from '@/design-system/ui/button';
 import { ColorTesterEditor } from '@/design-system/tools/color-tester-studio';
 import { STUDIO_PATH, useInPreview } from '@/design-system/tools/paths';
 import { applyGrayScale, loadGrayScale } from '@/design-system/tools/gray-scale';
-import { applyColorOverrides, loadColorOverrides } from '@/design-system/tools/color-tester';
+import { applyColorOverrides, loadColorOverrides, textEnds } from '@/design-system/tools/color-tester';
 import { getTheme } from '@/design-system/theme';
 
 // The color tester (gray scale, primary and support colors) in a floating panel, on every page. Only rendered by
@@ -26,7 +26,7 @@ export function GrayScalePanel() {
     if (saved) applyGrayScale(document, saved);
     // And the colors tried in the color tester
     const colors = loadColorOverrides();
-    if (colors) applyColorOverrides(document, colors, getTheme());
+    if (colors) applyColorOverrides(document, colors, getTheme(), textEnds(saved ?? undefined));
   }, [inPreview]);
 
   if (inPreview || inStudio) return null;

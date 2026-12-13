@@ -320,6 +320,16 @@ test('color tester: primary and support colors reach both examples, light-only v
   await page.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
   await expect.poll(() => colorVar('Example, dark mode', '--color-primary')).toBe('#2266cc');
   await expect.poll(() => colorVar('Example, light mode', '--color-primary')).toBe('#2266cc');
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary-foreground')).toBe('var(--color-gray-3)');
+
+  // A light primary gets dark text on its buttons, in both modes
+  await page.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#9be3b8');
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary-foreground')).toBe('var(--color-gray-97)');
+  await expect.poll(() => colorVar('Example, light mode', '--color-primary-foreground')).toBe('var(--color-gray-97)');
+  await expect(page.getByText(/Dark text, gray-97/)).toBeVisible();
+  // Hover follows, lighter with dark text
+  await expect(page.getByRole('textbox', { name: 'Primary hover, both modes, hex' })).toHaveValue('#aae7c3');
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary-hover')).toBe('#aae7c3');
 
   // Link has its own light value: only the light example gets it
   await page.getByRole('tab', { name: 'Support' }).click();
@@ -329,6 +339,7 @@ test('color tester: primary and support colors reach both examples, light-only v
 
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(() => colorVar('Example, dark mode', '--color-primary')).toBe('');
+  await expect.poll(() => colorVar('Example, dark mode', '--color-primary-foreground')).toBe('');
   expect(await page.evaluate(() => localStorage.getItem('askmax-color-tester'))).toBeNull();
 });
 

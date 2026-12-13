@@ -20,9 +20,17 @@ import {
   isHex,
   loadColorOverrides,
   saveColorOverrides,
+  TEXT_STEPS,
+  textEnds,
+  textFor,
+  textHasLight,
+  textLedBy,
+  textOn,
+  primaryStates,
   type ColorMode,
   type ColorOverrides,
   type TesterColor,
+  type TextEnds,
 } from "./color-tester"
 import { SAMPLE_PATH, openStudio, studioReturnPath } from "./paths"
 
@@ -38,7 +46,7 @@ import { SAMPLE_PATH, openStudio, studioReturnPath } from "./paths"
 // changes as you go.
 
 // The changed primary and support colors, kept on the page and in storage
-export function useColorOverrides() {
+export function useColorOverrides(ends: TextEnds = textEnds()) {
   // null until read from storage, so nothing is saved over it before then
   const [stored, setStored] = useState<ColorOverrides | null>(null)
   const { theme } = useTheme()
@@ -49,12 +57,19 @@ export function useColorOverrides() {
     if (!stored) return
     saveColorOverrides(stored)
     // The page you're on, in its mode
-    applyColorOverrides(document, stored, theme)
-  }, [stored, theme])
+    applyColorOverrides(document, stored, theme, ends)
+  }, [stored, theme, ends.light, ends.dark])
 
   const overrides = stored ?? {}
   const setColor = (key: string, mode: ColorMode, value: string) =>
-    setStored((o) => ({ ...o, [key]: { ...o?.[key], [mode]: value.toLowerCase() } }))
+    setStored((o) => {
+      const next = { ...o, [key]: { ...o?.[key], [mode]: value.toLowerCase() } }
+      // Hover and active follow primary; change them after if you like
+      if (key === "primary") {
+        for (const [state, hex] of Object.entries(primaryStates(value.toLowerCase(), ends))) next[state] = { dark: hex }
+      }
+      return next
+    })
   const reset = () => setStored({})
 
   return { overrides, setColor, reset }
@@ -109,23 +124,50 @@ function ColorField({
   )
 }
 
+// The text on a color, picked by contrast: a sample and the ratio
+function TextOnRow({ label, color, text, ratio }: { label: string; color: string; text: "light" | "dark"; ratio: number; }) {
+  const ok = ratio >= 4.5
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-10 shrink-0 text-subtle-foreground">{label}</span>
+      <span
+        className="rounded-md px-3 py-1.5 font-semibold"
+        style={{ background: color, color: `var(--color-gray-${TEXT_STEPS[text]})` }}
+      >
+        Button
+      </span>
+      <span className={cn("whitespace-nowrap", ok ? "text-muted-foreground" : "text-destructive")} title="Contrast, needs 4.5:1">
+        {text === "light" ? "Light" : "Dark"} text, gray-{TEXT_STEPS[text]} · {ratio.toFixed(1)}:1 {ok ? "✓" : "✗"}
+      </span>
+    </div>
+  )
+}
+
 function ColorGroupControls({
   colors,
   state,
   backgrounds,
-  textOn,
+  ends,
 }: {
   colors: TesterColor[]
   state: ColorState
   /** The page in each mode, for the contrast */
   backgrounds: Record<ColorMode, string>
-  /** Text on primary buttons */
-  textOn: string
+  /** The two text colors, gray-3 and gray-97 */
+  ends: TextEnds
 }) {
   return (
     <div className="flex flex-col gap-5 text-xs text-foreground">
       {colors.map((color) => {
         const modes: ColorMode[] = color.light ? ["dark", "light"] : ["dark"]
+        const leads = textLedBy(color.key)
+        const textModes: ColorMode[] = leads && textHasLight(leads) ? ["dark", "light"] : ["dark"]
+        // Text on the color: hover and active are measured against primary's
+        const against = (mode: ColorMode) => {
+          const entry = textFor(color.key)
+          if (color.contrast === "text-on" && entry) return ends[textOn(entry, mode, state.overrides, ends).end]
+          return backgrounds[mode]
+        }
         return (
           <div key={color.key} className="flex flex-col gap-2">
             <div className="flex flex-col">
@@ -140,12 +182,32 @@ function ColorGroupControls({
                 <ColorField
                   label={`${color.name}, ${color.light ? mode : "both modes"}`}
                   value={colorValue(color, mode, state.overrides)}
-                  against={color.contrast === "text-on" ? textOn : backgrounds[mode]}
+                  against={against(mode)}
                   minContrast={color.minContrast}
                   onChange={(hex) => state.setColor(color.key, mode, hex)}
                 />
               </div>
             ))}
+            {leads && (
+              <div className="flex flex-col gap-2 pt-1">
+                <span className="text-subtle-foreground">
+                  Text on it{leads.on.length > 1 ? ", also on hover and active" : ""}: light or dark, whichever has more contrast (WCAG)
+                  {leads.on.length > 1 && ". Hover and active follow primary, 15% and 30% further from the text"}
+                </span>
+                {textModes.map((mode) => {
+                  const t = textOn(leads, mode, state.overrides, ends)
+                  return (
+                    <TextOnRow
+                      key={mode}
+                      label={textModes.length > 1 ? (mode === "dark" ? "Dark" : "Light") : "Both"}
+                      color={colorValue(color, mode, state.overrides)}
+                      text={t.end}
+                      ratio={t.ratio}
+                    />
+                  )
+                })}
+              </div>
+            )}
           </div>
         )
       })}
@@ -180,8 +242,9 @@ type GrayState = ReturnType<typeof useGrayScale>
 // The three tabs: the gray scale, primary and support colors
 function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState }) {
   const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
-  // Pages: gray-97 dark, gray-3 light. Text on primary: gray-3
+  // Pages: gray-97 dark, gray-3 light. Text on colors: gray-3 or gray-97
   const backgrounds = { dark: scale[97], light: scale[3] }
+  const ends = textEnds(gray.current)
   const changedColors = Object.keys(colors.overrides).length > 0
 
   return (
@@ -197,10 +260,10 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
       </TabsContent>
       {COLOR_GROUPS.map((g) => (
         <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
-          <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} textOn={scale[3]} />
+          <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} ends={ends} />
           <CopyAndReset
-            values={colorOverridesSummary(colors.overrides)}
-            css={colorOverridesCss(colors.overrides)}
+            values={colorOverridesSummary(colors.overrides, ends)}
+            css={colorOverridesCss(colors.overrides, ends)}
             onReset={colors.reset}
             canReset={changedColors}
           />
@@ -213,7 +276,7 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
 // The tabs on a page, with the way to the full screen tester
 export function ColorTesterEditor({ className }: { className?: string }) {
   const gray = useGrayScale()
-  const colors = useColorOverrides()
+  const colors = useColorOverrides(textEnds(gray.current))
   return (
     <div className={cn("flex max-w-sm flex-col gap-5", className)}>
       <Button variant="outline" size="sm" className="self-start" onClick={openStudio}>
@@ -228,7 +291,7 @@ type View = "split" | "dark" | "light"
 
 export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
   const gray = useGrayScale()
-  const colors = useColorOverrides()
+  const colors = useColorOverrides(textEnds(gray.current))
   const [view, setView] = useState<View>("split")
   const [panelOpen, setPanelOpen] = useState(true)
 
@@ -249,7 +312,7 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
     if (mode === "light") doc.documentElement.dataset.theme = "light"
     else delete doc.documentElement.dataset.theme
     applyGrayScale(doc, gray.settings)
-    applyColorOverrides(doc, colors.overrides, mode)
+    applyColorOverrides(doc, colors.overrides, mode, textEnds(gray.current))
   }
 
   return (

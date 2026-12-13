@@ -15,25 +15,25 @@
 
   /* Gray scale. The step is how dark it is: gray-0 is white, gray-100 black.
      Orange toward both ends, built like in Figma: a neutral gray with an
-     orange layer on top (hue 30, saturation 100) in blend mode Color, so each
-     step keeps its lightness. Layer opacity 60/50/40/30/20% from the ends in,
-     10% at 50. The editor on
-     /design-system#gray-scale-editor sets these (design-system/tools/gray-scale.ts). Every background
+     orange layer on top (hue 32, saturation 100) in blend mode Color, so each
+     step keeps its lightness. Layer opacity 80/50/35/20/17% from the ends in,
+     10% at 50. The color tester on
+     /design-system#color-tester sets these (design-system/tools/gray-scale.ts). Every background
      comes from here. Both modes use the same scale, the tokens below pick
      different steps (see [data-theme]) */
   --color-gray-*: initial;
   --color-gray-0: #ffffff;
-  --color-gray-3: #fcf6f1;
-  --color-gray-5: #f9f1e9;
-  --color-gray-10: #f0e3d6;
-  --color-gray-15: #e4d6c8;
-  --color-gray-20: #d6cabd;
-  --color-gray-50: #887d73;
-  --color-gray-80: #3a3129;
-  --color-gray-85: #2e241b;
-  --color-gray-90: #20180f;
+  --color-gray-3: #fdf6ee;
+  --color-gray-5: #f9f1e8;
+  --color-gray-10: #eee4d7;
+  --color-gray-15: #e0d7cd;
+  --color-gray-20: #d5cabe;
+  --color-gray-50: #877e73;
+  --color-gray-80: #38322a;
+  --color-gray-85: #2b251f;
+  --color-gray-90: #1f1811;
   --color-gray-95: #110c06;
-  --color-gray-97: #0b0703;
+  --color-gray-97: #0b0702;
   --color-gray-100: #000000;
 
   /* Everything below is the dark mode. Light mode changes some of them in
@@ -64,19 +64,19 @@
   --color-accent-foreground: var(--color-foreground);
 
   /* Brand */
-  --color-primary: #1f7a4d;             /* Primary actions. gray-3 text on it: 5:1 */
-  --color-primary-hover: #1a6942;
-  --color-primary-active: #155737;
-  --color-primary-foreground: var(--color-gray-3);
+  --color-primary: #0f8055;             /* Primary actions. gray-3 text on it: 4.6:1 */
+  --color-primary-hover: #0d6d48;
+  --color-primary-active: #0b5a3c;
+  --color-primary-foreground: var(--color-gray-3); /* Text on colors: gray-3 or gray-97, whichever has more contrast (WCAG), see design-system/tools/color-tester.ts */
   --color-secondary: var(--color-card); /* Same as card: quiet buttons */
   --color-secondary-foreground: var(--color-foreground);
   --color-highlight: #ebd421;           /* Beta tag, link hover */
-  --color-highlight-foreground: var(--color-gray-95);
+  --color-highlight-foreground: var(--color-gray-97);
   --color-link: #8fd1a6;
 
   /* Feedback */
   --color-destructive: #ff9a9a;         /* Errors */
-  --color-destructive-foreground: var(--color-gray-95);
+  --color-destructive-foreground: var(--color-gray-97);
 
   /* Lines and focus. Lines are the foreground, see-through */
   --color-border: color-mix(in srgb, var(--color-foreground) 20%, transparent);        /* Cards, buttons */
