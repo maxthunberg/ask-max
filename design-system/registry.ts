@@ -95,7 +95,10 @@ export const components: ComponentEntry[] = [
   {
     id: 'card', group: 'base', name: 'Card', file: 'ui/card', exports: ['Card', 'CardHeader', 'CardTitle', 'CardDescription', 'CardContent', 'CardFooter'],
     description: 'Groups related content. The base for the chat cards.',
-    props: { children },
+    props: {
+      variant: { type: 'string', enum: ['default', 'subtle'], default: 'default', description: 'subtle: quieter, closer to the page' },
+      children,
+    },
     a2ui: 'Card',
   },
   {

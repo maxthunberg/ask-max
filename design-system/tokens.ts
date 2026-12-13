@@ -35,7 +35,7 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
     tokens: [
       c('Gray 0', 'gray-0', 'bg', '#ffffff', 'Pure white. Kept in the scale, but not used: 3 is the lightest in use'),
       c('Gray 3', 'gray-3', 'bg', '#fcf6f1', 'Dark mode: headings, text, text on green. Light mode: page'),
-      c('Gray 5', 'gray-5', 'bg', '#f9f1e9', 'Light mode: dialogs'),
+      c('Gray 5', 'gray-5', 'bg', '#f9f1e9', 'Light mode: dialogs, subtle cards'),
       c('Gray 10', 'gray-10', 'bg', '#f0e3d6', 'Light mode: cards, menus'),
       c('Gray 15', 'gray-15', 'bg', '#e4d6c8', 'Light mode: hover, prompt field while typing'),
       c('Gray 20', 'gray-20', 'bg', '#d6cabd', 'Dark mode: running and secondary text. Light mode: pressed'),
@@ -43,7 +43,7 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
       c('Gray 80', 'gray-80', 'bg', '#3a3129', 'Dark mode: pressed. Light mode: running and secondary text'),
       c('Gray 85', 'gray-85', 'bg', '#2e241b', 'Dark mode: hover, prompt field while typing'),
       c('Gray 90', 'gray-90', 'bg', '#20180f', 'Dark mode: cards, menus'),
-      c('Gray 95', 'gray-95', 'bg', '#110c06', 'Dark mode: dialogs. Light mode: text'),
+      c('Gray 95', 'gray-95', 'bg', '#110c06', 'Dark mode: dialogs, subtle cards. Light mode: text'),
       c('Gray 97', 'gray-97', 'bg', '#0b0703', 'Dark mode: page, shadows. Light mode: headings'),
       c('Gray 100', 'gray-100', 'bg', '#000000', 'Pure black. Kept in the scale, but not used: 97 is the darkest in use'),
     ],
@@ -64,6 +64,7 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
     title: 'Surfaces',
     tokens: [
       c('Card', 'card', 'bg', 'var(--color-gray-90)', 'Cards, fields, secondary buttons', 'var(--color-gray-10)'),
+      c('Card subtle', 'card-subtle', 'bg', 'var(--color-gray-95)', 'Quieter cards, closer to the page: <Card variant="subtle">', 'var(--color-gray-5)'),
       c('Muted', 'muted', 'bg', 'var(--color-gray-85)', 'Hover on surfaces', 'var(--color-gray-15)'),
       c('Pressed', 'pressed', 'bg', 'var(--color-gray-80)', 'Surfaces while pressed (:active)', 'var(--color-gray-20)'),
       c('Accent', 'accent', 'bg', 'var(--color-gray-85)', 'Hovered or selected row in menus', 'var(--color-gray-15)'),

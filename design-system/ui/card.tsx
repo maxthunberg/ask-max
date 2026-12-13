@@ -2,15 +2,17 @@ import * as React from "react"
 
 import { cn } from "@/design-system/lib/utils"
 
-// Like the site's chat cards: 12px radius, thin white border, card color.
+// Like the site's chat cards: 12px radius, thin border, card color.
+// subtle: a quieter card, closer to the page (gray-95, gray-5 in light mode)
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "subtle" }
+>(({ className, variant = "default", ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "rounded-lg border border-border bg-card text-card-foreground",
+      "rounded-lg border border-border text-card-foreground",
+      variant === "subtle" ? "bg-card-subtle" : "bg-card",
       className
     )}
     {...props}

@@ -87,7 +87,7 @@ export function SamplePage() {
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {features.map((f) => (
-              <Card key={f.title}>
+              <Card key={f.title} variant="subtle">
                 <CardHeader>
                   <IconTile>{f.icon}</IconTile>
                   <CardTitle>{f.title}</CardTitle>
@@ -173,7 +173,7 @@ export function SamplePage() {
           <Heading size="title">Simple lorem pricing</Heading>
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((p) => (
-              <Card key={p.name} className={p.badge ? "border-primary" : undefined}>
+              <Card key={p.name} variant={p.badge ? "default" : "subtle"} className={p.badge ? "border-primary" : undefined}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle>{p.name}</CardTitle>

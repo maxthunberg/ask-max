@@ -846,6 +846,12 @@ export function Showcase() {
             </ComponentDoc>
 
             <ComponentDoc id="card">
+              <Card variant="subtle" className="w-full max-w-120">
+                <CardHeader>
+                  <CardTitle>Subtle</CardTitle>
+                  <CardDescription>variant="subtle": quieter, closer to the page.</CardDescription>
+                </CardHeader>
+              </Card>
               <Card className="w-full max-w-120">
                 <CardHeader>
                   <CardTitle>Modernising engineering tools</CardTitle>

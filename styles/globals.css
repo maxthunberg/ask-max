@@ -53,6 +53,7 @@
   /* Surfaces */
   --color-card: var(--color-gray-90);            /* Cards, fields, secondary buttons */
   --color-card-foreground: var(--color-foreground);
+  --color-card-subtle: var(--color-gray-95);     /* Quieter cards, closer to the page */
   --color-popover: var(--color-gray-90);         /* Menus, tooltips */
   --color-popover-foreground: var(--color-foreground);
   --color-dialog: var(--color-gray-95);          /* Dialogs and banners above the page */
@@ -153,6 +154,7 @@
   --color-body: var(--color-gray-80);
   --color-muted-foreground: var(--color-gray-80);
   --color-card: var(--color-gray-10);
+  --color-card-subtle: var(--color-gray-5);
   --color-popover: var(--color-gray-10);
   --color-dialog: var(--color-gray-5);
   --color-field-focus: var(--color-gray-15);

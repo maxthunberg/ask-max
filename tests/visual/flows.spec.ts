@@ -282,3 +282,20 @@ test('gray scale studio: dragging changes the page and both examples, Reset puts
   await expect.poll(() => gray3('Example, light mode')).toBe('');
   expect(await page.evaluate(() => localStorage.getItem('askmax-gray-scale'))).toBeNull();
 });
+
+test('gray scale studio: close goes back to where you opened it', async ({ page }) => {
+  // Buttons work once the page has hydrated: retry each step until it does
+  const until = async (act: () => Promise<void>, url: RegExp) =>
+    expect(async () => {
+      await act();
+      await expect(page).toHaveURL(url, { timeout: 1000 });
+    }).toPass();
+
+  await open(page, { url: '/design-system#gray-scale-editor' });
+  await until(() => page.getByRole('button', { name: /Full screen, with examples/ }).click(), /\/design-system\/gray-scale\?from=/);
+  await until(() => page.getByRole('button', { name: 'Close full screen' }).click(), /\/design-system#gray-scale-editor$/);
+
+  // Escape does the same; a from that isn't a path on this site is ignored
+  await page.goto('/design-system/gray-scale?from=https%3A%2F%2Fexample.com');
+  await until(() => page.keyboard.press('Escape'), /\/design-system#gray-scale-editor$/);
+});
