@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/design-system/ui/button';
 import { STUDIO_PATH, useInPreview } from '@/design-system/tools/paths';
@@ -22,11 +22,13 @@ const ColorTesterEditor = dynamic(
 // too, for the fun of it: desktop only, and what a visitor changes stays in
 // their browser. While closed it still puts back the colors you were trying,
 // so they follow you between pages until Reset. Not in the full screen color
-// tester, which has its own controls, and not in its example pages.
+// tester, which has its own controls, and not in its example pages. Not on
+// /design-system either, which has the same controls in its page.
 export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolean }) {
   const [open, setOpen] = useState(false);
   const inPreview = useInPreview();
-  const inStudio = usePathname() === STUDIO_PATH;
+  const pathname = usePathname();
+  const ownControls = pathname === STUDIO_PATH || pathname?.startsWith('/design-system');
 
   useEffect(() => {
     if (inPreview) return;
@@ -45,7 +47,7 @@ export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolea
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  if (inPreview || inStudio) return null;
+  if (inPreview || ownControls) return null;
 
   // Desktop only; in development above the design system link
   const corner = cn('fixed right-4 z-(--z-dev) hidden lg:flex', aboveDevNav ? 'bottom-16' : 'bottom-4');
@@ -87,6 +89,11 @@ export function ColorTesterPanel({ aboveDevNav = false }: { aboveDevNav?: boolea
         </Button>
       </div>
       <ColorTesterEditor />
+      <Button asChild variant="ghost" size="sm" className="self-start">
+        <a href="/design-system">
+          The whole design system <ArrowRight />
+        </a>
+      </Button>
     </div>
   );
 }

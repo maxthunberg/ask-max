@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { Showcase } from './Showcase';
-import { designSystemVisible } from './visible';
 
-// Internal reference page, see visible.ts
+// The design system, public on the site but not linked from its navigation
+// (the color tester panel links here) and kept out of search
 
 export const metadata: Metadata = {
   title: 'Ask Max – Design system',
@@ -11,6 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function DesignSystemPage() {
-  if (!designSystemVisible) notFound();
   return <Showcase />;
 }

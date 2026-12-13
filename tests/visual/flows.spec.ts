@@ -374,6 +374,7 @@ test('color tester on the site: the corner button opens the tabs, the colors sta
   await panel.getByRole('tab', { name: 'Primary' }).click();
   await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
   await expect.poll(primary).toBe('#2266cc');
+  await expect(panel.getByRole('link', { name: 'The whole design system' })).toHaveAttribute('href', '/design-system');
 
   // Escape closes it; the color stays, also after a reload
   await page.keyboard.press('Escape');
@@ -388,4 +389,11 @@ test('color tester on the site: the corner button opens the tabs, the colors sta
   await panel.getByRole('tab', { name: 'Primary' }).click();
   await panel.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(primary).toBe('');
+});
+
+test('the design system is public but out of search, without its own corner button', async ({ page }) => {
+  await open(page, { url: '/design-system' });
+  await expect(page.getByRole('heading', { name: 'Color tester' })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('button', { name: 'Color tester', exact: true })).toHaveCount(0);
 });
