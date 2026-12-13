@@ -18,17 +18,17 @@
      same scale, the tokens below pick different steps (see [data-theme]) */
   --color-gray-*: initial;
   --color-gray-0: #ffffff;
-  --color-gray-3: #fcf7ef;
-  --color-gray-5: #f8f1e8;
-  --color-gray-10: #ede4d9;
-  --color-gray-15: #e1d7cc;
-  --color-gray-20: #d4cbbe;
-  --color-gray-50: #887e71;
-  --color-gray-80: #38322a;
-  --color-gray-85: #2a251f;
-  --color-gray-90: #1d1913;
-  --color-gray-95: #0f0c09;
-  --color-gray-97: #090705;
+  --color-gray-3: #fff6ee;
+  --color-gray-5: #ffefe1;
+  --color-gray-10: #f6e2cf;
+  --color-gray-15: #e9d5c2;
+  --color-gray-20: #dbc8b7;
+  --color-gray-50: #8d7c6d;
+  --color-gray-80: #3d3024;
+  --color-gray-85: #302418;
+  --color-gray-90: #22170d;
+  --color-gray-95: #130b04;
+  --color-gray-97: #0c0603;
   --color-gray-100: #000000;
 
   /* Everything below is the dark mode. Light mode changes some of them in
