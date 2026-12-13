@@ -10,10 +10,6 @@ import type { Translations } from './translations';
 
 const APP_VERSION = 'v1.3.2';
 
-// Light mode isn't finished yet: the toggle stays hidden on the site until it
-// is. Try it on /design-system meanwhile
-const SHOW_THEME_TOGGLE = false;
-
 const openLinkedIn = () => window.open('https://www.linkedin.com/in/maxthunberg', '_blank');
 const openPortfolio = () => window.open('https://maxthunberg.com', '_blank');
 
@@ -71,7 +67,7 @@ export function SiteNav({ labels, translating, onHome, onComingSoon }: SiteNavPr
 
       <div className="flex items-center gap-1">
       {/* Dark or light mode */}
-      {SHOW_THEME_TOGGLE && <ThemeToggle />}
+      <ThemeToggle />
       {/* Hamburger menu button - visible only on mobile */}
       <Button
         variant="ghost"

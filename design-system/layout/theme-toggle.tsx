@@ -7,14 +7,16 @@ import { cn } from "@/design-system/lib/utils"
 import { useTheme } from "@/design-system/theme"
 
 // Switches between dark and light mode. Shows the mode you'd switch to: a sun
-// in dark mode, a moon in light mode. The choice is remembered.
+// in dark mode, a moon in light mode. The choice is remembered. A 20px icon:
+// between the navbar's text (16px) and the menu button (24px), so it doesn't
+// compete with the links.
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggle } = useTheme()
   const toLight = theme === "dark"
   return (
     <Button
       variant="ghost"
-      size="icon-lg"
+      size="icon-md"
       onClick={toggle}
       className={cn("opacity-80 hover:opacity-100", className)}
       aria-label={toLight ? "Switch to light mode" : "Switch to dark mode"}

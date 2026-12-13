@@ -53,7 +53,7 @@ export const components: ComponentEntry[] = [
     description: 'Actions. One primary button per view; the rest secondary, outline or ghost. Pressing changes the color, nothing scales.',
     props: {
       variant: { type: 'string', enum: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'], default: 'default', description: 'default is the primary action' },
-      size: { type: 'string', enum: ['default', 'sm', 'lg', 'icon', 'icon-lg'], default: 'default', description: 'default and icon-lg are 44px, the minimum touch target' },
+      size: { type: 'string', enum: ['default', 'sm', 'lg', 'icon', 'icon-md', 'icon-lg'], default: 'default', description: 'default and icon-lg are 44px, the minimum touch target. Icons are 16px; icon-md 20px, icon-lg 24px' },
       asChild: { type: 'boolean', description: 'Render the child (like a link) with button styling', default: false },
       disabled, onClick, children,
     },

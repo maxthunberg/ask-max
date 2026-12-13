@@ -799,6 +799,12 @@ export function Showcase() {
                 <Button size="icon" aria-label="Info">
                   <Info />
                 </Button>
+                <Button size="icon-md" variant="ghost" aria-label="Info, medium icon">
+                  <Info />
+                </Button>
+                <Button size="icon-lg" variant="ghost" aria-label="Info, large icon">
+                  <Info />
+                </Button>
               </div>
             </ComponentDoc>
 

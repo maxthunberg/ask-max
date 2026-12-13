@@ -28,6 +28,8 @@ const buttonVariants = cva(
         sm: "h-9 px-3",
         lg: "h-12 px-5 text-base",
         icon: "h-10 w-10",
+        // 20px icon, between the text and the menu button: the theme toggle
+        "icon-md": "h-10 w-10 [&_svg]:size-5",
         // 44px touch target with a 24px icon, like the menu button
         "icon-lg": "h-11 w-11 [&_svg]:size-6",
       },
