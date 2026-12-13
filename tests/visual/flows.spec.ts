@@ -262,7 +262,7 @@ test('gray scale studio: dragging changes the page and both examples, Reset puts
   const light = page.frameLocator('iframe[title="Example, light mode"]');
   await expect(light.getByRole('heading', { level: 1 })).toBeVisible();
 
-  const thumb = page.getByRole('slider', { name: 'Saturation gray-3' });
+  const thumb = page.getByRole('slider', { name: 'Opacity gray-3' });
   await thumb.focus();
   await page.keyboard.press('End'); // 100%
   await expect.poll(() => gray3('')).not.toBe('');
@@ -271,7 +271,7 @@ test('gray scale studio: dragging changes the page and both examples, Reset puts
   await expect.poll(() => gray3('Example, light mode')).toBe(value);
   expect(await page.evaluate(() => (document.querySelector('iframe[title="Example, light mode"]') as HTMLIFrameElement).contentDocument!.documentElement.dataset.theme)).toBe('light');
   // Pairs move together: 97 followed 3
-  await expect(page.getByRole('slider', { name: 'Saturation gray-97' })).toHaveAttribute('aria-valuenow', '100');
+  await expect(page.getByRole('slider', { name: 'Opacity gray-97' })).toHaveAttribute('aria-valuenow', '100');
 
   // One mode at a time
   await page.getByRole('button', { name: 'Light', exact: true }).click();

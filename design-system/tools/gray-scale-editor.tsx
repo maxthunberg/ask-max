@@ -22,8 +22,10 @@ import {
   type TunableStep,
 } from "./gray-scale"
 
-// Try the gray scale live: one hue for all steps (the color wheel, 0-360) and
-// a saturation per step, like Figma's HSB picker. The page you're on changes
+// Try the gray scale live, the way it's done in Figma: a color layer (hue on
+// the color wheel, 0-360, and saturation) over each neutral gray in blend
+// mode Color, at an opacity per step (see gray-scale.ts). Only the color
+// changes, never the lightness. The page you're on changes
 // as you drag. The settings are kept in this browser until Reset; Copy gives
 // them to paste into styles/globals.css (or to send on).
 //
@@ -59,11 +61,12 @@ export function useGrayScale() {
 
   const current = settings ?? GRAY_SCALE_DEFAULTS
   const setHue = (hue: number) => setSettings({ ...current, hue })
-  const setSaturation = (step: TunableStep, value: number) => {
-    const saturation = { ...current.saturation, [step]: value }
+  const setSaturation = (saturation: number) => setSettings({ ...current, saturation })
+  const setOpacity = (step: TunableStep, value: number) => {
+    const opacity = { ...current.opacity, [step]: value }
     const pair = GRAY_PAIRS[step]
-    if (linked && pair) saturation[pair] = value
-    setSettings({ ...current, saturation })
+    if (linked && pair) opacity[pair] = value
+    setSettings({ ...current, opacity })
   }
   const reset = () => {
     applyGrayScale(document, null)
@@ -71,13 +74,13 @@ export function useGrayScale() {
     setSettings(null)
   }
 
-  return { settings, current, linked, setLinked, setHue, setSaturation, reset }
+  return { settings, current, linked, setLinked, setHue, setSaturation, setOpacity, reset }
 }
 
 type GrayScaleState = ReturnType<typeof useGrayScale>
 
 export function GrayScaleControls({ state }: { state: GrayScaleState }) {
-  const { current, settings, linked, setLinked, setHue, setSaturation, reset } = state
+  const { current, settings, linked, setLinked, setHue, setSaturation, setOpacity, reset } = state
   const [copied, setCopied] = useState<"values" | "css" | null>(null)
   const scale = grayScale(current)
 
@@ -102,6 +105,20 @@ export function GrayScaleControls({ state }: { state: GrayScaleState }) {
         <Slider variant="hue" value={[current.hue]} min={0} max={360} step={1} onValueChange={([hue]) => setHue(hue)} aria-label="Hue" />
       </div>
 
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 font-semibold">
+            <span className="h-4 w-4 rounded-full border border-border" style={{ background: hsbToHex(current.hue, current.saturation, 100) }} />
+            Saturation
+          </span>
+          <span className="text-subtle-foreground">{current.saturation}%</span>
+        </div>
+        <Slider value={[current.saturation]} min={0} max={100} step={1} onValueChange={([s]) => setSaturation(s)} aria-label="Saturation" />
+        <span className="text-subtle-foreground">
+          The color layer, laid over each gray in blend mode Color. Below: its opacity per step.
+        </span>
+      </div>
+
       <label className="flex items-center gap-2">
         <Checkbox checked={linked} onCheckedChange={(v) => setLinked(v === true)} />
         Move pairs together (3 and 97, 5 and 95 …)
@@ -115,16 +132,16 @@ export function GrayScaleControls({ state }: { state: GrayScaleState }) {
               <div className="flex justify-between gap-2">
                 <span className="font-semibold">gray-{step}</span>
                 <span className="text-subtle-foreground">
-                  {current.saturation[step]}% · <code>{scale[step]}</code>
+                  {current.opacity[step]}% · <code>{scale[step]}</code>
                 </span>
               </div>
               <Slider
-                value={[current.saturation[step]]}
+                value={[current.opacity[step]]}
                 min={0}
                 max={100}
                 step={1}
-                onValueChange={([v]) => setSaturation(step, v)}
-                aria-label={`Saturation gray-${step}`}
+                onValueChange={([v]) => setOpacity(step, v)}
+                aria-label={`Opacity gray-${step}`}
               />
             </div>
           </div>

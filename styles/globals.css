@@ -14,24 +14,26 @@
   --font-sans: 'Gunilla Sans', system-ui, sans-serif;
 
   /* Gray scale. The step is how dark it is: gray-0 is white, gray-100 black.
-     Orange toward both ends, set like Figma HSB: brightness 100 - step, hue
-     30, saturation 15/12/10/8/6% from the ends in, 4% at 50. The editor on
+     Orange toward both ends, built like in Figma: a neutral gray with an
+     orange layer on top (hue 30, saturation 100) in blend mode Color, so each
+     step keeps its lightness. Layer opacity 50/30/15/12/10% from the ends in,
+     5% at 50. The editor on
      /design-system#gray-scale-editor sets these (design-system/tools/gray-scale.ts). Every background
      comes from here. Both modes use the same scale, the tokens below pick
      different steps (see [data-theme]) */
   --color-gray-*: initial;
   --color-gray-0: #ffffff;
-  --color-gray-3: #f7e5d2;
-  --color-gray-5: #f2e4d5;
-  --color-gray-10: #e6dacf;
-  --color-gray-15: #d9d0c7;
-  --color-gray-20: #ccc6c0;
-  --color-gray-50: #807d7a;
-  --color-gray-80: #333130;
-  --color-gray-85: #262523;
-  --color-gray-90: #1a1817;
-  --color-gray-95: #0d0c0b;
-  --color-gray-97: #080707;
+  --color-gray-3: #fbf6f2;
+  --color-gray-5: #f6f1ed;
+  --color-gray-10: #e9e5e0;
+  --color-gray-15: #ddd8d2;
+  --color-gray-20: #d1cbc4;
+  --color-gray-50: #847e79;
+  --color-gray-80: #36322e;
+  --color-gray-85: #292622;
+  --color-gray-90: #1c1916;
+  --color-gray-95: #0f0c09;
+  --color-gray-97: #0a0704;
   --color-gray-100: #000000;
 
   /* Everything below is the dark mode. Light mode changes some of them in
@@ -61,7 +63,7 @@
   --color-accent-foreground: var(--color-foreground);
 
   /* Brand */
-  --color-primary: #1d7549;             /* Primary actions. Dark enough for gray-3 text (4.6:1) */
+  --color-primary: #1f7a4d;             /* Primary actions. gray-3 text on it: 5:1 */
   --color-primary-hover: #1a6942;
   --color-primary-active: #155737;
   --color-primary-foreground: var(--color-gray-3);
@@ -162,7 +164,7 @@
   --color-link: #1a6942;
   --color-destructive: #b42318;
   --color-destructive-foreground: var(--color-gray-3);
-  --color-ring: #1d7549;
+  --color-ring: #1f7a4d;
   --color-gold: #b8901c;
 }
 

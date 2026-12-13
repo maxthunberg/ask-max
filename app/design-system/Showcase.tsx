@@ -676,7 +676,7 @@ export function Showcase() {
           <Section
             id="gray-scale-editor"
             title="Gray scale editor"
-            intro="One hue for the whole scale and a saturation per step, like Figma's HSB picker: brightness is 100 minus the step. This page and the previews change as you drag, and the scale follows you to other pages until Reset. Copy CSS gives the lines for styles/globals.css."
+            intro="Like in Figma: each step is a neutral gray with a color layer on top in blend mode Color, at an opacity per step. The color changes, the lightness never does. This page and the previews change as you drag, and the scale follows you to other pages until Reset. Copy CSS gives the lines for styles/globals.css."
           >
             <GrayScaleEditor />
           </Section>
