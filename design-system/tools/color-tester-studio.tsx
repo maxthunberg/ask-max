@@ -216,6 +216,7 @@ function ColorGroupControls({
 }
 
 function CopyAndReset({ values, css, onReset, canReset }: { values: string; css: string; onReset: () => void; canReset: boolean }) {
+  // Reset puts everything back: gray scale and colors
   const [copied, setCopied] = useState<"values" | "css" | null>(null)
   const copy = (what: "values" | "css") =>
     navigator.clipboard.writeText(what === "values" ? values : css).then(() => {
@@ -231,7 +232,7 @@ function CopyAndReset({ values, css, onReset, canReset }: { values: string; css:
         {copied === "css" ? <Check /> : <Copy />} {copied === "css" ? "Copied" : "Copy CSS"}
       </Button>
       <Button variant="ghost" size="sm" onClick={onReset} disabled={!canReset}>
-        <RotateCcw /> Reset
+        <RotateCcw /> Reset all
       </Button>
     </div>
   )
@@ -246,6 +247,14 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
   const backgrounds = { dark: scale[97], light: scale[3] }
   const ends = textEnds(gray.current)
   const changedColors = Object.keys(colors.overrides).length > 0
+  // One Reset for everything, whichever tab it's pressed in
+  const resetAll = {
+    onReset: () => {
+      gray.reset()
+      colors.reset()
+    },
+    canReset: !!gray.settings || changedColors,
+  }
 
   return (
     <Tabs defaultValue="gray">
@@ -256,7 +265,7 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
         ))}
       </TabsList>
       <TabsContent value="gray" className="pt-4">
-        <GrayScaleControls state={gray} />
+        <GrayScaleControls state={gray} resetAll={resetAll} />
       </TabsContent>
       {COLOR_GROUPS.map((g) => (
         <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
@@ -264,8 +273,8 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
           <CopyAndReset
             values={colorOverridesSummary(colors.overrides, ends)}
             css={colorOverridesCss(colors.overrides, ends)}
-            onReset={colors.reset}
-            canReset={changedColors}
+            onReset={resetAll.onReset}
+            canReset={resetAll.canReset}
           />
         </TabsContent>
       ))}

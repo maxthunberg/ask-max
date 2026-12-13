@@ -66,7 +66,14 @@ export function useGrayScale() {
 
 type GrayScaleState = ReturnType<typeof useGrayScale>
 
-export function GrayScaleControls({ state }: { state: GrayScaleState }) {
+// resetAll: one Reset for the whole color tester, gray scale and colors
+export function GrayScaleControls({
+  state,
+  resetAll,
+}: {
+  state: GrayScaleState
+  resetAll?: { onReset: () => void; canReset: boolean }
+}) {
   const { current, settings, linked, setLinked, setHue, setSaturation, setOpacity, reset } = state
   const [copied, setCopied] = useState<"values" | "css" | null>(null)
   const scale = grayScale(current)
@@ -142,8 +149,8 @@ export function GrayScaleControls({ state }: { state: GrayScaleState }) {
         <Button variant="secondary" size="sm" onClick={() => copy("css")}>
           {copied === "css" ? <Check /> : <Copy />} {copied === "css" ? "Copied" : "Copy CSS"}
         </Button>
-        <Button variant="ghost" size="sm" onClick={reset} disabled={!settings}>
-          <RotateCcw /> Reset
+        <Button variant="ghost" size="sm" onClick={resetAll?.onReset ?? reset} disabled={!(resetAll?.canReset ?? settings)}>
+          <RotateCcw /> {resetAll ? "Reset all" : "Reset"}
         </Button>
       </div>
     </div>

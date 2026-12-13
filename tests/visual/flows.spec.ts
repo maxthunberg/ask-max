@@ -396,3 +396,28 @@ test('the design system is public but out of search, without its own corner butt
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('button', { name: 'Color tester', exact: true })).toHaveCount(0);
 });
+
+test('color tester: one Reset puts back the gray scale and the colors, from any tab', async ({ page }) => {
+  await open(page);
+  const vars = () =>
+    page.evaluate(() => [
+      document.documentElement.style.getPropertyValue('--color-primary'),
+      document.documentElement.style.getPropertyValue('--color-gray-3'),
+    ]);
+  const panel = page.getByRole('dialog', { name: 'Color tester' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Color tester' }).click();
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel.getByRole('tab', { name: 'Primary' }).click();
+  await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#cc2277');
+  await panel.getByRole('tab', { name: 'Gray scale' }).click();
+  await panel.getByRole('slider', { name: 'Opacity gray-3' }).focus();
+  await page.keyboard.press('End');
+  await expect.poll(async () => (await vars()).every(Boolean)).toBe(true);
+
+  // Reset in the gray scale tab takes the primary color back too
+  await panel.getByRole('button', { name: 'Reset all' }).click();
+  await expect.poll(vars).toEqual(['', '']);
+  await expect(panel.getByRole('button', { name: 'Reset all' })).toBeDisabled();
+});
