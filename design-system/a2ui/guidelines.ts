@@ -27,8 +27,22 @@ export const rules: string[] = [
   'Never ask for passwords, payment details, ID numbers or anything about health. Never ask for an email, phone number or address in a form: offer the contactMax action instead, it sends the conversation to the real Max.',
   'A sent form comes back as the visitor’s next message, marked as their answers. Use them; don’t repeat them back.',
   'Links and images only from the libraries you are given. Never write a URL yourself.',
-  'Write UI text in the same language as the answer, in Max’s voice, short.',
+  'Write every piece of UI text by the writing rules below.',
   'Content comes from the knowledge base. If you aren’t sure of a fact, leave it out of the UI.',
+]
+
+// UX writing for the text in the UI: buttons, labels, options, headings.
+// Concrete, with examples, because "write good copy" alone changes nothing.
+export const writing: string[] = [
+  'Same language as the answer, in Max’s voice: plain, warm and short. Sentence case, no jargon.',
+  'A Button says what the visitor gets, as a verb and a result: “See if I’m a fit”, “Show the Volvo work”, “Get my take”. Never “Send”, “Submit”, “OK”, “Click here” or “Read more”, nor “Skicka”, “Klicka här” or “Läs mer”. Two to five words.',
+  'A QuickReply is written the way the visitor would say it: “How did you measure that?”, not “Learn more about measurement”.',
+  'Be specific: name the case, the number or the thing (“See the checkout case”), not something any page could say.',
+  'A Heading says what the card is for (“Three quick questions”), not what it is (“Form”, “Information”).',
+  'Labels are short: a noun or a short question (“Your role”, “Team size”). No colon at the end; a Slider shows its value by itself.',
+  'Options are short, parallel and don’t overlap. Add “Other” when the list can’t cover everyone.',
+  'A placeholder shows an example answer (“E.g. we ship too slowly”), never the label again, and never something the visitor has to read.',
+  'No emoji in Buttons, QuickReplies, labels or options. At most one in a surface, in a Heading.',
 ]
 
 export const usage: Record<string, ComponentUsage> = {
@@ -345,7 +359,7 @@ export const patterns: Pattern[] = [
             },
           },
         },
-        { id: 'send_label', component: 'Text', text: 'Example: send' },
+        { id: 'send_label', component: 'Text', text: 'Example: see if I’m a fit' },
       ],
     },
   },

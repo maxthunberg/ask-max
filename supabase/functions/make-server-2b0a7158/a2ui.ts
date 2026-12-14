@@ -213,7 +213,7 @@ export function agentUiPrompt(guide: unknown, links: LibraryLink[]): string {
   return `
 
 === UI IN ANSWERS (A2UI) ===
-You can add a small piece of UI under your answer, built from the components in the guide below. Follow its rules. Use one of its patterns when one fits; when none does, build your own from the same components and rules. Most answers need no UI: then "ui" is null.
+You can add a small piece of UI under your answer, built from the components in the guide below. Follow its rules, and word every button, label, option and heading by its "writing" rules. Use one of its patterns when one fits; when none does, build your own from the same components and rules. Most answers need no UI: then "ui" is null.
 
 Answer with JSON only, in this shape:
 {"message": "your answer, as you would normally write it", "pattern": "the pattern id you used, or \"custom\"", "ui": null or [components]}

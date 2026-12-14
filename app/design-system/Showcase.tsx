@@ -8,7 +8,7 @@ import {
 } from '@/design-system/tokens';
 import { components, groups, type ComponentEntry } from '@/design-system/registry';
 import { applyMessages, catalog, catalogEntries, SurfaceView, useA2ui } from '@/design-system/a2ui';
-import { patterns, rules, usage, type Availability, type Pattern } from '@/design-system/a2ui/guidelines';
+import { patterns, rules, usage, writing, type Availability, type Pattern } from '@/design-system/a2ui/guidelines';
 import { examples } from '@/design-system/a2ui/examples';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/design-system/ui/context-menu';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/design-system/ui/sheet';
@@ -482,6 +482,13 @@ function Guidelines() {
         <ol className="flex max-w-2xl list-decimal flex-col gap-1.5 pl-5">
           {rules.map((rule) => <li key={rule}><Text size="sm">{rule}</Text></li>)}
         </ol>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Heading size="subtitle">Writing</Heading>
+        <Text size="sm" tone="muted" className="max-w-2xl">How the agent words buttons, quick replies, labels, options and headings.</Text>
+        <ul className="flex max-w-2xl list-disc flex-col gap-1.5 pl-5">
+          {writing.map((line) => <li key={line}><Text size="sm">{line}</Text></li>)}
+        </ul>
       </div>
       <div className="flex flex-col gap-3">
         <Heading size="subtitle">Patterns</Heading>

@@ -6,7 +6,7 @@
 
 import { ACTION_LIMITS, AGENT_ACTIONS } from './actions'
 import { catalog, CATALOG_ID } from './catalog'
-import { patterns, rules, usage } from './guidelines'
+import { patterns, rules, usage, writing } from './guidelines'
 import { A2UI_VERSION } from './types'
 
 export function buildAgentGuide() {
@@ -15,6 +15,8 @@ export function buildAgentGuide() {
     catalogId: CATALOG_ID,
     version: A2UI_VERSION,
     rules,
+    // How to word buttons, labels, options and headings
+    writing,
     // What Buttons and QuickReplies may do: nothing else gets through
     actions: AGENT_ACTIONS,
     actionLimits: { userMessage: ACTION_LIMITS.userMessage, fields: ACTION_LIMITS.fields },

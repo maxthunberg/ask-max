@@ -460,7 +460,11 @@ export const catalogEntries: CatalogEntry[] = [
       const current = Number(value ?? min)
       return (
         <div className="flex w-full max-w-sm flex-col gap-3">
-          {api.str('label') && <Label>{api.str('label')}: {current}</Label>}
+          {/* The value sits apart from the label, so "Team size?" never reads "Team size?: 8" */}
+          <div className="flex items-baseline justify-between gap-3">
+            {api.str('label') && <Label>{api.str('label')}</Label>}
+            <Text size="sm" className="ml-auto font-medium tabular-nums">{current}</Text>
+          </div>
           <Slider
             value={[current]}
             min={min}
