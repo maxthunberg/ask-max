@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Bell, Layers, Search, Shield, Sparkles, Zap } from "lucide-react"
+import { ArrowRight, Bell, CircleCheck, Info, Layers, Search, Shield, Sparkles, TriangleAlert, Zap } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/design-system/ui/alert"
 import { Badge } from "@/design-system/ui/badge"
@@ -164,6 +164,31 @@ export function SamplePage() {
               <AlertTitle>Dolor went wrong</AlertTitle>
               <AlertDescription>Nam libero tempore, cum soluta nobis est eligendi.</AlertDescription>
             </Alert>
+            <Alert variant="warning">
+              <TriangleAlert />
+              <AlertTitle>Sit amet needs care</AlertTitle>
+              <AlertDescription>Omnis voluptas assumenda est, omnis dolor repellendus.</AlertDescription>
+            </Alert>
+            <Alert variant="info">
+              <Info />
+              <AlertTitle>Consectetur, worth knowing</AlertTitle>
+              <AlertDescription>Et harum quidem rerum facilis est et expedita distinctio.</AlertDescription>
+            </Alert>
+            <Alert variant="success">
+              <CircleCheck />
+              <AlertTitle>Adipiscing is done</AlertTitle>
+              <AlertDescription>Nam libero tempore, cum soluta nobis est eligendi optio.</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="destructive">Error</Badge>
+              <Badge variant="warning">Warning</Badge>
+              <Badge variant="info">Info</Badge>
+              <Badge variant="success">Success</Badge>
+              <Badge variant="destructive" subtle>Error</Badge>
+              <Badge variant="warning" subtle>Warning</Badge>
+              <Badge variant="info" subtle>Info</Badge>
+              <Badge variant="success" subtle>Success</Badge>
+            </div>
             <LinkCard href="https://example.com" target="_blank" rel="noopener noreferrer" title="Example link" description="Ut aut reiciendis voluptatibus maiores" meta="example.com" icon="📁" />
           </div>
         </section>

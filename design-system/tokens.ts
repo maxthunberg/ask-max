@@ -86,7 +86,11 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
   {
     title: 'Feedback and lines',
     tokens: [
-      c('Destructive', 'destructive', 'text', '#ff9a9a', 'Errors, irreversible actions', '#b42318'),
+      c('Error', 'error', 'text', '#ff9a9a', 'Errors: something went wrong', '#b42318'),
+      c('Warning', 'warning', 'text', '#f5b056', 'Needs care before going on', '#9a4d00'),
+      c('Info', 'info', 'text', '#8cc4ff', 'Neutral notices worth knowing', '#1d5fa8'),
+      c('Success', 'success', 'text', '#7dd69a', 'Something went well, is done or saved', '#17703a'),
+      c('Destructive', 'destructive', 'text', 'var(--color-error)', 'Irreversible actions, like delete. The error color'),
       c('Border', 'border', 'border', 'color-mix(in srgb, var(--color-foreground) 20%, transparent)', 'Card and button outlines'),
       c('Border subtle', 'border-subtle', 'border', 'color-mix(in srgb, var(--color-foreground) 10%, transparent)', 'Dividers'),
       c('Border guide', 'border-guide', 'border', 'color-mix(in srgb, var(--color-foreground) 15%, transparent)', 'Dashed guide lines around the page'),

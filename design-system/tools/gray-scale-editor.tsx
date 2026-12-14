@@ -60,7 +60,7 @@ export function useGrayScale() {
     saveGrayScale(null)
     setSettings(null)
   }
-  // A whole scale at once, like a favorite. null: back to the CSS
+  // A whole scale at once, like an example. null: back to the CSS
   const load = (next: GrayScaleSettings | null) => (next ? setSettings(next) : reset())
 
   return { settings, current, linked, setLinked, setHue, setSaturation, setOpacity, reset, load }

@@ -63,7 +63,7 @@ export const components: ComponentEntry[] = [
     id: 'badge', group: 'base', name: 'Badge', file: 'ui/badge', exports: ['Badge'],
     description: 'Short labels and tags. Each color comes solid or subtle (tinted, like the Beta tag), in two sizes.',
     props: {
-      variant: { type: 'string', enum: ['default', 'secondary', 'highlight', 'destructive', 'outline'], default: 'default', description: 'Color' },
+      variant: { type: 'string', enum: ['default', 'secondary', 'highlight', 'destructive', 'warning', 'info', 'success', 'outline'], default: 'default', description: 'Color. destructive is the error color' },
       subtle: { type: 'boolean', default: false, description: 'Colored text on a faint tint instead of a solid fill' },
       size: { type: 'string', enum: ['sm', 'md'], default: 'sm', description: 'sm for status in cards, md inline with 14-16px text' },
       children,
@@ -214,7 +214,7 @@ export const components: ComponentEntry[] = [
     id: 'alert', group: 'base', name: 'Alert', file: 'ui/alert', exports: ['Alert', 'AlertTitle', 'AlertDescription'],
     description: 'Message about the state of the page or a task. Size sm is the one-line notice under the prompt field.',
     props: {
-      variant: { type: 'string', enum: ['default', 'destructive', 'highlight'], default: 'default', description: 'default info, destructive errors, highlight something going on (listening)' },
+      variant: { type: 'string', enum: ['default', 'destructive', 'warning', 'info', 'success', 'highlight'], default: 'default', description: 'default a quiet notice, destructive errors, warning needs care, info worth knowing, success went well, highlight something going on (listening)' },
       size: { type: 'string', enum: ['default', 'sm'], default: 'default', description: 'sm: one line with the icon inline' },
       children,
     },

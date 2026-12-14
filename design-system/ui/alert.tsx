@@ -11,6 +11,9 @@ const alertVariants = cva(
         default: "border-border bg-card text-foreground [&>svg]:text-link",
         destructive:
           "border-destructive/50 bg-destructive/10 text-destructive [&>svg]:text-destructive",
+        warning: "border-warning/50 bg-warning/10 text-warning [&>svg]:text-warning",
+        info: "border-info/50 bg-info/10 text-info [&>svg]:text-info",
+        success: "border-success/50 bg-success/10 text-success [&>svg]:text-success",
         // Something is happening, like listening for voice input
         highlight:
           "border-highlight/30 bg-highlight/10 text-foreground [&>svg]:text-highlight",

@@ -17,7 +17,7 @@ const ColorTesterEditor = dynamic(
   { ssr: false, loading: () => <p className="text-xs text-muted-foreground">Loading…</p> },
 );
 
-// The color tester (gray scale, primary and support colors) in a floating
+// The color tester (gray scale, primary, support and other colors) in a floating
 // panel, opened from a button in the bottom right corner. On the live site
 // too, for the fun of it: desktop only, and what a visitor changes stays in
 // their browser. While closed it still puts back the colors you were trying,

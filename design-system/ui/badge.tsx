@@ -14,6 +14,9 @@ const badgeVariants = cva(
         secondary: "bg-foreground/10 text-foreground",
         highlight: "bg-highlight text-highlight-foreground",
         destructive: "bg-destructive text-destructive-foreground",
+        warning: "bg-warning text-warning-foreground",
+        info: "bg-info text-info-foreground",
+        success: "bg-success text-success-foreground",
         outline: "border border-border text-muted-foreground",
       },
       subtle: {
@@ -32,6 +35,9 @@ const badgeVariants = cva(
       { variant: "secondary", subtle: true, className: "bg-foreground/5 text-muted-foreground" },
       { variant: "highlight", subtle: true, className: "bg-highlight/15 text-highlight" },
       { variant: "destructive", subtle: true, className: "bg-destructive/15 text-destructive" },
+      { variant: "warning", subtle: true, className: "bg-warning/15 text-warning" },
+      { variant: "info", subtle: true, className: "bg-info/15 text-info" },
+      { variant: "success", subtle: true, className: "bg-success/15 text-success" },
     ],
     defaultVariants: {
       variant: "default",

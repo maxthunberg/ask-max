@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AudioLines, Bold, BookOpen, Brain, Check, Copy, Info, Italic, Menu, MicOff, RotateCcw, TriangleAlert, Underline } from 'lucide-react';
+import { AudioLines, Bold, BookOpen, Brain, Check, CircleCheck, Copy, Info, Italic, Menu, MicOff, RotateCcw, TriangleAlert, Underline } from 'lucide-react';
 
 import {
   colorGroups, containers, durations, easing, fontSizes, fontWeights, radii, shadows, spacing, typeScale, zIndex,
@@ -678,7 +678,7 @@ export function Showcase() {
           <Section
             id="color-tester"
             title="Color tester"
-            intro="Try the gray scale, primary and support colors. The gray scale is built like in Figma: each step is a neutral gray with a color layer on top in blend mode Color, at an opacity per step, so the color changes and the lightness never does. Primary and support colors show their contrast. This page changes as you go, and the colors follow you to other pages until Reset. Full screen shows an example site in dark and light mode. Copy CSS gives the lines for styles/globals.css."
+            intro="Try the gray scale, primary, support (error, warning, info, success) and other colors. The gray scale is built like in Figma: each step is a neutral gray with a color layer on top in blend mode Color, at an opacity per step, so the color changes and the lightness never does. Primary and support colors show their contrast. This page changes as you go, and the colors follow you to other pages until Reset. Full screen shows an example site in dark and light mode. Copy CSS gives the lines for styles/globals.css."
           >
             <ColorTesterEditor />
           </Section>
@@ -820,6 +820,9 @@ export function Showcase() {
                     <Badge variant="secondary" subtle={subtle}>Secondary</Badge>
                     <Badge variant="highlight" subtle={subtle}>Beta</Badge>
                     <Badge variant="destructive" subtle={subtle}>Error</Badge>
+                    <Badge variant="warning" subtle={subtle}>Warning</Badge>
+                    <Badge variant="info" subtle={subtle}>Info</Badge>
+                    <Badge variant="success" subtle={subtle}>Success</Badge>
                     {!subtle && <Badge variant="outline">Outline</Badge>}
                   </div>
                 ))}
@@ -1114,6 +1117,21 @@ export function Showcase() {
                 <TriangleAlert className="h-4 w-4" />
                 <AlertTitle>Something went wrong</AlertTitle>
                 <AlertDescription>The message didn&apos;t send. Try again in a moment.</AlertDescription>
+              </Alert>
+              <Alert variant="warning" className="max-w-lg">
+                <TriangleAlert className="h-4 w-4" />
+                <AlertTitle>Long conversation</AlertTitle>
+                <AlertDescription>Answers may get slower. Start a new one if it drags.</AlertDescription>
+              </Alert>
+              <Alert variant="info" className="max-w-lg">
+                <Info className="h-4 w-4" />
+                <AlertTitle>New sources added</AlertTitle>
+                <AlertDescription>Digital Max now knows about the latest projects.</AlertDescription>
+              </Alert>
+              <Alert variant="success" className="max-w-lg">
+                <CircleCheck className="h-4 w-4" />
+                <AlertTitle>Message sent</AlertTitle>
+                <AlertDescription>Max gets it by email and answers within a few days.</AlertDescription>
               </Alert>
               <div className="flex w-full max-w-lg flex-col gap-2">
                 <Alert variant="highlight" size="sm" role="status">

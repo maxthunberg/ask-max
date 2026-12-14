@@ -15,7 +15,7 @@ import {
   textVar,
 } from '../../design-system/tools/color-tester';
 import { GRAY_SCALE_DEFAULTS, grayScale } from '../../design-system/tools/gray-scale';
-import { PRESETS, isPresetActive } from '../../design-system/tools/presets';
+import { PRESETS, isPresetActive, nextExampleName, parseSavedExamples } from '../../design-system/tools/presets';
 
 const css = readFileSync(join(__dirname, '../../styles/globals.css'), 'utf8');
 const byKey = (key: string) => TESTER_COLORS.find((c) => c.key === key)!;
@@ -64,7 +64,7 @@ test('text on a color: light on dark colors, dark on light ones, whichever has m
   expect(light.ratio).toBeCloseTo(Math.min(...['#7fd4a3', '#5fbf88', '#3f9c66'].map((c) => contrastRatio(ends.dark, c))), 5);
 });
 
-test('the CSS follows the rule: text on primary, highlight and destructive is the gray with the most contrast, at least 4.5:1', () => {
+test('the CSS follows the rule: text on primary, highlight and the feedback colors is the gray with the most contrast, at least 4.5:1', () => {
   const lightBlock = css.slice(css.indexOf(':root[data-theme="light"]'));
   const ends = textEnds();
   for (const entry of TEXT_ON) {
@@ -92,7 +92,7 @@ test('hover and active follow primary, away from its text, so their contrast onl
   }
 });
 
-test('Max’s favorites: Current first and as in the CSS, Lemon and magenta gives its exact colors', () => {
+test('Examples: Current first and as in the CSS, Lemon and magenta gives its exact colors', () => {
   expect(PRESETS[0]).toMatchObject({ id: 'current', gray: null, colors: {} });
   expect(isPresetActive(PRESETS[0], null, {})).toBe(true);
   expect(isPresetActive(PRESETS[0], GRAY_SCALE_DEFAULTS, {})).toBe(true);
@@ -110,7 +110,7 @@ test('Max’s favorites: Current first and as in the CSS, Lemon and magenta give
   expect(isPresetActive(favorite, null, favorite.colors)).toBe(false);
 });
 
-test('Max’s favorites: Blue and teal gives its exact colors, dark text on its primary', () => {
+test('Examples: Blue and teal gives its exact colors, dark text on its primary', () => {
   const favorite = PRESETS.find((p) => p.id === 'blue-teal')!;
   expect(PRESETS.map((p) => p.id)).toEqual(['current', 'lemon-magenta', 'blue-teal']);
   expect(grayScale(favorite.gray!)).toMatchObject({
@@ -124,4 +124,16 @@ test('Max’s favorites: Blue and teal gives its exact colors, dark text on its 
   const text = textOn(TEXT_ON[0], 'dark', favorite.colors, ends);
   expect(text.end).toBe('dark');
   expect(text.ratio).toBeCloseTo(10.7, 1);
+});
+
+test('Examples you add: only what fits is read back, and a new one gets a name not in use', () => {
+  const ok = { id: 'saved-1', name: 'Mine', gray: PRESETS[1].gray, colors: { primary: { dark: '#123456' } } };
+  const plain = { id: 'saved-2', name: 'Plain', gray: null, colors: {} };
+  expect(parseSavedExamples([ok, plain])).toEqual([ok, plain]);
+  expect(parseSavedExamples(null)).toEqual([]);
+  expect(parseSavedExamples({ ok })).toEqual([]);
+  expect(parseSavedExamples([ok, { id: 3, name: 'x', gray: null, colors: {} }, { ...ok, gray: { hue: 1 } }, { ...ok, colors: [] }, null])).toEqual([ok]);
+
+  expect(nextExampleName([])).toBe('My example 1');
+  expect(nextExampleName([{ ...plain, name: 'My example 1' }, { ...plain, name: 'My example 3' }])).toBe('My example 2');
 });

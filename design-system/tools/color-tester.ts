@@ -1,4 +1,4 @@
-// The color tester's other colors: primary and support. Each is a token from
+// The color tester's other colors: primary, support (feedback) and other. Each is a token from
 // design-system/tokens.ts with a dark mode value and, when it differs, a
 // light mode value. Overrides are what you've changed; the rest stays as in
 // styles/globals.css. No React here, so the tester and tests can share it.
@@ -33,21 +33,28 @@ function tester(key: string, contrast: TesterColor["contrast"], minContrast = 4.
   return { key, name: t.name, usage: t.usage, dark: t.value, light: t.light, contrast, minContrast }
 }
 
-export const COLOR_GROUPS: { id: "primary" | "support"; title: string; colors: TesterColor[] }[] = [
+export const COLOR_GROUPS: { id: "primary" | "support" | "other"; title: string; colors: TesterColor[] }[] = [
   {
     id: "primary",
     title: "Primary",
     colors: [tester("primary", "text-on"), tester("primary-hover", "text-on"), tester("primary-active", "text-on"), tester("ring", "on-page", 3)],
   },
   {
+    // Feedback: what went wrong, needs care, is worth knowing or went well
     id: "support",
     title: "Support",
     colors: [
-      tester("highlight", "on-page"),
-      tester("link", "on-page"),
-      tester("destructive", "on-page"),
-      tester("signal", "on-page", 3),
+      tester("error", "on-page"),
+      tester("warning", "on-page"),
+      tester("info", "on-page"),
+      tester("success", "on-page"),
     ],
+  },
+  {
+    // The rest: highlight, links and the light along the cables
+    id: "other",
+    title: "Other",
+    colors: [tester("highlight", "on-page"), tester("link", "on-page"), tester("signal", "on-page", 3)],
   },
 ]
 
@@ -75,7 +82,10 @@ export const textVar = (end: TextEnd) => `var(--color-gray-${TEXT_STEPS[end]})`
 export const TEXT_ON: { key: string; on: string[] }[] = [
   { key: "primary-foreground", on: ["primary", "primary-hover", "primary-active"] },
   { key: "highlight-foreground", on: ["highlight"] },
-  { key: "destructive-foreground", on: ["destructive"] },
+  { key: "error-foreground", on: ["error"] },
+  { key: "warning-foreground", on: ["warning"] },
+  { key: "info-foreground", on: ["info"] },
+  { key: "success-foreground", on: ["success"] },
 ]
 
 /** The text for a set of colors: the end whose lowest contrast is highest */
@@ -115,7 +125,7 @@ export function primaryStates(primary: string, ends: TextEnds): Record<keyof typ
   return { "primary-hover": mix(STATE_STEPS["primary-hover"]), "primary-active": mix(STATE_STEPS["primary-active"]) }
 }
 
-/** The TEXT_ON entry a color leads (primary, highlight, destructive) */
+/** The TEXT_ON entry a color leads (primary, highlight, error and the rest) */
 export const textLedBy = (key: string) => TEXT_ON.find((t) => t.on[0] === key)
 /** The TEXT_ON entry a color belongs to */
 export const textFor = (key: string) => TEXT_ON.find((t) => t.on.includes(key))

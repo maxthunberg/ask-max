@@ -1,6 +1,7 @@
-// Max's favorites in the color tester: whole looks to try in one click, a
-// gray scale and the colors together. The first is the site as it is (the
-// values in styles/globals.css). No React here, so tests can read them.
+// Examples in the color tester: whole looks to try in one click, a gray
+// scale and the colors together. The first is the site as it is (the values
+// in styles/globals.css). Looks you add are kept in this browser, after
+// these. No React here, so tests can read them.
 
 import { GRAY_SCALE_DEFAULTS, type GrayScaleSettings } from "./gray-scale"
 import type { ColorOverrides } from "./color-tester"
@@ -50,4 +51,61 @@ export function isPresetActive(preset: ColorPreset, gray: GrayScaleSettings | nu
   const grayNow = JSON.stringify(gray ?? GRAY_SCALE_DEFAULTS)
   const grayPreset = JSON.stringify(preset.gray ?? GRAY_SCALE_DEFAULTS)
   return grayNow === grayPreset && JSON.stringify(sorted(colors)) === JSON.stringify(sorted(preset.colors))
+}
+
+// The looks you add, kept in this browser until you remove them
+export const EXAMPLES_STORAGE_KEY = "askmax-color-examples"
+
+const isGray = (g: unknown): g is GrayScaleSettings =>
+  !!g &&
+  typeof g === "object" &&
+  typeof (g as GrayScaleSettings).hue === "number" &&
+  typeof (g as GrayScaleSettings).saturation === "number" &&
+  !!(g as GrayScaleSettings).opacity &&
+  typeof (g as GrayScaleSettings).opacity === "object"
+
+/** The saved examples in what storage holds; anything that doesn't fit is left out */
+export function parseSavedExamples(raw: unknown): ColorPreset[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (e): e is ColorPreset =>
+      !!e &&
+      typeof e === "object" &&
+      typeof e.id === "string" &&
+      typeof e.name === "string" &&
+      (e.gray === null || isGray(e.gray)) &&
+      !!e.colors &&
+      typeof e.colors === "object" &&
+      !Array.isArray(e.colors),
+  )
+}
+
+export function loadSavedExamples(): ColorPreset[] {
+  try {
+    return parseSavedExamples(JSON.parse(localStorage.getItem(EXAMPLES_STORAGE_KEY) ?? "null"))
+  } catch {
+    return []
+  }
+}
+
+export function saveSavedExamples(examples: ColorPreset[]) {
+  try {
+    if (examples.length) localStorage.setItem(EXAMPLES_STORAGE_KEY, JSON.stringify(examples))
+    else localStorage.removeItem(EXAMPLES_STORAGE_KEY)
+  } catch {
+    // No storage: it still works, just isn't remembered
+  }
+}
+
+/** A name for the next one: My example 1, 2 and so on, never one in use */
+export function nextExampleName(examples: ColorPreset[]) {
+  const names = new Set(examples.map((e) => e.name))
+  let n = 1
+  while (names.has(`My example ${n}`)) n++
+  return `My example ${n}`
+}
+
+/** The look the tester shows now, as an example with this name */
+export function newExample(name: string, gray: GrayScaleSettings | null, colors: ColorOverrides): ColorPreset {
+  return { id: `saved-${Date.now().toString(36)}`, name: name.trim(), gray, colors }
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, Copy, Maximize2, PanelRightClose, PanelRightOpen, RotateCcw, X } from "lucide-react"
+import { Check, Copy, Maximize2, PanelRightClose, PanelRightOpen, Plus, RotateCcw, X } from "lucide-react"
 
 import { Button } from "@/design-system/ui/button"
 import { Input } from "@/design-system/ui/input"
@@ -33,20 +33,29 @@ import {
   type TextEnds,
 } from "./color-tester"
 import { SAMPLE_PATH, openStudio, studioReturnPath } from "./paths"
-import { PRESETS, isPresetActive } from "./presets"
+import {
+  PRESETS,
+  isPresetActive,
+  loadSavedExamples,
+  newExample,
+  nextExampleName,
+  saveSavedExamples,
+  type ColorPreset,
+} from "./presets"
 
 // The color tester: an example website (lorem ipsum, built from the design
 // system) fills the screen in dark and light mode, the controls float
-// beside it in three tabs: the gray scale, primary and support colors.
+// beside it in four tabs: the gray scale, primary, support (error, warning,
+// info, success) and other colors.
 // Every change shows at once in both modes. Kept in this browser until
 // Reset; Copy gives the values or the CSS. A local tool, at
 // /design-system/color-tester.
 //
-// ColorTesterEditor: the same three tabs without the examples, on
+// ColorTesterEditor: the same four tabs without the examples, on
 // /design-system and in a panel under `next dev`, where the page you're on
 // changes as you go.
 
-// The changed primary and support colors, kept on the page and in storage
+// The changed primary, support and other colors, kept on the page and in storage
 export function useColorOverrides(ends: TextEnds = textEnds()) {
   // null until read from storage, so nothing is saved over it before then
   const [stored, setStored] = useState<ColorOverrides | null>(null)
@@ -72,7 +81,7 @@ export function useColorOverrides(ends: TextEnds = textEnds()) {
       return next
     })
   const reset = () => setStored({})
-  // All the colors at once, like a favorite
+  // All the colors at once, like an example
   const load = (next: ColorOverrides) => setStored(next)
 
   return { overrides, setColor, reset, load }
@@ -245,49 +254,124 @@ type GrayState = ReturnType<typeof useGrayScale>
 
 const PRIMARY = COLOR_GROUPS[0].colors[0]
 
-// Max's favorites: a whole look in one click. Each shows its dark page, its
-// light page and its primary
+// Examples: a whole look in one click. Each shows its dark page, its light
+// page and its primary. Add keeps the look you have now as one more, in this
+// browser; those have a button to remove them
 function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+  // null until read from storage, so nothing is saved over it before then
+  const [saved, setSaved] = useState<ColorPreset[] | null>(null)
+  // The name being typed for a new one, null while not adding
+  const [name, setName] = useState<string | null>(null)
+  useEffect(() => setSaved(loadSavedExamples()), [])
+
+  const keep = (next: ColorPreset[]) => {
+    setSaved(next)
+    saveSavedExamples(next)
+  }
+  const all = [...PRESETS, ...(saved ?? [])]
+  // The look now is one of them already: nothing new to add
+  const known = all.some((preset) => isPresetActive(preset, gray.settings, colors.overrides))
+  const add = () => {
+    if (!name?.trim()) return
+    keep([...(saved ?? []), newExample(name, gray.settings, colors.overrides)])
+    setName(null)
+  }
+
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <span className="font-semibold text-heading">Max’s favorites</span>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Max’s favorites">
-        {PRESETS.map((preset) => {
+      <span className="font-semibold text-heading">Examples</span>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Examples">
+        {all.map((preset) => {
           const scale = grayScale(preset.gray ?? GRAY_SCALE_DEFAULTS)
           const swatches = [scale[97], scale[3], colorValue(PRIMARY, "dark", preset.colors)]
           const active = isPresetActive(preset, gray.settings, colors.overrides)
+          const removable = !PRESETS.includes(preset)
           return (
-            <Button
-              key={preset.id}
-              variant={active ? "secondary" : "outline"}
-              size="xs"
-              aria-pressed={active}
-              onClick={() => {
-                gray.load(preset.gray)
-                colors.load(preset.colors)
-              }}
-              className={cn(active && "border-foreground")}
-            >
-              <span className="flex" aria-hidden="true">
-                {swatches.map((color, i) => (
-                  <span
-                    key={i}
-                    className="-ml-1 h-3 w-3 rounded-full border border-border first:ml-0"
-                    style={{ background: color }}
-                  />
-                ))}
-              </span>
-              {preset.name}
-              {active && <Check />}
-            </Button>
+            <span key={preset.id} className="flex">
+              <Button
+                variant={active ? "secondary" : "outline"}
+                size="xs"
+                aria-pressed={active}
+                onClick={() => {
+                  gray.load(preset.gray)
+                  colors.load(preset.colors)
+                }}
+                className={cn(active && "border-foreground", removable && "rounded-r-none")}
+              >
+                <span className="flex" aria-hidden="true">
+                  {swatches.map((color, i) => (
+                    <span
+                      key={i}
+                      className="-ml-1 h-3 w-3 rounded-full border border-border first:ml-0"
+                      style={{ background: color }}
+                    />
+                  ))}
+                </span>
+                {preset.name}
+                {active && <Check />}
+              </Button>
+              {removable && (
+                <Button
+                  variant={active ? "secondary" : "outline"}
+                  size="xs"
+                  aria-label={`Remove ${preset.name}`}
+                  onClick={() => keep((saved ?? []).filter((e) => e.id !== preset.id))}
+                  className={cn("rounded-l-none border-l-0 px-1.5", active && "border-foreground")}
+                >
+                  <X />
+                </Button>
+              )}
+            </span>
           )
         })}
+        {name === null ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={known || !saved}
+            title={known ? "This look is already an example. Change a color to add a new one" : undefined}
+            onClick={() => setName(nextExampleName(saved ?? []))}
+          >
+            <Plus /> Add
+          </Button>
+        ) : (
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault()
+              add()
+            }}
+          >
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              onKeyDown={(e) => {
+                // Escape leaves the name, not the tester
+                if (e.key === "Escape") {
+                  e.stopPropagation()
+                  setName(null)
+                }
+              }}
+              aria-label="Name of the new example"
+              maxLength={40}
+              className="h-7 w-36 px-2 text-xs"
+            />
+            <Button type="submit" size="xs" disabled={!name.trim()}>
+              Save
+            </Button>
+            <Button type="button" variant="ghost" size="xs" aria-label="Cancel" onClick={() => setName(null)}>
+              <X />
+            </Button>
+          </form>
+        )}
       </div>
     </div>
   )
 }
 
-// The three tabs: the gray scale, primary and support colors
+// The four tabs: the gray scale, primary, support and other colors
 function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState }) {
   const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
   // Pages: gray-97 dark, gray-3 light. Text on colors: gray-3 or gray-97

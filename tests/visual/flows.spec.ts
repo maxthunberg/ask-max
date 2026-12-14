@@ -365,7 +365,7 @@ test('color tester: primary and support colors reach both examples, light-only v
   await expect.poll(() => colorVar('Example, dark mode', '--color-primary-hover')).toBe('#aae7c3');
 
   // Link has its own light value: only the light example gets it
-  await page.getByRole('tab', { name: 'Support' }).click();
+  await page.getByRole('tab', { name: 'Other' }).click();
   await page.getByRole('textbox', { name: 'Link, light, hex' }).fill('#003399');
   await expect.poll(() => colorVar('Example, light mode', '--color-link')).toBe('#003399');
   expect(await colorVar('Example, dark mode', '--color-link')).not.toBe('#003399');
@@ -387,7 +387,13 @@ test('color tester on /design-system: gray scale, primary and support tabs, the 
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'))).toBe('#2266cc');
 
   await section.getByRole('tab', { name: 'Support' }).click();
+  for (const name of ['Error', 'Warning', 'Info', 'Success']) await expect(section.getByRole('textbox', { name: `${name}, dark, hex` })).toBeVisible();
+  // Error is the destructive color too: a change reaches both
+  await section.getByRole('textbox', { name: 'Error, dark, hex' }).fill('#ff5555');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-destructive').trim())).toBe('#ff5555');
+  await section.getByRole('tab', { name: 'Other' }).click();
   await expect(section.getByRole('textbox', { name: 'Highlight, dark, hex' })).toBeVisible();
+  await expect(section.getByRole('textbox', { name: 'Signal, both modes, hex' })).toBeVisible();
   await section.getByRole('tab', { name: 'Gray scale' }).click();
   await expect(section.getByRole('slider', { name: 'Opacity gray-3' })).toBeVisible();
 
@@ -423,7 +429,7 @@ test('color tester on the site: the corner button opens the tabs, the colors sta
   await expect.poll(primary).toBe('');
 });
 
-test('color tester: Max’s favorites on top switch the whole look, photo included, Current puts it back; the header stays while scrolling', async ({ page }) => {
+test('color tester: Examples on top switch the whole look, photo included, Current puts it back; the header stays while scrolling', async ({ page }) => {
   await open(page);
   const vars = () =>
     page.evaluate(() => [
@@ -435,7 +441,7 @@ test('color tester: Max’s favorites on top switch the whole look, photo includ
     await page.getByRole('button', { name: 'Color tester' }).click();
     await expect(panel).toBeVisible({ timeout: 1000 });
   }).toPass();
-  const favorites = panel.getByRole('group', { name: 'Max’s favorites' });
+  const favorites = panel.getByRole('group', { name: 'Examples' });
   const current = favorites.getByRole('button', { name: 'Current' });
   const favorite = favorites.getByRole('button', { name: 'Lemon and magenta' });
   await expect(current).toHaveAttribute('aria-pressed', 'true');
@@ -502,6 +508,9 @@ test('color tester: Copy values gives every color, the same from every tab', asy
   expect(fromGray).toContain('primary-foreground: gray-3');
   expect(await copied('Primary')).toBe(fromGray);
   expect(await copied('Support')).toBe(fromGray);
+  expect(await copied('Other')).toBe(fromGray);
+  expect(fromGray).toContain('Other:');
+  expect(fromGray).toMatch(/success-foreground: dark gray-97.*, light gray-3/);
 });
 
 test('the design system is public but out of search, without its own corner button', async ({ page }) => {
@@ -534,4 +543,49 @@ test('color tester: one Reset puts back the gray scale and the colors, from any 
   await panel.getByRole('button', { name: 'Reset all' }).click();
   await expect.poll(vars).toEqual(['', '']);
   await expect(panel.getByRole('button', { name: 'Reset all' })).toBeDisabled();
+});
+
+test('color tester: Add keeps the look you have as an example, also after a reload, until you remove it', async ({ page }) => {
+  await open(page);
+  const panel = page.getByRole('dialog', { name: 'Color tester' });
+  const openPanel = () =>
+    expect(async () => {
+      await page.getByRole('button', { name: 'Color tester' }).click();
+      await expect(panel).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  await openPanel();
+  const examples = panel.getByRole('group', { name: 'Examples' });
+  const add = examples.getByRole('button', { name: 'Add' });
+  // The look now is Current: nothing new to add
+  await expect(add).toBeDisabled();
+
+  await panel.getByRole('tab', { name: 'Primary' }).click();
+  await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#2266cc');
+  await add.click();
+  const name = examples.getByRole('textbox', { name: 'Name of the new example' });
+  await expect(name).toHaveValue('My example 1');
+  await name.fill('Blue primary');
+  await name.press('Enter');
+  const mine = examples.getByRole('button', { name: 'Blue primary', exact: true });
+  await expect(mine).toHaveAttribute('aria-pressed', 'true');
+  await expect(add).toBeDisabled();
+
+  // Escape while naming cancels the name and keeps the tester open
+  await examples.getByRole('button', { name: 'Current' }).click();
+  await expect(mine).toHaveAttribute('aria-pressed', 'false');
+  await panel.getByRole('textbox', { name: 'Primary, both modes, hex' }).fill('#cc2266');
+  await add.click();
+  await name.press('Escape');
+  await expect(name).toBeHidden();
+  await expect(panel).toBeVisible();
+
+  await page.reload();
+  await openPanel();
+  await mine.click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--color-primary'))).toBe('#2266cc');
+
+  await examples.getByRole('button', { name: 'Remove Blue primary' }).click();
+  await expect(mine).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('askmax-color-examples'))).toBeNull();
+  await examples.getByRole('button', { name: 'Current' }).click();
 });
