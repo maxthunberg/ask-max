@@ -4,6 +4,7 @@
 // supabase/functions/make-server-2b0a7158/agent-guide.ts by `npm run a2ui:guide`
 // (tests/unit/agent-guide.spec.ts fails when that file is out of date).
 
+import { ACTION_LIMITS, AGENT_ACTIONS } from './actions'
 import { catalog, CATALOG_ID } from './catalog'
 import { patterns, rules, usage } from './guidelines'
 import { A2UI_VERSION } from './types'
@@ -14,6 +15,9 @@ export function buildAgentGuide() {
     catalogId: CATALOG_ID,
     version: A2UI_VERSION,
     rules,
+    // What Buttons and QuickReplies may do: nothing else gets through
+    actions: AGENT_ACTIONS,
+    actionLimits: { userMessage: ACTION_LIMITS.userMessage, fields: ACTION_LIMITS.fields },
     patterns: patterns.map(({ id, name, when, structure, example }) => ({ id, name, when, structure, example })),
     components: Object.fromEntries(
       available.map((name) => {

@@ -5,6 +5,8 @@
 // The catalog is the site's design-system/a2ui/catalog.tsx: only components
 // named there are drawn, anything else is left out.
 
+import { agentActionProblem } from "./a2ui-actions.ts";
+
 export const A2UI_VERSION = "1.0";
 export const ASK_MAX_CATALOG = "ask-max:v1";
 
@@ -56,10 +58,22 @@ export function linkCardsSurface(surfaceId: string, links: Link[], title = "Want
 }
 
 // ---------------------------------------------------------------------------
-// UI the model writes itself (beta: ?ui=beta on the site)
+// UI the model writes itself
 // ---------------------------------------------------------------------------
 
 export const MAX_AGENT_COMPONENTS = 12;
+// One component as JSON: far above any honest one, stops a model gone long
+export const MAX_COMPONENT_SIZE = 4000;
+
+// Text fields that would ask for what never belongs in a chat: passwords,
+// payment details, ID numbers, and contact details, which go to Max through
+// the contactMax action instead
+const SENSITIVE_FIELD =
+  /pass ?(word|code)|lösenord|(credit|debit) ?card|card number|kortnummer|kreditkort|betalkort|\bcv[cv]\b|\biban\b|bank ?id|account number|kontonummer|personnummer|social security|\bssn\b|e-?mail|e-?post|mejl|phone|telefon|mobilnummer|mobile number|(street|home|postal) address|hemadress|gatuadress|postadress/i;
+
+// Where a component points at others, besides children
+const SINGLE_REFS = ["child", "trigger", "content"];
+const NESTED_REFS: Record<string, string> = { Tabs: "tabs", Accordion: "items" };
 
 type Component = { id: string; component: string; [prop: string]: unknown };
 
@@ -101,6 +115,21 @@ export function sanitizeAgentUi(raw: unknown, limits: AgentUiLimits): { componen
       dropped.push("image not in the library");
       continue;
     }
+    if (JSON.stringify(c).length > MAX_COMPONENT_SIZE) {
+      dropped.push(`${c.component} too large`);
+      continue;
+    }
+    if (c.component === "Button" || c.component === "QuickReply") {
+      const problem = agentActionProblem(c.action);
+      if (problem) {
+        dropped.push(`${c.component}: ${problem}`);
+        continue;
+      }
+    }
+    if (c.component === "TextField" && (c.variant === "obscured" || SENSITIVE_FIELD.test(`${String(c.label)} ${String(c.placeholder ?? "")}`))) {
+      dropped.push("sensitive text field");
+      continue;
+    }
     byId.set(c.id, c);
   }
   if (raw.length > MAX_AGENT_COMPONENTS) dropped.push(`over ${MAX_AGENT_COMPONENTS} components`);
@@ -128,15 +157,45 @@ export function sanitizeAgentUi(raw: unknown, limits: AgentUiLimits): { componen
         changed = true;
         continue;
       }
-      if (typeof c.child === "string" && !byId.has(c.child)) {
+      // A single reference that's gone takes the component with it
+      if (SINGLE_REFS.some((prop) => c[prop] !== undefined && !(typeof c[prop] === "string" && byId.has(c[prop] as string)))) {
         byId.delete(id);
         changed = true;
+        continue;
+      }
+      // Tabs and Accordion keep the sections whose child is still there
+      const nested = NESTED_REFS[c.component];
+      if (nested && Array.isArray(c[nested])) {
+        const entries = c[nested] as { child?: unknown }[];
+        const kept = entries.filter((entry) => !!entry && typeof entry.child === "string" && byId.has(entry.child));
+        if (kept.length !== entries.length) {
+          changed = true;
+          if (kept.length === 0) {
+            byId.delete(id);
+            continue;
+          }
+          byId.set(id, { ...c, [nested]: kept });
+        }
       }
     }
   }
 
   if (!byId.has("root")) return null;
-  return { components: [...byId.values()], dropped };
+
+  // Only what can be reached from the root is sent: a label whose button
+  // went is never drawn, so it doesn't travel either
+  const reached = new Set<string>();
+  const visit = (id: unknown) => {
+    if (typeof id !== "string" || reached.has(id) || !byId.has(id)) return;
+    reached.add(id);
+    const c = byId.get(id)!;
+    if (Array.isArray(c.children)) c.children.forEach(visit);
+    for (const prop of SINGLE_REFS) visit(c[prop]);
+    const nested = NESTED_REFS[c.component];
+    if (nested && Array.isArray(c[nested])) for (const entry of c[nested] as { child?: unknown }[]) visit(entry?.child);
+  };
+  visit("root");
+  return { components: [...byId.values()].filter((c) => reached.has(c.id)), dropped };
 }
 
 // The model's components as one surface for this answer
@@ -154,12 +213,14 @@ export function agentUiPrompt(guide: unknown, links: LibraryLink[]): string {
   return `
 
 === UI IN ANSWERS (A2UI) ===
-You can add a small piece of UI under your answer, built from the components in the guide below. Follow its rules and pick one of its patterns. Most answers need no UI: then "ui" is null.
+You can add a small piece of UI under your answer, built from the components in the guide below. Follow its rules. Use one of its patterns when one fits; when none does, build your own from the same components and rules. Most answers need no UI: then "ui" is null.
 
 Answer with JSON only, in this shape:
-{"message": "your answer, as you would normally write it", "pattern": "the pattern id you used", "ui": null or [components]}
+{"message": "your answer, as you would normally write it", "pattern": "the pattern id you used, or \"custom\"", "ui": null or [components]}
 
-The components are a flat list: {"id": "...", "component": "...", ...properties}. One of them has the id "root". Containers point at their children by id ("children": ["a", "b"], "child": "a"). Use plain values, never {"@path"} or templates.
+The components are a flat list: {"id": "...", "component": "...", ...properties}. One of them has the id "root". Containers point at their children by id ("children": ["a", "b"], "child": "a"). Use plain values, never templates. The only place for {"@path": "/form/..."} is an input's value and the context of a Button whose action is submit, so the form's answers reach you.
+
+Buttons and QuickReplies take an action from the guide's "actions", nothing else, like {"event": {"name": "reply", "userMessage": "..."}}. What the visitor sends back comes as their next message.
 
 === LINK LIBRARY (the only URLs a LinkCard may use, copy them exactly) ===
 ${links.map((link) => `- ${link.url}\n  ${link.about}`).join("\n")}

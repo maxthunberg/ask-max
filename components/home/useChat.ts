@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { sendChatMessage, sendHandoff, type ChatMessage, type FitCheckStatus, type VisitorBrief } from '@/utils/chat-api';
 import { detectUnknownResponse, generateSessionId, rememberVisitorName, trackChatEnd, trackChatError, trackChatMessage, trackChatStarted } from '@/utils/analytics';
-import { deleteSavedConversation, entryToHistoryText, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '@/utils/conversation';
+import { deleteSavedConversation, entryToHistoryText, fitCheckReply, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '@/utils/conversation';
 import { quotaMessage } from '@/utils/quota-messages';
-import { useA2ui } from '@/design-system/a2ui';
+import { submitMessage, submittedFields, useA2ui, type Outgoing, type VisitorAction } from '@/design-system/a2ui';
 import type { SiteLanguage } from './useSiteLanguage';
 import type { WhoProfile } from './useWhoProfile';
 
@@ -32,11 +32,11 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
   const [sessionId, setSessionId] = useState('');
   const [messageNumber, setMessageNumber] = useState(0);
   const [chatStartTime, setChatStartTime] = useState<number | null>(null);
-  // UI the agent sent with its answers (A2UI). What the visitor does in it
-  // doesn't reach the agent yet, that comes with actions in step 3.
-  const a2ui = useA2ui({
-    send: (out) => console.info('A2UI to the agent (not sent yet):', out.message),
-  });
+  // UI the agent sent with its answers (A2UI), and what the visitor does in
+  // it (design-system/a2ui/actions.ts). The surface whose "contact Max" was
+  // tapped shows the hand-off form under it.
+  const [contactSurface, setContactSurface] = useState<string | null>(null);
+  const a2ui = useA2ui({ send: (out) => agentAction(out) });
 
   useEffect(() => {
     setSavedConversation(loadSavedConversation());
@@ -73,8 +73,31 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
     trackChatStarted(newSessionId, language, language);
   };
 
-  // runFitCheck: the visitor said yes to the fit check
-  const submit = async (overrideMessage?: string, runFitCheck = false) => {
+  // A tap in the agent's UI. reply and submit become the visitor's next
+  // message; contactMax and fitCheck the site does itself. Anything else, and
+  // the renderer's own error reports, stay here.
+  const agentAction = (out: Outgoing) => {
+    if (!('action' in out.message)) {
+      console.warn('A2UI:', out.message.error.message);
+      return;
+    }
+    const { name, context, userMessage, surfaceId } = out.message.action;
+    if (name === 'reply' && userMessage?.trim()) {
+      submit(userMessage, false, { name: 'reply' });
+    } else if (name === 'submit') {
+      const fields = submittedFields(context);
+      const text = submitMessage(userMessage, fields);
+      if (fields.length) submit(text, false, { name: 'submit', fields });
+    } else if (name === 'contactMax') {
+      setContactSurface(surfaceId);
+    } else if (name === 'fitCheck') {
+      submit(fitCheckReply(language), true);
+    }
+  };
+
+  // runFitCheck: the visitor said yes to the fit check. action: the message
+  // came from a tap in the agent's UI
+  const submit = async (overrideMessage?: string, runFitCheck = false, action?: VisitorAction) => {
     const userMessage = overrideMessage ?? question;
     if (!userMessage.trim() || isLoading) return;
 
@@ -96,10 +119,10 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
 
     setMessages((prev) => [...prev, { type: 'user', content: userMessage }]);
     setIsLoading(true);
-    await askServer(userMessage, currentSessionId, nextMessageNumber, runFitCheck);
+    await askServer(userMessage, currentSessionId, nextMessageNumber, runFitCheck, action);
   };
 
-  const askServer = async (userMessage: string, currentSessionId: string, userMessageNumber: number, runFitCheck: boolean) => {
+  const askServer = async (userMessage: string, currentSessionId: string, userMessageNumber: number, runFitCheck: boolean, action?: VisitorAction) => {
     // From the 11th quota error in a row it just keeps loading, as the last
     // sarcastic message promised
     let keepLoading = false;
@@ -129,6 +152,7 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
           visitorBrief, fitCheckStatus, runFitCheck, companyProfile, role: who.role ?? undefined,
           // Digital Max may build UI in its answers (A2UI)
           agentUi: true,
+          a2uiAction: action,
         }
       );
       if (result.visitorBrief) {
@@ -223,6 +247,7 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
     setChatStartTime(null);
     setVisitorBrief(undefined);
     setFitCheckStatus('none');
+    setContactSurface(null);
     a2ui.reset();
     // A translation may have been under way, the whole page takes the current language
     lang.setAll(language);
@@ -230,7 +255,7 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
 
   return {
     question, setQuestion, messages, isLoading, isChatMode, savedConversation, fitCheckStatus,
-    surfaces: a2ui.surfaces, surfaceProps: a2ui.viewProps,
+    surfaces: a2ui.surfaces, surfaceProps: a2ui.viewProps, contactSurface, closeContact: () => setContactSurface(null),
     submit, continueConversation, deleteSaved, handoff, goHome,
   };
 }

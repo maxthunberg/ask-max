@@ -5,13 +5,39 @@ export const AGENT_GUIDE = {
   "version": "1.0",
   "rules": [
     "Most answers are text only. Add UI only when it lets the visitor do or see something the text can’t: go deeper, scan at a glance, or compare.",
-    "Pick one of the patterns. Don’t invent new layouts.",
+    "Use a pattern when one fits. When none does, build your own from these components with the same rules, and give \"custom\" as the pattern.",
     "UI adds to the text, never repeats it. The text still makes sense without the UI.",
-    "One surface per answer, and keep it small: at most 12 components.",
+    "One surface per answer, and keep it small: at most 12 components. The chat is narrow on phones: stack rather than put things side by side.",
+    "Buttons and QuickReplies only take the actions listed under \"actions\". At most three QuickReplies, and at most one primary Button.",
+    "Ask with a form only when you need two or more answers to help well, like the visitor’s role and team size. One form per answer, at most four inputs, and a submit Button whose context holds every input’s binding.",
+    "Never ask for passwords, payment details, ID numbers or anything about health. Never ask for an email, phone number or address in a form: offer the contactMax action instead, it sends the conversation to the real Max.",
+    "A sent form comes back as the visitor’s next message, marked as their answers. Use them; don’t repeat them back.",
     "Links and images only from the libraries you are given. Never write a URL yourself.",
     "Write UI text in the same language as the answer, in Max’s voice, short.",
     "Content comes from the knowledge base. If you aren’t sure of a fact, leave it out of the UI."
   ],
+  "actions": {
+    "reply": {
+      "kind": "chat",
+      "description": "The visitor sends userMessage as their next message, like tapping a likely next question. Needs userMessage, no context."
+    },
+    "submit": {
+      "kind": "chat",
+      "description": "Sends a form: userMessage, then each field in context as \"name: value\". context maps short field names, as the visitor reads them, to the inputs' {\"@path\"} bindings."
+    },
+    "contactMax": {
+      "kind": "host",
+      "description": "Opens the form where the visitor leaves their email to get the conversation sent to the real Max. Contact details go there, never to you. No context."
+    },
+    "fitCheck": {
+      "kind": "host",
+      "description": "Starts a fit check: how well Max fits the visitor's role. Only when they ask how well Max would fit. No context."
+    }
+  },
+  "actionLimits": {
+    "userMessage": 200,
+    "fields": 10
+  },
   "patterns": [
     {
       "id": "text-only",
@@ -221,13 +247,21 @@ export const AGENT_GUIDE = {
       "id": "reach-max",
       "name": "Reach the real Max",
       "when": "The visitor wants to get in touch, book a talk or ask something only the real Max can answer.",
-      "structure": "LinkCardGroup with email and LinkedIn from the link library.",
+      "structure": "Column: a LinkCardGroup with email and LinkedIn from the link library, then a Button with the contactMax action that sends the conversation to Max.",
       "example": {
         "question": "How can I contact you?",
         "answer": "A short answer in text inviting the visitor to reach out.",
         "components": [
           {
             "id": "root",
+            "component": "Column",
+            "children": [
+              "links",
+              "contact"
+            ]
+          },
+          {
+            "id": "links",
             "component": "LinkCardGroup",
             "title": "Reach the real me:",
             "children": [
@@ -252,6 +286,268 @@ export const AGENT_GUIDE = {
             "description": "The full career story, always up to date.",
             "emoji": "💼",
             "domain": "LinkedIn"
+          },
+          {
+            "id": "contact",
+            "component": "Button",
+            "child": "contact_label",
+            "action": {
+              "event": {
+                "name": "contactMax"
+              }
+            }
+          },
+          {
+            "id": "contact_label",
+            "component": "Text",
+            "text": "📨 Example: send our conversation to the real me"
+          }
+        ]
+      }
+    },
+    {
+      "id": "next-questions",
+      "name": "Next questions",
+      "when": "The answer opens a few clear directions the visitor is likely to want next, like the result of a case or how a team worked.",
+      "structure": "Row of 2 to 3 QuickReplies with the reply action. Each text is the question as the visitor would ask it, and userMessage is the same text.",
+      "example": {
+        "question": "Tell me about the checkout project.",
+        "answer": "A short answer in text about the project, from the knowledge base.",
+        "components": [
+          {
+            "id": "root",
+            "component": "Row",
+            "children": [
+              "q1",
+              "q2"
+            ]
+          },
+          {
+            "id": "q1",
+            "component": "QuickReply",
+            "text": "Example: what was the result?",
+            "action": {
+              "event": {
+                "name": "reply",
+                "userMessage": "Example: what was the result?"
+              }
+            }
+          },
+          {
+            "id": "q2",
+            "component": "QuickReply",
+            "text": "Example: how did the team work?",
+            "action": {
+              "event": {
+                "name": "reply",
+                "userMessage": "Example: how did the team work?"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-results",
+      "name": "Key results",
+      "when": "The visitor asks about results or impact, and the knowledge base has the numbers.",
+      "structure": "Row of 2 to 4 Stats: the number, what it measures and a short line of context. Only numbers from the knowledge base, exactly as written there.",
+      "example": {
+        "question": "What came out of the checkout project?",
+        "answer": "A short answer in text about the results.",
+        "components": [
+          {
+            "id": "root",
+            "component": "Row",
+            "children": [
+              "s1",
+              "s2"
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Stat",
+            "value": "Example: +X%",
+            "label": "Example: what it measures",
+            "description": "Example: how it was measured"
+          },
+          {
+            "id": "s2",
+            "component": "Stat",
+            "value": "Example: +Y%",
+            "label": "Example: what it measures"
+          }
+        ]
+      }
+    },
+    {
+      "id": "over-time",
+      "name": "Over time",
+      "when": "The visitor asks about Max’s background, career or the phases of a project: things in order.",
+      "structure": "A Timeline of 3 to 6 items, first at the top: when (meta), what (title), one sentence. Only dates the knowledge base gives.",
+      "example": {
+        "question": "What’s your background?",
+        "answer": "A short answer in text that sums up the path.",
+        "components": [
+          {
+            "id": "root",
+            "component": "Timeline",
+            "items": [
+              {
+                "meta": "Example: years",
+                "title": "Example: first role",
+                "description": "Example: one sentence about it."
+              },
+              {
+                "meta": "Example: years",
+                "title": "Example: next role",
+                "description": "Example: one sentence about it."
+              },
+              {
+                "meta": "Example: years",
+                "title": "Example: role today"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "details",
+      "name": "Details on demand",
+      "when": "The visitor asks about a case or a way of working, and the full story would make the answer long.",
+      "structure": "The answer gives the short version. An Accordion with 2 to 4 sections holds the rest, each with a short title and a Text as its child.",
+      "example": {
+        "question": "How do you run user research?",
+        "answer": "A short answer in text with the main idea.",
+        "components": [
+          {
+            "id": "root",
+            "component": "Accordion",
+            "items": [
+              {
+                "title": "Example: how it starts",
+                "child": "a1"
+              },
+              {
+                "title": "Example: what comes out",
+                "child": "a2"
+              }
+            ]
+          },
+          {
+            "id": "a1",
+            "component": "Text",
+            "text": "Example: one or two sentences."
+          },
+          {
+            "id": "a2",
+            "component": "Text",
+            "text": "Example: one or two sentences."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask-the-visitor",
+      "name": "Ask the visitor",
+      "when": "You need two or more facts about the visitor’s situation to give a useful answer, like their role and team size before advice on building a team.",
+      "structure": "A Card with a Column: a Heading (label), up to four inputs bound to /form/…, and a primary Button with the submit action whose context maps a short name for each input to its binding. Option values are shown in the visitor’s message, so write them as words, not codes.",
+      "example": {
+        "question": "How would you help our design team?",
+        "answer": "One sentence saying it depends on the team, and asking a few quick questions.",
+        "components": [
+          {
+            "id": "root",
+            "component": "Card",
+            "child": "form"
+          },
+          {
+            "id": "form",
+            "component": "Column",
+            "children": [
+              "title",
+              "role",
+              "size",
+              "challenge",
+              "send"
+            ]
+          },
+          {
+            "id": "title",
+            "component": "Heading",
+            "size": "label",
+            "text": "Example: a few quick questions"
+          },
+          {
+            "id": "role",
+            "component": "ChoicePicker",
+            "label": "Example: your role",
+            "displayStyle": "chips",
+            "options": [
+              {
+                "label": "Example: designer",
+                "value": "Designer"
+              },
+              {
+                "label": "Example: manager",
+                "value": "Manager"
+              },
+              {
+                "label": "Example: other",
+                "value": "Other"
+              }
+            ],
+            "value": {
+              "@path": "/form/role"
+            }
+          },
+          {
+            "id": "size",
+            "component": "Slider",
+            "label": "Example: team size",
+            "min": 1,
+            "max": 30,
+            "value": {
+              "@path": "/form/size"
+            }
+          },
+          {
+            "id": "challenge",
+            "component": "TextField",
+            "label": "Example: your biggest challenge",
+            "variant": "longText",
+            "value": {
+              "@path": "/form/challenge"
+            }
+          },
+          {
+            "id": "send",
+            "component": "Button",
+            "variant": "primary",
+            "child": "send_label",
+            "action": {
+              "event": {
+                "name": "submit",
+                "userMessage": "Example: here are my answers",
+                "context": {
+                  "Role": {
+                    "@path": "/form/role"
+                  },
+                  "Team size": {
+                    "@path": "/form/size"
+                  },
+                  "Challenge": {
+                    "@path": "/form/challenge"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "send_label",
+            "component": "Text",
+            "text": "Example: send"
           }
         ]
       }
@@ -592,6 +888,9 @@ export const AGENT_GUIDE = {
             "secondary",
             "highlight",
             "destructive",
+            "warning",
+            "info",
+            "success",
             "outline"
           ],
           "description": "Color",
@@ -675,7 +974,7 @@ export const AGENT_GUIDE = {
       ]
     },
     "Alert": {
-      "description": "A notice about something important. destructive for errors.",
+      "description": "A notice about something important. destructive for errors, warning for a caveat, info for something worth knowing, success when something went well.",
       "use": "A caveat the visitor must not miss, like information that may be out of date.",
       "avoid": "Decoration or ordinary information.",
       "properties": {
@@ -698,7 +997,10 @@ export const AGENT_GUIDE = {
           "enum": [
             "default",
             "highlight",
-            "destructive"
+            "destructive",
+            "warning",
+            "info",
+            "success"
           ],
           "description": "Kind",
           "default": "default"
@@ -708,6 +1010,124 @@ export const AGENT_GUIDE = {
         "component",
         "id",
         "text"
+      ]
+    },
+    "Stat": {
+      "description": "A key number, like a result: the value large, what it measures under it, an optional line of context. Put 2 to 4 in a Row.",
+      "use": "Two to four key numbers from a case, like a conversion lift, in a Row. Only numbers the knowledge base gives.",
+      "avoid": "Numbers you aren’t sure of, rounding them up, or a single Stat on its own.",
+      "properties": {
+        "component": {
+          "const": "Stat"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "value": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "The number, like +6.91% or 3×"
+        },
+        "label": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "What it measures"
+        },
+        "description": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "One short line of context"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "value",
+        "label"
+      ]
+    },
+    "Timeline": {
+      "description": "Things in order over time, like roles in a career or the phases of a project. First at the top.",
+      "use": "Three to six steps in order: roles over a career, or the phases of a project.",
+      "avoid": "Things that have no order, or dates you aren’t sure of.",
+      "properties": {
+        "component": {
+          "const": "Timeline"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "meta": {
+                "type": "string",
+                "description": "When, like 2021–2024"
+              },
+              "description": {
+                "type": "string",
+                "description": "One sentence"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          },
+          "description": "The steps, in order"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "items"
+      ]
+    },
+    "Accordion": {
+      "description": "Sections that open and close in place, each with a title and a child. Opening one sends nothing.",
+      "use": "Two to five details the visitor may want, like the problem, the work and the result of a case. Short titles, a Text or a Column as each child.",
+      "avoid": "Hiding the main answer, or a single section.",
+      "properties": {
+        "component": {
+          "const": "Accordion"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/DynamicString"
+              },
+              "child": {
+                "$ref": "#/$defs/ComponentId"
+              },
+              "open": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "title",
+              "child"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The sections"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "items"
       ]
     },
     "Image": {
@@ -816,6 +1236,280 @@ export const AGENT_GUIDE = {
         "component",
         "id",
         "name"
+      ]
+    },
+    "QuickReply": {
+      "description": "An answer the visitor sends with one tap. The action's userMessage is shown as their message.",
+      "use": "Two or three likely next questions the visitor can tap, with the reply action. The text and userMessage are the same, as the visitor would say it.",
+      "avoid": "More than three, or answers the visitor wouldn’t say.",
+      "properties": {
+        "component": {
+          "const": "QuickReply"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "text": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "The answer"
+        },
+        "action": {
+          "$ref": "#/$defs/Action",
+          "description": "Sent on tap"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "text",
+        "action"
+      ]
+    },
+    "Button": {
+      "description": "Something the visitor can do. Its child is usually a Text. Use primary for the one main action.",
+      "use": "One clear next step: submit for a form, contactMax to reach the real Max, fitCheck when they ask how well Max fits. Its child is a Text.",
+      "avoid": "Opening links (use LinkCard). More than one primary Button.",
+      "properties": {
+        "component": {
+          "const": "Button"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "child": {
+          "$ref": "#/$defs/ComponentId",
+          "description": "The label, usually a Text"
+        },
+        "action": {
+          "$ref": "#/$defs/Action",
+          "description": "What happens on click"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "default",
+            "primary",
+            "borderless"
+          ],
+          "description": "Style",
+          "default": "default"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "child",
+        "action"
+      ]
+    },
+    "TextField": {
+      "description": "Text input. Bind value to the data model, e.g. {\"@path\": \"/form/email\"}.",
+      "use": "Something only the visitor can say in their own words, like their biggest challenge. longText for more than a line.",
+      "avoid": "Passwords, payment details, ID numbers, email, phone or address: those are never asked for.",
+      "properties": {
+        "component": {
+          "const": "TextField"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "label": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "What to fill in"
+        },
+        "value": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "Bind to the data model so the agent gets the answer"
+        },
+        "placeholder": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "Example input"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "shortText",
+            "longText",
+            "number",
+            "obscured"
+          ],
+          "description": "Kind of text",
+          "default": "shortText"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "label",
+        "value"
+      ]
+    },
+    "CheckBox": {
+      "description": "A yes/no choice. Bind value to the data model.",
+      "use": "A yes/no question in a form.",
+      "avoid": "Choices that need explaining.",
+      "properties": {
+        "component": {
+          "const": "CheckBox"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "label": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "The choice"
+        },
+        "value": {
+          "$ref": "#/$defs/DynamicBoolean",
+          "description": "Bind to the data model"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "label",
+        "value"
+      ]
+    },
+    "ChoicePicker": {
+      "description": "Pick one or more options. value is a list of the chosen option values; bind it to the data model.",
+      "use": "One or more of two to six options in a form. chips for short options.",
+      "avoid": "More than six options.",
+      "properties": {
+        "component": {
+          "const": "ChoicePicker"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "label": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "The question"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/DynamicString"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          },
+          "description": "The options"
+        },
+        "value": {
+          "$ref": "#/$defs/DynamicStringList",
+          "description": "Chosen values"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "mutuallyExclusive",
+            "multipleSelection"
+          ],
+          "description": "One or several",
+          "default": "mutuallyExclusive"
+        },
+        "displayStyle": {
+          "type": "string",
+          "enum": [
+            "checkbox",
+            "chips"
+          ],
+          "description": "Look",
+          "default": "checkbox"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "options",
+        "value"
+      ]
+    },
+    "Slider": {
+      "description": "Pick a number in a range. Bind value to the data model.",
+      "use": "A number in a range, like team size.",
+      "avoid": "Exact numbers.",
+      "properties": {
+        "component": {
+          "const": "Slider"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "label": {
+          "$ref": "#/$defs/DynamicString",
+          "description": "What it sets"
+        },
+        "value": {
+          "$ref": "#/$defs/DynamicNumber",
+          "description": "Bind to the data model"
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number"
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of steps between min and max"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "value",
+        "max"
+      ]
+    },
+    "Tabs": {
+      "description": "Switch between views. Each tab has a title and a child.",
+      "use": "Rarely: two or three views of the same thing, like before and after. Switching tabs sends nothing.",
+      "avoid": "Hiding the main answer.",
+      "properties": {
+        "component": {
+          "const": "Tabs"
+        },
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/DynamicString"
+              },
+              "child": {
+                "$ref": "#/$defs/ComponentId"
+              }
+            },
+            "required": [
+              "title",
+              "child"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "tabs"
       ]
     }
   },

@@ -194,6 +194,78 @@ test('A2UI: the agent UI shows under its answer, survives home and continue, bad
   await expect(again.getByText('Example Co, updated')).toBeVisible();
 });
 
+test('A2UI actions: a quick reply and a form become the visitor\'s message, contact Max opens the hand-off form, fit check starts one', async ({ page }) => {
+  const sent: Record<string, unknown>[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/chat')) sent.push(request.postDataJSON());
+  });
+  const ui = [{
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'actions-test',
+      catalogId: 'ask-max:v1',
+      components: [
+        { id: 'root', component: 'Column', children: ['replies', 'form', 'contact', 'fit'] },
+        { id: 'replies', component: 'Row', children: ['q1'] },
+        { id: 'q1', component: 'QuickReply', text: 'Example: what was the result?', action: { event: { name: 'reply', userMessage: 'Example: what was the result?' } } },
+        { id: 'form', component: 'Card', child: 'fields' },
+        { id: 'fields', component: 'Column', children: ['role', 'challenge', 'send'] },
+        { id: 'role', component: 'ChoicePicker', label: 'Example role', displayStyle: 'chips', options: [{ label: 'Designer', value: 'Designer' }, { label: 'Manager', value: 'Manager' }], value: { '@path': '/form/role' } },
+        { id: 'challenge', component: 'TextField', label: 'Example challenge', variant: 'longText', value: { '@path': '/form/challenge' } },
+        { id: 'send', component: 'Button', variant: 'primary', child: 'send_label', action: { event: { name: 'submit', userMessage: 'Example: my answers', context: { Role: { '@path': '/form/role' }, Challenge: { '@path': '/form/challenge' } } } } },
+        { id: 'send_label', component: 'Text', text: 'Send answers' },
+        { id: 'contact', component: 'Button', child: 'contact_label', action: { event: { name: 'contactMax' } } },
+        { id: 'contact_label', component: 'Text', text: 'Contact the real me' },
+        { id: 'fit', component: 'Button', child: 'fit_label', action: { event: { name: 'fitCheck' } } },
+        { id: 'fit_label', component: 'Text', text: 'Check the fit' },
+      ],
+    },
+  }];
+  await open(page, {
+    replies: [
+      { message: 'Example answer with actions.', a2ui: ui },
+      { message: 'Example answer to the quick reply.' },
+      { message: 'Example answer to the form.' },
+      { message: 'Example fit check intro.', fitCheck: { intro: 'Example fit check intro.', matches: ['Example match.'], risks: [], unknowns: [], question: 'Example?' }, fitCheckStatus: 'done' },
+    ],
+  });
+  await ask(page, 'Example question');
+  const chat = page.locator('[data-name="Chat"]');
+  const surface = chat.locator('[data-name="A2UI surface"]');
+  await expect(surface.getByRole('button', { name: 'Example: what was the result?' })).toBeVisible();
+
+  // The quick reply: its text becomes the visitor's message
+  await surface.getByRole('button', { name: 'Example: what was the result?' }).click();
+  await expect(chat.getByText('Example answer to the quick reply.')).toBeVisible();
+  await expect(chat.locator('[data-name="Question Container"]').nth(1)).toHaveText('Example: what was the result?');
+  expect(sent[1]).toMatchObject({ message: 'Example: what was the result?', a2uiAction: { name: 'reply' } });
+
+  // The form: answers in the message, contact details taken out before anything leaves the browser
+  await surface.getByRole('radio', { name: 'Designer' }).click();
+  await surface.getByRole('textbox', { name: 'Example challenge' }).fill('Example: a big team. Mail me at someone@example.com');
+  await surface.getByRole('button', { name: 'Send answers' }).click();
+  await expect(chat.getByText('Example answer to the form.')).toBeVisible();
+  const formMessage = 'Example: my answers\nRole: Designer\nChallenge: Example: a big team. Mail me at [contact details removed]';
+  expect(sent[2]).toMatchObject({
+    message: formMessage,
+    a2uiAction: { name: 'submit', fields: [{ key: 'Role', value: 'Designer' }, { key: 'Challenge', value: 'Example: a big team. Mail me at [contact details removed]' }] },
+  });
+  expect(JSON.stringify(sent[2])).not.toContain('someone@example.com');
+
+  // Contact Max: the hand-off form under the surface, nothing sent to the chat
+  await surface.getByRole('button', { name: 'Contact the real me' }).click();
+  const handoff = chat.locator('[data-name="Handoff form"]');
+  await expect(handoff.getByRole('textbox', { name: 'Your email' })).toBeVisible();
+  expect(sent).toHaveLength(3);
+  await handoff.getByRole('button', { name: 'Cancel' }).click();
+  await expect(handoff).toHaveCount(0);
+
+  // Fit check: the site's own flow
+  await surface.getByRole('button', { name: 'Check the fit' }).click();
+  await expect(chat.locator('[data-name="Fit check"]')).toBeVisible();
+  expect(sent[3]).toMatchObject({ runFitCheck: true });
+});
+
 test('A2UI link cards look the same as the old ones', async ({ page }) => {
   const { linkCardsSurface } = await import('../../supabase/functions/make-server-2b0a7158/a2ui');
   const links = [

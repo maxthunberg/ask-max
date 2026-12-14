@@ -5,11 +5,13 @@ import { ChatMessage as MessageBubble } from '@/design-system/chat/chat-message'
 import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
 import { QuickReply } from '@/design-system/chat/quick-reply';
 import { safeUrl } from '@/design-system/lib/safe-url';
+import { Card } from '@/design-system/ui/card';
 import { Text } from '@/design-system/ui/typography';
 import { duration, ease } from '@/design-system/motion';
 import type { FitCheckStatus } from '@/utils/chat-api';
-import type { ChatEntry, Language } from '@/utils/conversation';
+import { fitCheckReply as fitCheckReplyIn, type ChatEntry, type Language } from '@/utils/conversation';
 import { FitCheckCard } from '../FitCheckCard';
+import { HandoffForm, type HandoffContact } from '../HandoffForm';
 import { ThinkingStatus } from '../ThinkingStatus';
 import { MessageContent, stripSuggestionHeading } from './MessageContent';
 
@@ -20,15 +22,23 @@ type ChatThreadProps = {
   fitCheckStatus: FitCheckStatus;
   // The visitor said yes to the fit check, with the reply shown as their message
   onFitCheck: (reply: string) => void;
-  onHandoff: (contact: { email: string; name: string; note: string }) => Promise<void>;
+  onHandoff: (contact: HandoffContact) => Promise<void>;
   // UI the agent sent (A2UI), each surface shown under the answer that created it
   surfaces: Surfaces;
   surfaceProps: (surfaceId: string) => Omit<SurfaceViewProps, 'surface'>;
+  // The surface whose "contact Max" was tapped: the hand-off form goes under it
+  contactSurface: string | null;
+  onCloseContact: () => void;
+};
+
+const CONTACT_INTRO = {
+  en: "I'll pass on our conversation, so the real me doesn't start from zero.",
+  sv: 'Jag skickar vidare vårt samtal, så att riktiga jag inte börjar från noll.',
 };
 
 // The conversation: answers with their link cards, fit check and the offer to
 // do one, and the thinking indicator while an answer is on its way
-export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff, surfaces, surfaceProps }: ChatThreadProps) {
+export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff, surfaces, surfaceProps, contactSurface, onCloseContact }: ChatThreadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Which answer each surface belongs to: the last one that created it
   const surfaceHome = useMemo(() => {
@@ -38,7 +48,7 @@ export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFi
     });
     return home;
   }, [messages]);
-  const fitCheckReply = language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅";
+  const fitCheckReply = fitCheckReplyIn(language);
 
   // Scroll to the newest message
   useEffect(() => {
@@ -83,7 +93,14 @@ export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFi
             {Object.values(surfaces)
               .filter((surface) => surfaceHome[surface.surfaceId] === index)
               .map((surface) => (
-                <SurfaceView key={surface.surfaceId} surface={surface} className="w-full" {...surfaceProps(surface.surfaceId)} />
+                <div key={surface.surfaceId} className="flex w-full flex-col gap-2.5">
+                  <SurfaceView surface={surface} className="w-full" {...surfaceProps(surface.surfaceId)} />
+                  {contactSurface === surface.surfaceId && (
+                    <Card className="w-full max-w-120 p-4">
+                      <HandoffForm language={language} intro={CONTACT_INTRO[language]} onHandoff={onHandoff} onCancel={onCloseContact} />
+                    </Card>
+                  )}
+                </div>
               ))}
             {message.suggestions && message.suggestions.length > 0 && (
               <LinkCardGroup title="Want to dig deeper? Here's where to look:">

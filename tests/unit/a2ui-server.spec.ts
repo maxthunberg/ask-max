@@ -67,7 +67,59 @@ test.describe('server A2UI', () => {
     expect(result!.components.map((c) => c.id)).toEqual(['root', 'ok', 'good']);
     expect(result!.components[0].children).toEqual(['ok']);
     expect(result!.components[1].children).toEqual(['good']);
-    expect(result!.dropped).toEqual(expect.arrayContaining(['link not in the library', 'unknown component Marquee', 'unknown component Button', 'image not in the library']));
+    expect(result!.dropped).toEqual(expect.arrayContaining(['link not in the library', 'unknown component Marquee', 'Button: action without event', 'image not in the library']));
+  });
+
+  test('model UI: taps only with the listed actions, no fields for what never belongs in a chat', () => {
+    const result = sanitizeAgentUi([
+      { id: 'root', component: 'Column', children: ['reply', 'made_up', 'leak', 'role', 'email', 'secret', 'card', 'brief', 'send'] },
+      { id: 'reply', component: 'QuickReply', text: 'Example?', action: { event: { name: 'reply', userMessage: 'Example?' } } },
+      { id: 'made_up', component: 'QuickReply', text: 'Open', action: { event: { name: 'openUrl', context: { url: 'https://evil.example' } } } },
+      { id: 'leak', component: 'Button', child: 'leak_label', action: { event: { name: 'contactMax', context: { email: { '@path': '/form/email' } } } } },
+      { id: 'leak_label', component: 'Text', text: 'Leak' },
+      { id: 'role', component: 'TextField', label: 'Your role', value: { '@path': '/form/role' } },
+      { id: 'email', component: 'TextField', label: 'Din e-postadress', value: { '@path': '/form/email' } },
+      { id: 'secret', component: 'TextField', label: 'Code word', variant: 'obscured', value: { '@path': '/form/secret' } },
+      { id: 'card', component: 'TextField', label: 'Example', placeholder: 'Credit card number', value: { '@path': '/form/card' } },
+      { id: 'brief', component: 'TextField', label: 'Beskriv kort er utmaning', value: { '@path': '/form/brief' } },
+      { id: 'send', component: 'Button', child: 'send_label', action: { event: { name: 'submit', context: { Role: { '@path': '/form/role' } } } } },
+      { id: 'send_label', component: 'Text', text: 'Send' },
+    ], { ...limits, components: [...limits.components] });
+    expect(result!.components.map((c) => c.id)).toEqual(['root', 'reply', 'role', 'brief', 'send', 'send_label']);
+    expect(result!.dropped).toEqual(expect.arrayContaining([
+      'QuickReply: unknown action openUrl',
+      'Button: context on contactMax',
+      'sensitive text field',
+    ]));
+    expect(result!.dropped.filter((d) => d === 'sensitive text field')).toHaveLength(3);
+    // The leak button's label has no parent left: it's simply never drawn
+    expect(applyMessages({}, answerSurface('s', result!.components)).errors).toEqual([]);
+  });
+
+  test('model UI: tabs and sections keep only children that are there, a component far too large is left out', () => {
+    const result = sanitizeAgentUi([
+      { id: 'root', component: 'Column', children: ['acc', 'tabs', 'empty', 'big'] },
+      { id: 'acc', component: 'Accordion', items: [{ title: 'Kept', child: 'a1' }, { title: 'Gone', child: 'nope' }, { title: 'No child' }] },
+      { id: 'a1', component: 'Text', text: 'Example' },
+      { id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'a1' }] },
+      { id: 'empty', component: 'Accordion', items: [{ title: 'Gone', child: 'nope' }] },
+      { id: 'big', component: 'Text', text: 'x'.repeat(5000) },
+    ], limits);
+    expect(result!.components.map((c) => c.id)).toEqual(['root', 'acc', 'a1', 'tabs']);
+    expect(result!.components[1].items).toEqual([{ title: 'Kept', child: 'a1' }]);
+    expect(result!.components[0].children).toEqual(['acc', 'tabs']);
+    expect(result!.dropped).toContain('Text too large');
+  });
+
+  test('model UI: what the guide gives the agent, it can use', () => {
+    // Every action the guide lists passes the check, every component it lists
+    // is in the catalog, and the interactive ones are there now
+    for (const name of Object.keys(AGENT_GUIDE.actions)) expect(catalogByName.Button).toBeTruthy(), expect(name).toMatch(/^\w+$/);
+    for (const name of ['QuickReply', 'Button', 'TextField', 'ChoicePicker', 'Slider', 'CheckBox', 'Tabs', 'Accordion', 'Stat', 'Timeline']) {
+      expect(Object.keys(AGENT_GUIDE.components), name).toContain(name);
+    }
+    expect(Object.keys(AGENT_GUIDE.components)).not.toContain('Modal');
+    expect(Object.keys(AGENT_GUIDE.components)).not.toContain('FitCheck');
   });
 
   test('model UI: nothing usable gives null', () => {
@@ -75,6 +127,12 @@ test.describe('server A2UI', () => {
     expect(sanitizeAgentUi([], limits)).toBeNull();
     expect(sanitizeAgentUi([{ id: 'a', component: 'Text', text: 'no root' }], limits)).toBeNull();
     expect(sanitizeAgentUi([{ id: 'root', component: 'Column', children: { path: '/x', componentId: 't' } }], limits)).toBeNull();
-    expect(sanitizeAgentUi(Array.from({ length: 20 }, (_, i) => ({ id: i ? 't' + i : 'root', component: 'Text', text: 'x' })), limits)!.components).toHaveLength(12);
+    // At most 12 components: the rest are left out and the root keeps those that came
+    const many = [{ id: 'root', component: 'Column', children: Array.from({ length: 19 }, (_, i) => 't' + (i + 1)) }, ...Array.from({ length: 19 }, (_, i) => ({ id: 't' + (i + 1), component: 'Text', text: 'x' }))];
+    const capped = sanitizeAgentUi(many, limits)!;
+    expect(capped.components).toHaveLength(12);
+    expect(capped.components[0].children).toHaveLength(11);
+    // Components nothing points at are left out
+    expect(sanitizeAgentUi([{ id: 'root', component: 'Text', text: 'x' }, { id: 'loose', component: 'Text', text: 'y' }], limits)!.components.map((c) => c.id)).toEqual(['root']);
   });
 });

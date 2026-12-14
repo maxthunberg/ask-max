@@ -20,6 +20,9 @@ import { ColorTesterEditor } from '@/design-system/tools/color-tester-studio';
 import { Guides } from '@/design-system/layout/guides';
 import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
+import { Stat, StatGroup } from '@/design-system/layout/stat';
+import { Timeline } from '@/design-system/layout/timeline';
+import { Accordion, AccordionItem } from '@/design-system/ui/accordion';
 import { HeadJack } from '@/design-system/decor/head-jack';
 import { EyeGlow } from '@/design-system/decor/eye-glow';
 import { GrayScalePhoto } from '@/design-system/decor/gray-scale-photo';
@@ -445,7 +448,7 @@ function Catalog() {
 // drawn, and when to use each component (design-system/a2ui/guidelines.ts)
 const availabilityLabel: Record<Availability, { text: string; variant: 'default' | 'secondary' | 'highlight' }> = {
   now: { text: 'Now', variant: 'default' },
-  'with-actions': { text: 'Needs actions', variant: 'highlight' },
+  'not-in-answers': { text: 'Not in answers', variant: 'highlight' },
   host: { text: 'Site only', variant: 'secondary' },
 };
 
@@ -1012,6 +1015,14 @@ export function Showcase() {
               </Tabs>
             </ComponentDoc>
 
+            <ComponentDoc id="accordion">
+              <Accordion className="max-w-lg">
+                <AccordionItem title="What was the problem?" defaultOpen>Example: customers dropped off at the last step of checkout.</AccordionItem>
+                <AccordionItem title="What did the team do?">Example: tested a shorter flow against the old one.</AccordionItem>
+                <AccordionItem title="What came out of it?">Example: more completed orders, mostly on mobile.</AccordionItem>
+              </Accordion>
+            </ComponentDoc>
+
             <ComponentDoc id="dialog">
               <Dialog>
                 <DialogTrigger asChild>
@@ -1211,6 +1222,24 @@ export function Showcase() {
                 <FeatureItem icon={<BookOpen />} title="Another feature" description="Icons are lucide, 24px, stroke 1.5." />
               </div>
               <IconTile><Info /></IconTile>
+            </ComponentDoc>
+
+            <ComponentDoc id="stat">
+              <StatGroup className="max-w-lg">
+                <Stat value="+12%" label="Example: conversion" description="Example: A/B test over four weeks" />
+                <Stat value="3×" label="Example: faster releases" />
+              </StatGroup>
+            </ComponentDoc>
+
+            <ComponentDoc id="timeline">
+              <Timeline
+                className="max-w-lg"
+                items={[
+                  { meta: 'Example: 2018–2021', title: 'Example: designer', description: 'Example: one sentence about the role.' },
+                  { meta: 'Example: 2021–2024', title: 'Example: design lead', description: 'Example: one sentence about the role.' },
+                  { meta: 'Example: 2024–', title: 'Example: head of UX' },
+                ]}
+              />
             </ComponentDoc>
           </Section>
 

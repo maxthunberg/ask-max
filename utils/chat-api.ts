@@ -1,5 +1,6 @@
 import { projectId, publicAnonKey } from './supabase/info';
 import { rendererCapabilities } from '@/design-system/a2ui/use-a2ui';
+import type { VisitorAction } from '@/design-system/a2ui/actions';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -36,6 +37,8 @@ export interface ChatOptions {
   role?: WhoRole;
   // Digital Max may build UI in its answers itself (A2UI)
   agentUi?: boolean;
+  // The message came from a tap in that UI: a reply, or a form with its fields
+  a2uiAction?: VisitorAction;
 }
 
 export interface ChatResponse {

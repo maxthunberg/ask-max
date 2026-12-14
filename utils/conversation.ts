@@ -58,5 +58,9 @@ export function entryToHistoryText(entry: ChatEntry): string {
   ].join('\n');
 }
 
+// The visitor's reply when they say yes to a fit check
+export const fitCheckReply = (language: Language) =>
+  language === 'sv' ? 'Ja, kör en fit check! ✅' : "Yes, let's do the fit check! ✅";
+
 // Swedish if the text has å, ä or ö (how the server tells too)
 export const looksSwedish = (text: string) => /[åäöÅÄÖ]/.test(text);

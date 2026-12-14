@@ -5,6 +5,7 @@ import * as kv from "./kv_store.tsx";
 import { AIRON_KNOWLEDGE_BASE, KNOWLEDGE_BASE, type KnowledgeAudience } from "./knowledge-data.ts";
 import { agentUiPrompt, answerSurface, canRenderA2ui, linkCardsSurface, newSurfaceId, sanitizeAgentUi, type LibraryLink } from "./a2ui.ts";
 import { AGENT_GUIDE } from "./agent-guide.ts";
+import { parseVisitorAction, submitPrompt } from "./a2ui-actions.ts";
 
 const app = new Hono();
 
@@ -1464,8 +1465,14 @@ app.post("/make-server-2b0a7158/chat", async (c) => {
       });
     }
 
+    // A tap in the agent's UI (design-system/a2ui/actions.ts). A sent form is
+    // checked again here and reaches the model as the visitor's data, marked
+    // so it can't pass for instructions. It never gives more than typing would.
+    const action = parseVisitorAction(body.a2uiAction);
+    const modelMessage = action?.name === "submit" && action.fields ? submitPrompt(action.fields) : message;
+
     // Only the length is logged, what visitors write stays out of the logs
-    console.log(`Chat request: ${message.length} characters (current UI: ${currentUILanguage || 'unknown'})`);
+    console.log(`Chat request: ${message.length} characters${action ? `, action ${action.name}` : ""} (current UI: ${currentUILanguage || 'unknown'})`);
 
     const history: { role: "user" | "assistant"; content: string }[] = (Array.isArray(conversationHistory) ? conversationHistory : [])
       .slice(-20)
@@ -1629,14 +1636,14 @@ Examples:
       { role: "system", content: staticPrompt },
       { role: "system", content: dynamicPrompt },
       ...history.slice(-10),
-      { role: "user", content: message },
+      { role: "user", content: modelMessage },
     ];
 
     // The brief is updated at the same time as the answer is written, the
     // answer uses the brief from the previous message
     const [assistantMessage, updatedBrief] = await Promise.all([
       generateAnswer(messages, agentUi),
-      updateVisitorBrief(brief, history, message).catch((error) => {
+      updateVisitorBrief(brief, history, modelMessage).catch((error) => {
         console.error("Visitor brief update failed:", error);
         return brief;
       }),

@@ -33,6 +33,9 @@ import { FitCheck } from '@/design-system/chat/fit-check'
 import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card'
 import { QuickReply } from '@/design-system/chat/quick-reply'
 import { FeatureItem } from '@/design-system/layout/feature-item'
+import { Stat } from '@/design-system/layout/stat'
+import { Timeline } from '@/design-system/layout/timeline'
+import { Accordion, AccordionItem } from '@/design-system/ui/accordion'
 import { cn } from '@/design-system/lib/utils'
 
 import { functions, safeHref, type Scope } from './data'
@@ -163,6 +166,13 @@ const alignClass: Record<string, string> = {
   start: 'items-start', center: 'items-center', end: 'items-end', stretch: 'items-stretch',
 }
 const JUSTIFY = Object.keys(justifyClass)
+
+// The colors Badge and Alert come in (design-system/ui/badge.tsx, alert.tsx)
+const BADGE_VARIANTS = ['default', 'secondary', 'highlight', 'destructive', 'warning', 'info', 'success', 'outline']
+const ALERT_VARIANTS = ['default', 'highlight', 'destructive', 'warning', 'info', 'success']
+
+// Lists an agent sends are cut to these lengths, so a surface stays small
+const MAX_ITEMS = 8
 const ALIGN = Object.keys(alignClass)
 
 // ---------------------------------------------------------------------------
@@ -508,24 +518,26 @@ export const catalogEntries: CatalogEntry[] = [
   {
     name: 'Badge', origin: 'extension',
     description: 'A short tag, like a status or a skill.',
-    properties: { text: dStr('The tag'), variant: oneOf(['default', 'secondary', 'highlight', 'destructive', 'outline'], 'Color', 'secondary'), subtle: { type: 'boolean', default: true } },
+    properties: { text: dStr('The tag'), variant: oneOf(BADGE_VARIANTS, 'Color', 'secondary'), subtle: { type: 'boolean', default: true } },
     required: ['text'],
     render: (api) => {
       const v = api.str('variant')
-      const variant = (['default', 'secondary', 'highlight', 'destructive', 'outline'].includes(v) ? v : 'secondary') as 'default'
+      const variant = (BADGE_VARIANTS.includes(v) ? v : 'secondary') as 'default'
       return <Badge variant={variant} subtle={api.c.subtle === undefined ? true : api.bool('subtle')} className="self-start">{api.str('text')}</Badge>
     },
   },
   {
     name: 'Alert', origin: 'extension',
-    description: 'A notice about something important. destructive for errors.',
-    properties: { title: dStr('Short title'), text: dStr('The message'), variant: oneOf(['default', 'highlight', 'destructive'], 'Kind', 'default') },
+    description: 'A notice about something important. destructive for errors, warning for a caveat, info for something worth knowing, success when something went well.',
+    properties: { title: dStr('Short title'), text: dStr('The message'), variant: oneOf(ALERT_VARIANTS, 'Kind', 'default') },
     required: ['text'],
     render: (api) => {
       const v = api.str('variant')
+      const variant = (ALERT_VARIANTS.includes(v) ? v : 'default') as 'default' | 'highlight' | 'destructive' | 'warning' | 'info' | 'success'
+      const Icon = variant === 'destructive' || variant === 'warning' ? TriangleAlert : variant === 'success' ? Check : Info
       return (
-        <Alert variant={v === 'destructive' || v === 'highlight' ? v : 'default'} className="max-w-120">
-          <Info className="h-4 w-4" />
+        <Alert variant={variant} className="max-w-120">
+          <Icon className="h-4 w-4" />
           {api.str('title') && <AlertTitle>{api.str('title')}</AlertTitle>}
           <AlertDescription>{api.str('text')}</AlertDescription>
         </Alert>
@@ -584,6 +596,68 @@ export const catalogEntries: CatalogEntry[] = [
     render: (api) => (
       <FeatureItem icon={<IconView name={api.str('icon')} />} title={api.str('title')} description={api.str('description') || undefined} />
     ),
+  },
+  {
+    name: 'Stat', origin: 'extension',
+    description: 'A key number, like a result: the value large, what it measures under it, an optional line of context. Put 2 to 4 in a Row.',
+    properties: { value: dStr('The number, like +6.91% or 3×'), label: dStr('What it measures'), description: dStr('One short line of context') },
+    required: ['value', 'label'],
+    render: (api) => <Stat value={api.str('value')} label={api.str('label')} description={api.str('description') || undefined} />,
+  },
+  {
+    name: 'Timeline', origin: 'extension',
+    description: 'Things in order over time, like roles in a career or the phases of a project. First at the top.',
+    properties: {
+      items: {
+        type: 'array', minItems: 2, maxItems: MAX_ITEMS,
+        items: {
+          type: 'object',
+          properties: { title: { type: 'string' }, meta: { type: 'string', description: 'When, like 2021–2024' }, description: { type: 'string', description: 'One sentence' } },
+          required: ['title'],
+        },
+        description: 'The steps, in order',
+      },
+    },
+    required: ['items'],
+    render: (api) => {
+      const raw = api.value('items')
+      const items = (Array.isArray(raw) ? raw : [])
+        .filter((i): i is Record<string, unknown> => !!i && typeof i === 'object')
+        .slice(0, MAX_ITEMS)
+        .map((i) => ({ title: api.text(i.title), meta: api.text(i.meta) || undefined, description: api.text(i.description) || undefined }))
+        .filter((i) => i.title)
+      return items.length ? <Timeline items={items} /> : null
+    },
+  },
+  {
+    name: 'Accordion', origin: 'extension',
+    description: 'Sections that open and close in place, each with a title and a child. Opening one sends nothing.',
+    properties: {
+      items: {
+        type: 'array', minItems: 1, maxItems: MAX_ITEMS,
+        items: {
+          type: 'object',
+          properties: { title: { $ref: '#/$defs/DynamicString' }, child: { $ref: '#/$defs/ComponentId' }, open: { type: 'boolean', default: false } },
+          required: ['title', 'child'],
+          additionalProperties: false,
+        },
+        description: 'The sections',
+      },
+    },
+    required: ['items'],
+    render: (api) => {
+      const items = (Array.isArray(api.c.items) ? api.c.items : []).slice(0, MAX_ITEMS) as { title: unknown; child: string; open?: unknown }[]
+      if (!items.length) return null
+      return (
+        <Accordion className="max-w-120">
+          {items.map((item, i) => (
+            <AccordionItem key={i} title={api.text(item.title) || `Section ${i + 1}`} defaultOpen={item.open === true}>
+              {api.child(item.child)}
+            </AccordionItem>
+          ))}
+        </Accordion>
+      )
+    },
   },
 ]
 

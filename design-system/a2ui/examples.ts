@@ -86,6 +86,43 @@ export const examples: A2uiExample[] = [
     ],
   },
   {
+    id: 'case',
+    title: 'Results, a timeline and details',
+    description: 'Key numbers side by side, phases over time and sections that open in place. Nothing here is sent anywhere.',
+    messages: [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'case',
+          catalogId: 'ask-max:v1',
+          components: [
+            { id: 'root', component: 'Column', children: ['stats', 'phases', 'details'] },
+            { id: 'stats', component: 'Row', children: ['s1', 's2'] },
+            { id: 's1', component: 'Stat', value: '+12%', label: 'Example: conversion', description: 'Example: A/B test over four weeks' },
+            { id: 's2', component: 'Stat', value: '3×', label: 'Example: faster releases' },
+            {
+              id: 'phases', component: 'Timeline',
+              items: [
+                { meta: 'Example: week 1–2', title: 'Example: research', description: 'Example: one sentence on what happened.' },
+                { meta: 'Example: week 3–6', title: 'Example: design and test' },
+                { meta: 'Example: week 7', title: 'Example: launch' },
+              ],
+            },
+            {
+              id: 'details', component: 'Accordion',
+              items: [
+                { title: 'Example: the problem', child: 'd1', open: true },
+                { title: 'Example: what we did', child: 'd2' },
+              ],
+            },
+            { id: 'd1', component: 'Text', text: 'Example: customers dropped off at the last step.' },
+            { id: 'd2', component: 'Text', text: 'Example: a shorter flow, tested against the old one.' },
+          ],
+        },
+      },
+    ],
+  },
+  {
     id: 'stream',
     title: 'Streaming and data updates',
     description: 'Components arrive in several messages; missing ones show a placeholder until they come. The last message changes the data and the text follows.',

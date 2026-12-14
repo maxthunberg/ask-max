@@ -108,6 +108,8 @@ export function PortfolioPage() {
                 onHandoff={chat.handoff}
                 surfaces={chat.surfaces}
                 surfaceProps={chat.surfaceProps}
+                contactSurface={chat.contactSurface}
+                onCloseContact={chat.closeContact}
               />
 
               {/* Search input - fixed at bottom */}

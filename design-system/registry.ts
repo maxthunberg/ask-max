@@ -173,6 +173,16 @@ export const components: ComponentEntry[] = [
     a2ui: 'Tabs',
   },
   {
+    id: 'accordion', group: 'base', name: 'Accordion', file: 'ui/accordion', exports: ['Accordion', 'AccordionItem'],
+    description: 'Sections that open and close in place, for details that would crowd the page. Built on <details>: keyboard and screen readers work without script.',
+    props: {
+      title: { type: 'node', required: true, description: 'AccordionItem: what the section is about, always visible' },
+      defaultOpen: { type: 'boolean', default: false, description: 'AccordionItem: open from the start' },
+      children,
+    },
+    a2ui: 'Accordion', a2uiNote: 'Ask Max extension',
+  },
+  {
     id: 'dialog', group: 'base', name: 'Dialog', file: 'ui/dialog', exports: ['Dialog', 'DialogTrigger', 'DialogContent', 'DialogHeader', 'DialogTitle', 'DialogDescription', 'DialogFooter', 'DialogClose'],
     description: 'Focused task on top of the page. Escape and the backdrop close it.',
     props: {
@@ -344,6 +354,24 @@ export const components: ComponentEntry[] = [
       description: { type: 'string', description: 'One sentence' },
     },
     a2ui: 'FeatureItem', a2uiNote: 'Ask Max extension',
+  },
+  {
+    id: 'stat', group: 'layout', name: 'Stat', file: 'layout/stat', exports: ['Stat', 'StatGroup'],
+    description: 'A key number, like a result from a case: the value large, what it measures and a line of context. StatGroup puts a few side by side, wrapping on narrow screens.',
+    props: {
+      value: { type: 'string', required: true, description: 'The number, like +6.91%' },
+      label: { type: 'string', required: true, description: 'What it measures' },
+      description: { type: 'string', description: 'One line of context' },
+    },
+    a2ui: 'Stat', a2uiNote: 'Ask Max extension',
+  },
+  {
+    id: 'timeline', group: 'layout', name: 'Timeline', file: 'layout/timeline', exports: ['Timeline'],
+    description: 'Things in order over time, like roles in a career or the phases of a project. A dot and a line down the side.',
+    props: {
+      items: { type: 'object[]', required: true, description: '{ title, meta?, description? } in order, first at the top. meta is when' },
+    },
+    a2ui: 'Timeline', a2uiNote: 'Ask Max extension',
   },
 
   // Decor
