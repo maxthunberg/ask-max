@@ -57,7 +57,6 @@
   --color-popover: var(--color-gray-90);         /* Menus, tooltips */
   --color-popover-foreground: var(--color-foreground);
   --color-dialog: var(--color-gray-95);          /* Dialogs and banners above the page */
-  --color-field-focus: var(--color-gray-85);     /* Prompt field while typing */
   --color-pressed: var(--color-gray-80);         /* Surfaces while pressed (:active) */
   --color-muted: var(--color-gray-85);           /* Hover on surfaces */
   --color-accent: var(--color-gray-85);          /* Hover/selected row in menus */
@@ -156,7 +155,6 @@
   --color-card-subtle: var(--color-gray-5);
   --color-popover: var(--color-gray-10);
   --color-dialog: var(--color-gray-5);
-  --color-field-focus: var(--color-gray-15);
   --color-pressed: var(--color-gray-20);
   --color-muted: var(--color-gray-15);
   --color-accent: var(--color-gray-15);

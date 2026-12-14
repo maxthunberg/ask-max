@@ -79,7 +79,7 @@ const PromptInput = React.forwardRef<HTMLTextAreaElement, PromptInputProps>(
           textareaRef.current?.focus()
         }}
         className={cn(
-          "group relative flex w-full cursor-text items-end gap-2 rounded-lg bg-card py-2 pl-3 pr-2 transition-colors duration-base focus-within:bg-field-focus [&:not(:focus-within)]:hover:bg-muted",
+          "group relative flex w-full cursor-text items-end gap-2 rounded-lg bg-card py-2 pl-3 pr-2 transition-colors duration-base [&:not(:focus-within)]:hover:bg-muted",
           containerClassName
         )}
       >
