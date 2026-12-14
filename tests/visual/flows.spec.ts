@@ -259,19 +259,27 @@ test('prompt field: a click anywhere in it, also above and below the text line, 
   }
 });
 
-test('dark and light mode: the toggle switches the colors and the choice is remembered', async ({ page }) => {
+test('dark and light mode: the toggle switches the colors and the photo, and the choice is remembered', async ({ page }) => {
   await open(page);
   const textColor = () => page.evaluate(() => getComputedStyle(document.body).color);
   const dark = await textColor();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
 
+  // One photo for each mode
+  const photo = page.getByRole('img', { name: 'Max Thunberg, UX Lead' });
+  await expect(photo).toHaveAttribute('src', '/images/max-profile-dark.webp');
+
   await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await textColor()).not.toBe(dark);
+  await expect(photo).toHaveAttribute('src', '/images/max-profile-light.webp');
 
   // Set before the page is drawn, so there's no dark flash on the next visit
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(photo).toHaveAttribute('src', '/images/max-profile-light.webp');
+  // Only the light photo was asked for, first thing
+  expect(await page.evaluate(() => [...document.querySelectorAll('link[rel="preload"][as="image"]')].map((l) => l.getAttribute('href')))).toEqual(['/images/max-profile-light.webp']);
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
   expect(await textColor()).toBe(dark);
@@ -413,6 +421,87 @@ test('color tester on the site: the corner button opens the tabs, the colors sta
   await panel.getByRole('tab', { name: 'Primary' }).click();
   await panel.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(primary).toBe('');
+});
+
+test('color tester: Max’s favorites on top switch the whole look, photo included, Current puts it back; the header stays while scrolling', async ({ page }) => {
+  await open(page);
+  const vars = () =>
+    page.evaluate(() => [
+      document.documentElement.style.getPropertyValue('--color-gray-3'),
+      document.documentElement.style.getPropertyValue('--color-primary'),
+    ]);
+  const panel = page.getByRole('dialog', { name: 'Color tester' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Color tester' }).click();
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const favorites = panel.getByRole('group', { name: 'Max’s favorites' });
+  const current = favorites.getByRole('button', { name: 'Current' });
+  const favorite = favorites.getByRole('button', { name: 'Lemon and magenta' });
+  await expect(current).toHaveAttribute('aria-pressed', 'true');
+
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(current).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(vars).toEqual(['#fcffc2', '#bb3088']);
+
+  // The photo is toned again with the new gray scale, the swoosh by it is primary
+  const photo = page.getByRole('img', { name: 'Max Thunberg, UX Lead' });
+  await expect(photo).toHaveAttribute('src', /^blob:/);
+  const swoosh = page.locator('[data-name="Image details"] path');
+  expect(await swoosh.evaluate((el) => getComputedStyle(el).fill)).toBe('rgb(187, 48, 136)');
+
+  // The other mode's photo is toned too, so switching mode never shows the
+  // untoned file: every src the photo gets on the way is a toned one
+  await page.waitForTimeout(1500);
+  await photo.evaluate((img) => {
+    (window as unknown as { photoSrcs: string[] }).photoSrcs = [];
+    new MutationObserver(() => (window as unknown as { photoSrcs: string[] }).photoSrcs.push(img.getAttribute('src') ?? '')).observe(img, { attributeFilter: ['src'] });
+  });
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { photoSrcs: string[] }).photoSrcs.length)).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  const srcs = await page.evaluate(() => (window as unknown as { photoSrcs: string[] }).photoSrcs);
+  expect(srcs.every((src) => src.startsWith('blob:'))).toBe(true);
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+
+  // The header stays at the top of the panel when its content scrolls
+  const header = panel.getByText('Color tester', { exact: true });
+  const top = (await header.boundingBox())!.y;
+  await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  expect(Math.abs((await header.boundingBox())!.y - top)).toBeLessThan(2);
+  await panel.evaluate((el) => el.scrollTo(0, 0));
+
+  await current.click();
+  await expect.poll(vars).toEqual(['', '']);
+  await expect(current).toHaveAttribute('aria-pressed', 'true');
+  await expect(photo).toHaveAttribute('src', '/images/max-profile-dark.webp');
+});
+
+test('color tester: Copy values gives every color, the same from every tab', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  const panel = page.getByRole('dialog', { name: 'Color tester' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Color tester' }).click();
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel.getByRole('button', { name: 'Lemon and magenta' }).click();
+  const copied = async (tab: string) => {
+    await panel.getByRole('tab', { name: tab }).click();
+    await panel.getByRole('button', { name: 'Copy values' }).click();
+    await expect(panel.getByRole('button', { name: 'Copied' })).toBeVisible();
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  const fromGray = await copied('Gray scale');
+  expect(fromGray).toContain('Gray scale: color layer hue 63');
+  expect(fromGray).toContain('gray-97: opacity 100% → #080900');
+  expect(fromGray).toContain('primary: #bb3088 (changed)');
+  expect(fromGray).toContain('Support:');
+  expect(fromGray).toContain('primary-foreground: gray-3');
+  expect(await copied('Primary')).toBe(fromGray);
+  expect(await copied('Support')).toBe(fromGray);
 });
 
 test('the design system is public but out of search, without its own corner button', async ({ page }) => {

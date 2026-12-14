@@ -77,7 +77,8 @@ export function ColorTesterPanel() {
         'max-h-[85vh] w-[min(28rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-dialog p-4 shadow-dialog',
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      {/* Stays at the top while the controls scroll under it. -top-4: sticky counts from inside the padding */}
+      <div className="sticky -top-4 z-(--z-raised) -mx-4 -mt-4 flex items-start justify-between gap-2 bg-dialog px-4 pb-2 pt-4">
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-heading">Color tester</span>
           <span className="text-xs text-muted-foreground">

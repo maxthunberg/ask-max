@@ -5,6 +5,7 @@
 
 import { colorGroups, type ColorToken } from "../tokens"
 import { GRAY_SCALE_DEFAULTS, grayScale, type GrayScaleSettings } from "./gray-scale"
+import { notifyColorChange } from "../theme-script"
 
 export type ColorMode = "dark" | "light"
 
@@ -45,7 +46,6 @@ export const COLOR_GROUPS: { id: "primary" | "support"; title: string; colors: T
       tester("highlight", "on-page"),
       tester("link", "on-page"),
       tester("destructive", "on-page"),
-      tester("gold", "on-page", 3),
       tester("signal", "on-page", 3),
     ],
   },
@@ -144,6 +144,8 @@ export function applyColorOverrides(doc: Document, overrides: ColorOverrides | n
     if (overrides && textChanged(entry, overrides)) root.style.setProperty(`--color-${entry.key}`, textVar(textOn(entry, mode, overrides, ends).end))
     else root.style.removeProperty(`--color-${entry.key}`)
   }
+  // The cables and the photo read the colors again
+  notifyColorChange(doc)
 }
 
 export const COLOR_STORAGE_KEY = "askmax-color-tester"

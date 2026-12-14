@@ -22,6 +22,8 @@ import { PhotoCaption } from '@/design-system/layout/photo-caption';
 import { FeatureItem, IconTile } from '@/design-system/layout/feature-item';
 import { HeadJack } from '@/design-system/decor/head-jack';
 import { EyeGlow } from '@/design-system/decor/eye-glow';
+import { GrayScalePhoto } from '@/design-system/decor/gray-scale-photo';
+import { HERO_PHOTO } from '@/components/home/photos';
 import { Alert, AlertDescription, AlertTitle } from '@/design-system/ui/alert';
 import { Badge } from '@/design-system/ui/badge';
 import { Button } from '@/design-system/ui/button';
@@ -793,6 +795,7 @@ export function Showcase() {
               <Button variant="destructive">Destructive</Button>
               <Button disabled>Disabled</Button>
               <div className="flex w-full flex-wrap items-center gap-4">
+                <Button size="xs" variant="outline">Extra small</Button>
                 <Button size="sm">Small</Button>
                 <Button>Default</Button>
                 <Button size="lg">Large</Button>
@@ -1209,6 +1212,10 @@ export function Showcase() {
               <div className="relative h-24 w-40 rounded-lg bg-black/30">
                 <EyeGlow />
               </div>
+            </ComponentDoc>
+            <ComponentDoc id="gray-scale-photo">
+              <GrayScalePhoto src={HERO_PHOTO} alt="Max Thunberg" className="h-48 w-auto" />
+              <Text size="sm" tone="muted">One photo for each mode: switch mode and it changes. Change the gray scale in the color tester above and the photo follows.</Text>
             </ComponentDoc>
           </Section>
         </main>

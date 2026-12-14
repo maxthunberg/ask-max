@@ -26,6 +26,8 @@ const buttonVariants = cva(
         // 44px: the minimum touch target
         default: "h-11 px-4",
         sm: "h-9 px-3",
+        // 28px: dense tools like the color tester, never the site's own UI
+        xs: "h-7 gap-1.5 rounded-sm px-2 text-xs [&_svg]:size-3.5",
         lg: "h-12 px-5 text-base",
         icon: "h-10 w-10",
         // 20px icon, between the text and the menu button: the theme toggle

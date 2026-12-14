@@ -97,10 +97,9 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
   },
   {
     title: 'Decor',
-    description: 'Only for the illustrations: the cables, the jack, the glowing eyes and the swoosh. Not for UI.',
+    description: 'Only for the illustrations: the cables, the jack and the glowing eyes. Not for UI.',
     tokens: [
       c('Signal', 'signal', 'fill', '#d6f2df', 'Light travelling along the cables'),
-      c('Gold', 'gold', 'fill', '#e4be3a', 'Swoosh next to the photo', '#b8901c'),
       c('Shadow', 'shadow', 'fill', 'var(--color-gray-97)', 'Deep shadows, scrims behind dialogs'),
     ],
   },

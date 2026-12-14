@@ -88,6 +88,11 @@ test('mobile menu', async ({ page }) => {
 test('design system page', async ({ page }) => {
   await page.goto('/design-system');
   await page.waitForTimeout(500);
+  // The photo demo picks its file for the mode once the page runs
+  await page.waitForFunction(() => {
+    const photo = document.querySelector<HTMLImageElement>('img[alt="Max Thunberg"]');
+    return !!photo?.getAttribute('src') && photo.complete && photo.naturalWidth > 0;
+  });
   // The gray scale editor's previews are live pages with moving cables
   await expect(page).toHaveScreenshot('design-system.png', { fullPage: true, mask: [page.locator('iframe')] });
 });

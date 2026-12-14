@@ -10,6 +10,8 @@
 // GRAY_SCALE_DEFAULTS is what styles/globals.css holds; a unit test checks
 // that the two agree.
 
+import { notifyColorChange } from "../theme-script"
+
 export const GRAY_STEPS = [0, 3, 5, 10, 15, 20, 50, 80, 85, 90, 95, 97, 100] as const
 export type GrayStep = (typeof GRAY_STEPS)[number]
 
@@ -92,10 +94,12 @@ export function applyGrayScale(doc: Document, settings: GrayScaleSettings | null
   const root = doc.documentElement
   if (!settings) {
     for (const step of TUNABLE_STEPS) root.style.removeProperty(`--color-gray-${step}`)
-    return
+  } else {
+    const scale = grayScale(settings)
+    for (const step of TUNABLE_STEPS) root.style.setProperty(`--color-gray-${step}`, scale[step])
   }
-  const scale = grayScale(settings)
-  for (const step of TUNABLE_STEPS) root.style.setProperty(`--color-gray-${step}`, scale[step])
+  // The cables and the photo read the colors again
+  notifyColorChange(doc)
 }
 
 // Kept between pages and reloads while you try things. Only the editor (a

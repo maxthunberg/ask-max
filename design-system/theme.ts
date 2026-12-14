@@ -1,14 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
-import { THEME_STORAGE_KEY } from './theme-script'
+import { THEME_EVENT, THEME_STORAGE_KEY } from './theme-script'
 
 // Dark or light mode. Dark is the default. The choice is data-theme="light"
 // on <html>, which switches the tokens in styles/globals.css, and it's saved
 // in localStorage. theme-script.ts sets it before the page is drawn.
 
 export type Theme = 'dark' | 'light'
-
-const THEME_EVENT = 'askmax-themechange'
 
 export function getTheme(): Theme {
   if (typeof document === 'undefined') return 'dark'
@@ -26,8 +24,8 @@ export function setTheme(theme: Theme) {
   window.dispatchEvent(new Event(THEME_EVENT))
 }
 
-// Calls back when the mode changes, for drawing that reads colors once
-// (canvas can't use CSS variables)
+// Calls back when the mode changes, or the colors (the color tester), for
+// drawing that reads colors once (canvas can't use CSS variables)
 export function onThemeChange(callback: () => void) {
   window.addEventListener(THEME_EVENT, callback)
   return () => window.removeEventListener(THEME_EVENT, callback)

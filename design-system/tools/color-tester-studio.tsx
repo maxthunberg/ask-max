@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/design-system/ui/tab
 import { cn } from "@/design-system/lib/utils"
 import { useTheme } from "@/design-system/theme"
 import { GrayScaleControls, useGrayScale } from "./gray-scale-editor"
-import { GRAY_SCALE_DEFAULTS, applyGrayScale, grayScale } from "./gray-scale"
+import { GRAY_SCALE_DEFAULTS, applyGrayScale, grayScale, grayScaleSummary } from "./gray-scale"
 import {
   COLOR_GROUPS,
   applyColorOverrides,
@@ -33,6 +33,7 @@ import {
   type TextEnds,
 } from "./color-tester"
 import { SAMPLE_PATH, openStudio, studioReturnPath } from "./paths"
+import { PRESETS, isPresetActive } from "./presets"
 
 // The color tester: an example website (lorem ipsum, built from the design
 // system) fills the screen in dark and light mode, the controls float
@@ -71,8 +72,10 @@ export function useColorOverrides(ends: TextEnds = textEnds()) {
       return next
     })
   const reset = () => setStored({})
+  // All the colors at once, like a favorite
+  const load = (next: ColorOverrides) => setStored(next)
 
-  return { overrides, setColor, reset }
+  return { overrides, setColor, reset, load }
 }
 
 type ColorState = ReturnType<typeof useColorOverrides>
@@ -240,6 +243,50 @@ function CopyAndReset({ values, css, onReset, canReset }: { values: string; css:
 
 type GrayState = ReturnType<typeof useGrayScale>
 
+const PRIMARY = COLOR_GROUPS[0].colors[0]
+
+// Max's favorites: a whole look in one click. Each shows its dark page, its
+// light page and its primary
+function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <span className="font-semibold text-heading">Max’s favorites</span>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Max’s favorites">
+        {PRESETS.map((preset) => {
+          const scale = grayScale(preset.gray ?? GRAY_SCALE_DEFAULTS)
+          const swatches = [scale[97], scale[3], colorValue(PRIMARY, "dark", preset.colors)]
+          const active = isPresetActive(preset, gray.settings, colors.overrides)
+          return (
+            <Button
+              key={preset.id}
+              variant={active ? "secondary" : "outline"}
+              size="xs"
+              aria-pressed={active}
+              onClick={() => {
+                gray.load(preset.gray)
+                colors.load(preset.colors)
+              }}
+              className={cn(active && "border-foreground")}
+            >
+              <span className="flex" aria-hidden="true">
+                {swatches.map((color, i) => (
+                  <span
+                    key={i}
+                    className="-ml-1 h-3 w-3 rounded-full border border-border first:ml-0"
+                    style={{ background: color }}
+                  />
+                ))}
+              </span>
+              {preset.name}
+              {active && <Check />}
+            </Button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // The three tabs: the gray scale, primary and support colors
 function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState }) {
   const scale = grayScale(gray.current ?? GRAY_SCALE_DEFAULTS)
@@ -247,6 +294,9 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
   const backgrounds = { dark: scale[97], light: scale[3] }
   const ends = textEnds(gray.current)
   const changedColors = Object.keys(colors.overrides).length > 0
+  // Copy values gives every color in the tester from any tab: the gray scale,
+  // primary, support and the text on them
+  const allValues = `${grayScaleSummary(gray.current)}\n\n${colorOverridesSummary(colors.overrides, ends)}`
   // One Reset for everything, whichever tab it's pressed in
   const resetAll = {
     onReset: () => {
@@ -257,6 +307,8 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
   }
 
   return (
+    <div className="flex flex-col gap-5">
+    <Presets gray={gray} colors={colors} />
     <Tabs defaultValue="gray">
       <TabsList className="w-full">
         <TabsTrigger value="gray" className="grow">Gray scale</TabsTrigger>
@@ -265,13 +317,13 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
         ))}
       </TabsList>
       <TabsContent value="gray" className="pt-4">
-        <GrayScaleControls state={gray} resetAll={resetAll} />
+        <GrayScaleControls state={gray} resetAll={resetAll} allValues={allValues} />
       </TabsContent>
       {COLOR_GROUPS.map((g) => (
         <TabsContent key={g.id} value={g.id} className="flex flex-col gap-5 pt-4">
           <ColorGroupControls colors={g.colors} state={colors} backgrounds={backgrounds} ends={ends} />
           <CopyAndReset
-            values={colorOverridesSummary(colors.overrides, ends)}
+            values={allValues}
             css={colorOverridesCss(colors.overrides, ends)}
             onReset={resetAll.onReset}
             canReset={resetAll.canReset}
@@ -279,6 +331,7 @@ function ColorTesterTabs({ gray, colors }: { gray: GrayState; colors: ColorState
         </TabsContent>
       ))}
     </Tabs>
+    </div>
   )
 }
 
@@ -336,7 +389,8 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
           aria-label="Color tester"
           className="absolute bottom-4 right-4 top-4 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-dialog/95 p-4 shadow-dialog backdrop-blur"
         >
-          <div className="flex items-center justify-between gap-2">
+          {/* Stays at the top while the controls scroll under it. -top-4: sticky counts from inside the padding */}
+          <div className="sticky -top-4 z-(--z-raised) -mx-4 -mt-4 flex items-center justify-between gap-2 bg-dialog px-4 pb-2 pt-4">
             <span className="text-sm font-semibold text-heading">Color tester</span>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="icon" onClick={() => setPanelOpen(false)} aria-label="Hide the controls">

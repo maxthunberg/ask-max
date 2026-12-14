@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '../styles/globals.css';
-import { themeScript } from '../design-system/theme-script';
+import { photoPreloadScript, themeScript } from '../design-system/theme-script';
+import { HERO_PHOTO } from '../components/home/photos';
 import { ColorTesterPanel } from '../components/ColorTesterPanel';
 import { DevNav } from '../components/DevNav';
 
@@ -54,8 +55,8 @@ export default async function RootLayout({
       <head>
         {/* Light mode, if chosen, before anything is painted */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {/* The hero photo is the first thing that should load */}
-        <link rel="preload" as="image" href="/images/max-profile-warm.png" fetchPriority="high" />
+        {/* The hero photo for this mode is the first thing that should load */}
+        <script dangerouslySetInnerHTML={{ __html: photoPreloadScript(HERO_PHOTO) }} />
       </head>
       <body>
         {children}

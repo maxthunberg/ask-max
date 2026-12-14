@@ -3,7 +3,9 @@ import * as React from "react"
 import { cn } from "@/design-system/lib/utils"
 
 // A ready-made question to start or continue a conversation, shown under the
-// prompt field. Anything extra (like a progress bar) goes in children.
+// prompt field. Anything extra (like a progress bar) goes in children. Its
+// surfaces come from the gray scale, like the secondary button: card, muted
+// on hover, pressed while pressed.
 export interface PromptCardProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "title"> {
   icon: React.ReactNode
   title: React.ReactNode
@@ -16,7 +18,7 @@ const PromptCard = React.forwardRef<HTMLButtonElement, PromptCardProps>(
       ref={ref}
       type="button"
       className={cn(
-        "relative flex min-w-[220px] max-w-full items-center gap-3 overflow-hidden rounded-xl bg-foreground/5 px-4 py-3 text-left transition-colors duration-base hover:bg-foreground/10 active:bg-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "relative flex min-w-[220px] max-w-full items-center gap-3 overflow-hidden rounded-xl bg-card px-4 py-3 text-left transition-colors duration-base hover:bg-muted active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         className
       )}
       {...props}
@@ -32,12 +34,13 @@ const PromptCard = React.forwardRef<HTMLButtonElement, PromptCardProps>(
 )
 PromptCard.displayName = "PromptCard"
 
-// The square behind an emoji or letter in a prompt card
+// The square behind an emoji or letter in a prompt card: a step further along
+// the gray scale than the card, so it shows on hover too
 function PromptCardIcon({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
       aria-hidden="true"
-      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-foreground/[0.12] text-lg leading-none", className)}
+      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-pressed text-lg leading-none", className)}
       {...props}
     />
   )

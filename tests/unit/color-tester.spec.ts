@@ -14,6 +14,8 @@ import {
   textOn,
   textVar,
 } from '../../design-system/tools/color-tester';
+import { GRAY_SCALE_DEFAULTS, grayScale } from '../../design-system/tools/gray-scale';
+import { PRESETS, isPresetActive } from '../../design-system/tools/presets';
 
 const css = readFileSync(join(__dirname, '../../styles/globals.css'), 'utf8');
 const byKey = (key: string) => TESTER_COLORS.find((c) => c.key === key)!;
@@ -88,4 +90,38 @@ test('hover and active follow primary, away from its text, so their contrast onl
     const states = Object.values(primaryStates(primary, ends));
     for (const s of states) expect(contrastRatio(text, s)).toBeGreaterThanOrEqual(contrastRatio(text, primary));
   }
+});
+
+test('Max’s favorites: Current first and as in the CSS, Lemon and magenta gives its exact colors', () => {
+  expect(PRESETS[0]).toMatchObject({ id: 'current', gray: null, colors: {} });
+  expect(isPresetActive(PRESETS[0], null, {})).toBe(true);
+  expect(isPresetActive(PRESETS[0], GRAY_SCALE_DEFAULTS, {})).toBe(true);
+
+  const favorite = PRESETS.find((p) => p.id === 'lemon-magenta')!;
+  expect(grayScale(favorite.gray!)).toMatchObject({
+    3: '#fcffc2', 5: '#f7fbb8', 10: '#ebeea7', 15: '#dde1a3', 20: '#cfd1a9', 50: '#818173',
+    80: '#34342a', 85: '#27281d', 90: '#1a1b11', 95: '#0d0e04', 97: '#080900',
+  });
+  // Hover and active are what the tester itself makes from the primary
+  const states = primaryStates(favorite.colors.primary.dark!, textEnds(favorite.gray!));
+  expect(favorite.colors['primary-hover'].dark).toBe(states['primary-hover']);
+  expect(favorite.colors['primary-active'].dark).toBe(states['primary-active']);
+  expect(isPresetActive(favorite, favorite.gray, favorite.colors)).toBe(true);
+  expect(isPresetActive(favorite, null, favorite.colors)).toBe(false);
+});
+
+test('Max’s favorites: Blue and teal gives its exact colors, dark text on its primary', () => {
+  const favorite = PRESETS.find((p) => p.id === 'blue-teal')!;
+  expect(PRESETS.map((p) => p.id)).toEqual(['current', 'lemon-magenta', 'blue-teal']);
+  expect(grayScale(favorite.gray!)).toMatchObject({
+    3: '#f5f8fc', 5: '#f0f3f7', 10: '#e2e6ed', 15: '#d5d9e0', 20: '#c8cdd5', 50: '#79808c',
+    80: '#2a3444', 85: '#1f2735', 90: '#121b29', 95: '#080d17', 97: '#030811',
+  });
+  const ends = textEnds(favorite.gray!);
+  const states = primaryStates(favorite.colors.primary.dark!, ends);
+  expect(favorite.colors['primary-hover'].dark).toBe(states['primary-hover']);
+  expect(favorite.colors['primary-active'].dark).toBe(states['primary-active']);
+  const text = textOn(TEXT_ON[0], 'dark', favorite.colors, ends);
+  expect(text.end).toBe('dark');
+  expect(text.ratio).toBeCloseTo(10.7, 1);
 });

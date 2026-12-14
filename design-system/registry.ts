@@ -53,7 +53,7 @@ export const components: ComponentEntry[] = [
     description: 'Actions. One primary button per view; the rest secondary, outline or ghost. Pressing changes the color, nothing scales.',
     props: {
       variant: { type: 'string', enum: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'], default: 'default', description: 'default is the primary action' },
-      size: { type: 'string', enum: ['default', 'sm', 'lg', 'icon', 'icon-md', 'icon-lg'], default: 'default', description: 'default and icon-lg are 44px, the minimum touch target. Icons are 16px; icon-md 20px, icon-lg 24px' },
+      size: { type: 'string', enum: ['default', 'sm', 'xs', 'lg', 'icon', 'icon-md', 'icon-lg'], default: 'default', description: 'default and icon-lg are 44px, the minimum touch target. xs (28px) only in dense tools like the color tester. Icons are 16px; xs 14px, icon-md 20px, icon-lg 24px' },
       asChild: { type: 'boolean', description: 'Render the child (like a link) with button styling', default: false },
       disabled, onClick, children,
     },
@@ -331,7 +331,7 @@ export const components: ComponentEntry[] = [
   },
   {
     id: 'photo-caption', group: 'layout', name: 'Photo caption', file: 'layout/photo-caption', exports: ['PhotoCaption'],
-    description: 'Name and title next to the hero photo, with the hand-drawn swoosh pointing at it.',
+    description: 'Name and title next to the hero photo, with the hand-drawn swoosh pointing at it in the primary color.',
     props: { title: { type: 'string', required: true, description: 'Name' }, subtitle: { type: 'string', description: 'Role' } },
     a2ui: null, hostOnly: true,
   },
@@ -372,6 +372,12 @@ export const components: ComponentEntry[] = [
     id: 'eye-glow', group: 'decor', name: 'Eye glow', file: 'decor/eye-glow', exports: ['EyeGlow'],
     description: 'Green glow in the eyes of the photo. Off on the site for now.',
     props: {},
+    a2ui: null, hostOnly: true,
+  },
+  {
+    id: 'gray-scale-photo', group: 'decor', name: 'Gray scale photo', file: 'decor/gray-scale-photo', exports: ['GrayScalePhoto'],
+    description: 'The hero photo, toned with the gray scale like a gradient map. The file is toned for the CSS colors (npm run photo:tone); while the color tester changes the gray scale it is toned again live.',
+    props: { src: { type: 'string', description: 'A photo toned by npm run photo:tone, or { dark, light }: one for each mode' }, alt: { type: 'string', description: 'As on an img; other img props pass through' } },
     a2ui: null, hostOnly: true,
   },
 ]

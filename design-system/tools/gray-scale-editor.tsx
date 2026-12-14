@@ -60,26 +60,31 @@ export function useGrayScale() {
     saveGrayScale(null)
     setSettings(null)
   }
+  // A whole scale at once, like a favorite. null: back to the CSS
+  const load = (next: GrayScaleSettings | null) => (next ? setSettings(next) : reset())
 
-  return { settings, current, linked, setLinked, setHue, setSaturation, setOpacity, reset }
+  return { settings, current, linked, setLinked, setHue, setSaturation, setOpacity, reset, load }
 }
 
 type GrayScaleState = ReturnType<typeof useGrayScale>
 
-// resetAll: one Reset for the whole color tester, gray scale and colors
+// resetAll: one Reset for the whole color tester, gray scale and colors.
+// allValues: Copy values gives everything in the tester, not just the scale
 export function GrayScaleControls({
   state,
   resetAll,
+  allValues,
 }: {
   state: GrayScaleState
   resetAll?: { onReset: () => void; canReset: boolean }
+  allValues?: string
 }) {
   const { current, settings, linked, setLinked, setHue, setSaturation, setOpacity, reset } = state
   const [copied, setCopied] = useState<"values" | "css" | null>(null)
   const scale = grayScale(current)
 
   const copy = (what: "values" | "css") => {
-    const text = what === "values" ? grayScaleSummary(current) : `@theme static {\n${grayScaleCss(current)}\n}`
+    const text = what === "values" ? (allValues ?? grayScaleSummary(current)) : `@theme static {\n${grayScaleCss(current)}\n}`
     navigator.clipboard.writeText(text).then(() => {
       setCopied(what)
       setTimeout(() => setCopied(null), 1500)

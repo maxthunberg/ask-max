@@ -1,0 +1,53 @@
+// Max's favorites in the color tester: whole looks to try in one click, a
+// gray scale and the colors together. The first is the site as it is (the
+// values in styles/globals.css). No React here, so tests can read them.
+
+import { GRAY_SCALE_DEFAULTS, type GrayScaleSettings } from "./gray-scale"
+import type { ColorOverrides } from "./color-tester"
+
+export type ColorPreset = {
+  id: string
+  name: string
+  /** null: the gray scale in the CSS */
+  gray: GrayScaleSettings | null
+  /** Only the colors that differ from the CSS */
+  colors: ColorOverrides
+}
+
+export const PRESETS: ColorPreset[] = [
+  { id: "current", name: "Current", gray: null, colors: {} },
+  {
+    id: "lemon-magenta",
+    name: "Lemon and magenta",
+    gray: { hue: 63, saturation: 100, opacity: { 3: 100, 5: 65, 10: 35, 15: 25, 20: 17, 50: 10, 80: 17, 85: 25, 90: 35, 95: 65, 97: 100 } },
+    colors: {
+      primary: { dark: "#bb3088" },
+      "primary-hover": { dark: "#9f2974" },
+      "primary-active": { dark: "#83225f" },
+    },
+  },
+  {
+    id: "blue-teal",
+    name: "Blue and teal",
+    gray: { hue: 217, saturation: 100, opacity: { 3: 60, 5: 40, 10: 30, 15: 20, 20: 17, 50: 10, 80: 17, 85: 20, 90: 30, 95: 40, 97: 60 } },
+    colors: {
+      primary: { dark: "#59cfc7" },
+      "primary-hover": { dark: "#72d6cf" },
+      "primary-active": { dark: "#8bddd8" },
+      ring: { dark: "#8cbce8", light: "#325d86" },
+    },
+  },
+]
+
+// The same keys in the same order, so two looks compare as text
+const sorted = (o: ColorOverrides) =>
+  Object.keys(o)
+    .sort()
+    .map((k) => [k, o[k].dark ?? null, o[k].light ?? null])
+
+/** Is this preset what the tester shows now? */
+export function isPresetActive(preset: ColorPreset, gray: GrayScaleSettings | null, colors: ColorOverrides) {
+  const grayNow = JSON.stringify(gray ?? GRAY_SCALE_DEFAULTS)
+  const grayPreset = JSON.stringify(preset.gray ?? GRAY_SCALE_DEFAULTS)
+  return grayNow === grayPreset && JSON.stringify(sorted(colors)) === JSON.stringify(sorted(preset.colors))
+}

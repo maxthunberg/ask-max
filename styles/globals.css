@@ -86,9 +86,8 @@
   --color-input-background: color-mix(in srgb, var(--color-foreground) 5%, transparent);
   --color-ring: #4fae7c;
 
-  /* Decor: the cables, the jack, the glowing eyes and the swoosh by the photo */
+  /* Decor: the cables, the jack and the glowing eyes */
   --color-signal: #d6f2df;              /* Light travelling along the cables */
-  --color-gold: #e4be3a;                /* Swoosh next to the photo */
   --color-shadow: var(--color-gray-97);  /* Deep shadows, scrims */
   --color-metal-50: #f8f6f1;            /* The jack's metal, light to dark */
   --color-metal-100: #f3efe7;
@@ -167,7 +166,6 @@
   --color-destructive: #b42318;
   --color-destructive-foreground: var(--color-gray-3);
   --color-ring: #1f7a4d;
-  --color-gold: #b8901c;
 }
 
 :root {
