@@ -71,9 +71,12 @@ const PromptInput = React.forwardRef<HTMLTextAreaElement, PromptInputProps>(
       <div
         role="search"
         data-name="Prompt input"
-        // Clicking the padding focuses the text, unless text is being selected
+        // Clicking anywhere in the field focuses the text, also the space
+        // around the text line. Not the buttons, and not while selecting text
         onClick={(e) => {
-          if (e.target === e.currentTarget && !window.getSelection()?.toString()) textareaRef.current?.focus()
+          if ((e.target as HTMLElement).closest("textarea, button, a")) return
+          if (window.getSelection()?.toString()) return
+          textareaRef.current?.focus()
         }}
         className={cn(
           "group relative flex w-full cursor-text items-end gap-2 rounded-lg bg-card py-2 pl-3 pr-2 transition-colors duration-base focus-within:bg-field-focus [&:not(:focus-within)]:hover:bg-muted",
