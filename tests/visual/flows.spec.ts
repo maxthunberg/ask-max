@@ -219,18 +219,44 @@ test('A2UI link cards look the same as the old ones', async ({ page }) => {
   expect(await groups.nth(1).innerText()).toBe(await groups.nth(0).innerText());
 });
 
-test('?ui=beta asks the server to let Digital Max build UI, without it nothing changes', async ({ page }) => {
+test('the site asks the server to let Digital Max build UI, and draws what comes back', async ({ page }) => {
   const sent: unknown[] = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/chat')) sent.push(request.postDataJSON()?.agentUi);
   });
-  await open(page, { url: '/?ui=beta', replies: [{ message: 'Example answer.' }] });
+  const a2ui = [{
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'answer-test',
+      catalogId: 'ask-max:v1',
+      components: [
+        { id: 'root', component: 'Card', child: 'text' },
+        { id: 'text', component: 'Text', text: 'Example UI from the agent.' },
+      ],
+    },
+  }];
+  await open(page, { replies: [{ message: 'Example answer.', a2ui }] });
   await ask(page, 'Example question');
   await expect(page.getByText('Example answer.')).toBeVisible();
-  await open(page, { url: '/', replies: [{ message: 'Example answer.' }] });
-  await ask(page, 'Example question');
-  await expect(page.getByText('Example answer.')).toBeVisible();
-  expect(sent).toEqual([true, undefined]);
+  await expect(page.getByText('Example UI from the agent.')).toBeVisible();
+  expect(sent).toEqual([true]);
+});
+
+test('prompt field: a click anywhere in it, also above and below the text line, focuses the text', async ({ page }) => {
+  await open(page);
+  const field = (await page.locator('[data-name="Prompt input"]').boundingBox())!;
+  const text = (await input(page).boundingBox())!;
+  const spots = [
+    [field.x + 40, (field.y + text.y) / 2],                                   // above the text line
+    [field.x + 40, (text.y + text.height + field.y + field.height) / 2],      // below it
+    [field.x + 4, field.y + field.height / 2],                                // the left edge
+  ];
+  for (const [x, y] of spots) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(input(page)).not.toBeFocused();
+    await page.mouse.click(x, y);
+    await expect(input(page)).toBeFocused();
+  }
 });
 
 test('dark and light mode: the toggle switches the colors and the choice is remembered', async ({ page }) => {

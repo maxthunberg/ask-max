@@ -127,8 +127,8 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
         who.name ?? undefined,
         {
           visitorBrief, fitCheckStatus, runFitCheck, companyProfile, role: who.role ?? undefined,
-          // Beta: ?ui=beta lets Digital Max build UI in its answers
-          agentUi: new URLSearchParams(window.location.search).get('ui') === 'beta' || undefined,
+          // Digital Max may build UI in its answers (A2UI)
+          agentUi: true,
         }
       );
       if (result.visitorBrief) {
