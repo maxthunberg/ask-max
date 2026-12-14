@@ -16,6 +16,7 @@ import {
 } from '../../design-system/tools/color-tester';
 import { GRAY_SCALE_DEFAULTS, grayScale } from '../../design-system/tools/gray-scale';
 import { PRESETS, isPresetActive, nextExampleName, parseSavedExamples } from '../../design-system/tools/presets';
+import { studioReturnPath } from '../../design-system/tools/paths';
 
 const css = readFileSync(join(__dirname, '../../styles/globals.css'), 'utf8');
 const byKey = (key: string) => TESTER_COLORS.find((c) => c.key === key)!;
@@ -136,4 +137,22 @@ test('Examples you add: only what fits is read back, and a new one gets a name n
 
   expect(nextExampleName([])).toBe('My example 1');
   expect(nextExampleName([{ ...plain, name: 'My example 1' }, { ...plain, name: 'My example 3' }])).toBe('My example 2');
+});
+
+test('Examples you add: colors that are not hex are not read back', () => {
+  const base = { id: 'saved-1', name: 'Mine', gray: null };
+  expect(parseSavedExamples([{ ...base, colors: { primary: { dark: 'red; background: url(x)' } } }])).toEqual([]);
+  expect(parseSavedExamples([{ ...base, colors: { primary: { other: '#123456' } } }])).toEqual([]);
+  expect(parseSavedExamples([{ ...base, colors: { primary: '#123456' } }])).toEqual([]);
+  expect(parseSavedExamples([{ ...base, colors: { ring: { dark: '#8cbce8', light: '#325d86' } } }])).toHaveLength(1);
+});
+
+test('closing the full screen tester goes back only to a page on this site', () => {
+  const back = (from: string) => studioReturnPath(`?from=${encodeURIComponent(from)}`);
+  expect(back('/?who=volvo#top')).toBe('/?who=volvo#top');
+  expect(back('/design-system')).toBe('/design-system');
+  for (const away of ['//evil.com', '/\\evil.com', '/\t/evil.com', 'https://evil.com', 'javascript:alert(1)', '/design-system/color-tester?from=/']) {
+    expect(back(away), away).toBe('/design-system#color-tester');
+  }
+  expect(studioReturnPath('')).toBe('/design-system#color-tester');
 });

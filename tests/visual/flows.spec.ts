@@ -589,3 +589,63 @@ test('color tester: Add keeps the look you have as an example, also after a relo
   expect(await page.evaluate(() => localStorage.getItem('askmax-color-examples'))).toBeNull();
   await examples.getByRole('button', { name: 'Current' }).click();
 });
+
+test('color tester full screen: hidden controls leave one column top right: close, show, and a round button per example to switch looks', async ({ page }) => {
+  await open(page, { url: '/design-system/color-tester' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Hide the controls' }).click();
+    await expect(page.getByRole('complementary', { name: 'Color tester' })).toBeHidden({ timeout: 1000 });
+  }).toPass();
+  // Close at the top, show under it, in one column
+  const showBox = (await page.getByRole('button', { name: 'Show the controls' }).boundingBox())!;
+  const closeBox = (await page.getByRole('button', { name: 'Close full screen' }).boundingBox())!;
+  expect(closeBox.y).toBeLessThan(24);
+  expect(showBox.y).toBeGreaterThan(closeBox.y + closeBox.height);
+  expect(showBox.x).toBe(closeBox.x);
+  const rail = page.getByRole('group', { name: 'Examples' });
+  await expect(rail.getByRole('button')).toHaveCount(3);
+  await expect(rail.getByRole('button', { name: 'Current' })).toHaveAttribute('aria-pressed', 'true');
+
+  // The examples under show, in the same column, round
+  const first = (await rail.getByRole('button').first().boundingBox())!;
+  expect(first.y).toBeGreaterThan(showBox.y + showBox.height);
+  expect(first.y - (showBox.y + showBox.height)).toBeLessThan(16);
+  expect(first.x).toBe(showBox.x);
+  expect(first.width).toBe(first.height);
+
+  // One click switches the look, the examples get it
+  const lemon = rail.getByRole('button', { name: 'Lemon and magenta' });
+  await lemon.click();
+  await expect(lemon).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() => page.evaluate(() => (document.querySelector('iframe[title="Example, dark mode"]') as HTMLIFrameElement).contentDocument!.documentElement.style.getPropertyValue('--color-primary')))
+    .toBe('#bb3088');
+  await rail.getByRole('button', { name: 'Current' }).click();
+
+  await page.getByRole('button', { name: 'Show the controls' }).click();
+  await expect(page.getByRole('complementary', { name: 'Color tester' })).toBeVisible();
+});
+
+test('color tester full screen: the dark and the light example scroll together', async ({ page }) => {
+  await open(page, { url: '/design-system/color-tester' });
+  const dark = page.frameLocator('iframe[title="Example, dark mode"]');
+  const light = page.frameLocator('iframe[title="Example, light mode"]');
+  await expect(dark.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(light.getByRole('heading', { level: 1 })).toBeVisible();
+  const scrollY = (mode: string) =>
+    page.evaluate((m) => (document.querySelector(`iframe[title="Example, ${m} mode"]`) as HTMLIFrameElement).contentWindow!.scrollY, mode);
+
+  // The mouse wheel over the dark one moves both
+  const box = (await page.locator('iframe[title="Example, dark mode"]').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => scrollY('dark')).toBeGreaterThan(300);
+  await expect.poll(async () => Math.abs((await scrollY('light')) - (await scrollY('dark')))).toBeLessThan(2);
+
+  // And the other way
+  const lightBox = (await page.locator('iframe[title="Example, light mode"]').boundingBox())!;
+  await page.mouse.move(lightBox.x + lightBox.width / 3, lightBox.y + lightBox.height / 2);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(() => scrollY('light')).toBeLessThan(300);
+  await expect.poll(async () => Math.abs((await scrollY('light')) - (await scrollY('dark')))).toBeLessThan(2);
+});

@@ -4,7 +4,7 @@
 // these. No React here, so tests can read them.
 
 import { GRAY_SCALE_DEFAULTS, type GrayScaleSettings } from "./gray-scale"
-import type { ColorOverrides } from "./color-tester"
+import { isHex, type ColorOverrides } from "./color-tester"
 
 export type ColorPreset = {
   id: string
@@ -64,6 +64,18 @@ const isGray = (g: unknown): g is GrayScaleSettings =>
   !!(g as GrayScaleSettings).opacity &&
   typeof (g as GrayScaleSettings).opacity === "object"
 
+// Each changed color: a dark and/or a light value, both hex
+const isColors = (c: unknown): c is ColorOverrides =>
+  !!c &&
+  typeof c === "object" &&
+  !Array.isArray(c) &&
+  Object.values(c).every(
+    (v) =>
+      !!v &&
+      typeof v === "object" &&
+      Object.entries(v).every(([mode, hex]) => (mode === "dark" || mode === "light") && typeof hex === "string" && isHex(hex)),
+  )
+
 /** The saved examples in what storage holds; anything that doesn't fit is left out */
 export function parseSavedExamples(raw: unknown): ColorPreset[] {
   if (!Array.isArray(raw)) return []
@@ -74,9 +86,7 @@ export function parseSavedExamples(raw: unknown): ColorPreset[] {
       typeof e.id === "string" &&
       typeof e.name === "string" &&
       (e.gray === null || isGray(e.gray)) &&
-      !!e.colors &&
-      typeof e.colors === "object" &&
-      !Array.isArray(e.colors),
+      isColors(e.colors),
   )
 }
 

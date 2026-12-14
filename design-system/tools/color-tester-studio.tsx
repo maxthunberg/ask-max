@@ -254,20 +254,38 @@ type GrayState = ReturnType<typeof useGrayScale>
 
 const PRIMARY = COLOR_GROUPS[0].colors[0]
 
-// Examples: a whole look in one click. Each shows its dark page, its light
-// page and its primary. Add keeps the look you have now as one more, in this
-// browser; those have a button to remove them
-function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+// An example's colors as overlapping dots: its dark page, its light page
+// and its primary
+function Swatches({ preset, className }: { preset: ColorPreset; className?: string }) {
+  const scale = grayScale(preset.gray ?? GRAY_SCALE_DEFAULTS)
+  return (
+    <span className="flex" aria-hidden="true">
+      {[scale[97], scale[3], colorValue(PRIMARY, "dark", preset.colors)].map((color, i) => (
+        <span key={i} className={cn("-ml-1 h-3 w-3 rounded-full border border-border first:ml-0", className)} style={{ background: color }} />
+      ))}
+    </span>
+  )
+}
+
+// The examples you added, read from this browser once mounted
+function useSavedExamples() {
   // null until read from storage, so nothing is saved over it before then
   const [saved, setSaved] = useState<ColorPreset[] | null>(null)
-  // The name being typed for a new one, null while not adding
-  const [name, setName] = useState<string | null>(null)
   useEffect(() => setSaved(loadSavedExamples()), [])
-
   const keep = (next: ColorPreset[]) => {
     setSaved(next)
     saveSavedExamples(next)
   }
+  return { saved, keep }
+}
+
+// Examples: a whole look in one click. Each shows its dark page, its light
+// page and its primary. Add keeps the look you have now as one more, in this
+// browser; those have a button to remove them
+function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+  const { saved, keep } = useSavedExamples()
+  // The name being typed for a new one, null while not adding
+  const [name, setName] = useState<string | null>(null)
   const all = [...PRESETS, ...(saved ?? [])]
   // The look now is one of them already: nothing new to add
   const known = all.some((preset) => isPresetActive(preset, gray.settings, colors.overrides))
@@ -282,8 +300,6 @@ function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
       <span className="font-semibold text-heading">Examples</span>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Examples">
         {all.map((preset) => {
-          const scale = grayScale(preset.gray ?? GRAY_SCALE_DEFAULTS)
-          const swatches = [scale[97], scale[3], colorValue(PRIMARY, "dark", preset.colors)]
           const active = isPresetActive(preset, gray.settings, colors.overrides)
           const removable = !PRESETS.includes(preset)
           return (
@@ -298,15 +314,7 @@ function Presets({ gray, colors }: { gray: GrayState; colors: ColorState }) {
                 }}
                 className={cn(active && "border-foreground", removable && "rounded-r-none")}
               >
-                <span className="flex" aria-hidden="true">
-                  {swatches.map((color, i) => (
-                    <span
-                      key={i}
-                      className="-ml-1 h-3 w-3 rounded-full border border-border first:ml-0"
-                      style={{ background: color }}
-                    />
-                  ))}
-                </span>
+                <Swatches preset={preset} />
                 {preset.name}
                 {active && <Check />}
               </Button>
@@ -453,6 +461,23 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
+  // Scrolling one example scrolls the other to the same place. echo: where
+  // we just put a page, so its own scroll event isn't passed back
+  const frames = useRef<Partial<Record<ColorMode, HTMLIFrameElement | null>>>({})
+  const echo = useRef<Partial<Record<ColorMode, number>>>({})
+  const syncScroll = (from: ColorMode) => {
+    const source = frames.current[from]?.contentWindow
+    if (!source) return
+    const expected = echo.current[from]
+    echo.current[from] = undefined
+    if (expected !== undefined && Math.abs(source.scrollY - expected) < 2) return
+    const to = from === "dark" ? "light" : "dark"
+    const target = frames.current[to]?.contentWindow
+    if (!target || Math.abs(target.scrollY - source.scrollY) < 1) return
+    target.scrollTo({ top: source.scrollY, behavior: "instant" })
+    echo.current[to] = target.scrollY
+  }
+
   // Each example gets the gray scale and the colors of its own mode
   const paint = (doc: Document, mode: ColorMode) => {
     if (mode === "light") doc.documentElement.dataset.theme = "light"
@@ -464,8 +489,8 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
   return (
     <div className="fixed inset-0 flex">
       <div className="flex min-w-0 grow">
-        {view !== "light" && <ModePreview mode="dark" src={src} paint={paint} />}
-        {view !== "dark" && <ModePreview mode="light" src={src} paint={paint} />}
+        {view !== "light" && <ModePreview mode="dark" src={src} paint={paint} frames={frames} onScroll={syncScroll} />}
+        {view !== "dark" && <ModePreview mode="light" src={src} paint={paint} frames={frames} onScroll={syncScroll} />}
       </div>
 
       {panelOpen ? (
@@ -496,22 +521,71 @@ export function ColorTester({ src = SAMPLE_PATH }: { src?: string }) {
           <ColorTesterTabs gray={gray} colors={colors} />
         </aside>
       ) : (
-        <div className="absolute right-4 top-4 flex gap-2">
-          <Button variant="secondary" size="icon" onClick={() => setPanelOpen(true)} aria-label="Show the controls" className="shadow-popover">
-            <PanelRightOpen />
-          </Button>
+        // One column top right: close the full screen, show the controls,
+        // then the examples
+        <div className="absolute right-4 top-4 flex flex-col gap-2">
           <Button variant="secondary" size="icon" onClick={close} aria-label="Close full screen" className="shadow-popover">
             <X />
           </Button>
+          <Button variant="secondary" size="icon" onClick={() => setPanelOpen(true)} aria-label="Show the controls" className="shadow-popover">
+            <PanelRightOpen />
+          </Button>
+          <ExampleRail gray={gray} colors={colors} />
         </div>
       )}
     </div>
   )
 }
 
+// While the controls are hidden: a round button for each example, to
+// switch looks without opening them
+function ExampleRail({ gray, colors }: { gray: GrayState; colors: ColorState }) {
+  const { saved } = useSavedExamples()
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label="Examples">
+      {[...PRESETS, ...(saved ?? [])].map((preset) => {
+        const active = isPresetActive(preset, gray.settings, colors.overrides)
+        return (
+          <Button
+            key={preset.id}
+            variant="secondary"
+            aria-label={preset.name}
+            title={preset.name}
+            aria-pressed={active}
+            onClick={() => {
+              gray.load(preset.gray)
+              colors.load(preset.colors)
+            }}
+            className={cn("h-10 w-10 rounded-full p-0 shadow-popover", active && "ring-2 ring-foreground ring-offset-2 ring-offset-background")}
+          >
+            <Swatches preset={preset} className="-ml-1.5 h-3.5 w-3.5" />
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+// The pages in the examples that already scroll the other one
+const followed = new WeakSet<Document>()
+
 // One page in a mode, filling its share of the screen. Scrollable, like the
 // real thing. paint sets the mode and the colors on the page inside.
-function ModePreview({ mode, src, paint }: { mode: ColorMode; src: string; paint: (doc: Document, mode: ColorMode) => void }) {
+// frames and onScroll keep the two in step: a page that loads starts where
+// the other one is, and its scrolling moves the other.
+function ModePreview({
+  mode,
+  src,
+  paint,
+  frames,
+  onScroll,
+}: {
+  mode: ColorMode
+  src: string
+  paint: (doc: Document, mode: ColorMode) => void
+  frames: React.RefObject<Partial<Record<ColorMode, HTMLIFrameElement | null>>>
+  onScroll: (mode: ColorMode) => void
+}) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const repaint = () => {
     const doc = frameRef.current?.contentDocument
@@ -521,5 +595,31 @@ function ModePreview({ mode, src, paint }: { mode: ColorMode; src: string; paint
   // Again on every change; onLoad covers the first time
   useEffect(repaint)
 
-  return <iframe ref={frameRef} src={src} title={`Example, ${mode} mode`} onLoad={repaint} className="h-full min-w-0 grow border-0" />
+  // Once per page in the frame: each new page (a link, a reload) needs its
+  // own listener, and the page may have loaded before React was ready
+  const follow = () => {
+    const frame = frameRef.current
+    const doc = frame?.contentDocument
+    const win = frame?.contentWindow
+    if (!doc || !win || doc.readyState !== "complete" || followed.has(doc)) return
+    followed.add(doc)
+    win.addEventListener("scroll", () => onScroll(mode), { passive: true })
+    const other = frames.current[mode === "dark" ? "light" : "dark"]?.contentWindow
+    if (other?.scrollY) win.scrollTo({ top: other.scrollY, behavior: "instant" })
+  }
+
+  useEffect(() => {
+    frames.current[mode] = frameRef.current
+    follow()
+    return () => {
+      frames.current[mode] = null
+    }
+  }, [frames, mode])
+
+  const load = () => {
+    repaint()
+    follow()
+  }
+
+  return <iframe ref={frameRef} src={src} title={`Example, ${mode} mode`} onLoad={load} className="h-full min-w-0 grow border-0" />
 }

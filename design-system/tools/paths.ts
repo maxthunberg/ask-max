@@ -8,11 +8,21 @@ export const STUDIO_PATH = "/design-system/color-tester"
 export const SAMPLE_PATH = "/design-system/sample"
 
 // Where the tester's close button goes: the page it was opened from (?from=),
-// only a path on this site, else the gray scale editor on the design system page
+// only a path on this site, else the gray scale editor on the design system page.
+// Read the way the browser reads it, so tricks like /\evil.com or a tab in
+// //evil.com, which a browser takes as another site, never leave this one
 const FALLBACK_RETURN = "/design-system#color-tester"
+const RETURN_BASE = "https://return.invalid"
 export function studioReturnPath(search: string) {
   const from = new URLSearchParams(search).get("from")
-  return from && from.startsWith("/") && !from.startsWith("//") && !from.startsWith(STUDIO_PATH) ? from : FALLBACK_RETURN
+  if (!from?.startsWith("/")) return FALLBACK_RETURN
+  try {
+    const url = new URL(from, RETURN_BASE)
+    if (url.origin !== RETURN_BASE || url.pathname.startsWith(STUDIO_PATH)) return FALLBACK_RETURN
+    return url.pathname + url.search + url.hash
+  } catch {
+    return FALLBACK_RETURN
+  }
 }
 
 // Opens the tester, remembering the page you're on to come back to
