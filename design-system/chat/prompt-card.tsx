@@ -34,13 +34,14 @@ const PromptCard = React.forwardRef<HTMLButtonElement, PromptCardProps>(
 )
 PromptCard.displayName = "PromptCard"
 
-// The square behind an emoji or letter in a prompt card: a step further along
-// the gray scale than the card, so it shows on hover too
+// The square behind an emoji or letter in a prompt card: the page color
+// (gray-97 in dark mode, gray-3 in light), so it stands out on the card and
+// on its hover, like the icons in link cards
 function PromptCardIcon({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
       aria-hidden="true"
-      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-pressed text-lg leading-none", className)}
+      className={cn("flex h-8 w-8 items-center justify-center rounded-md bg-background text-lg leading-none", className)}
       {...props}
     />
   )
