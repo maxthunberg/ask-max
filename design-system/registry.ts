@@ -13,11 +13,12 @@ export type PropSpec = {
   required?: boolean
 }
 
-export type ComponentGroup = 'base' | 'chat' | 'layout' | 'decor'
+export type ComponentGroup = 'base' | 'chat' | 'answer' | 'layout' | 'decor'
 
 export type ComponentEntry = {
   id: string
-  // base: shadcn building blocks and type. chat: conversation. layout: the
+  // base: shadcn building blocks and type. chat: conversation. answer: what
+  // Digital Max can show beyond text, mostly through A2UI. layout: the
   // page frame and navigation. decor: the illustrations around the photo
   group: ComponentGroup
   name: string
@@ -37,6 +38,7 @@ export type ComponentEntry = {
 
 export const groups: { id: ComponentGroup; title: string; intro: string }[] = [
   { id: 'chat', title: 'Conversation', intro: 'What a conversation with Digital Max is made of. Agents compose answers from these.' },
+  { id: 'answer', title: 'Answer pieces', intro: 'More ways for Digital Max to show things: the work itself, numbers, comparisons, and playful pieces for when a visitor asks about Max as a person. Photos, cases and polls come from design-system/a2ui/library.ts by id.' },
   { id: 'base', title: 'Components', intro: 'The shadcn/ui building blocks, restyled to the site, plus headings and text.' },
   { id: 'layout', title: 'Layout and navigation', intro: 'The page frame: navbar, mobile menu, guides and the photo caption.' },
   { id: 'decor', title: 'Decor', intro: 'The illustrations: cables, jack and glowing eyes. Colored from the decor and metal tokens.' },
@@ -47,6 +49,141 @@ const disabled: PropSpec = { type: 'boolean', description: 'Turns the control of
 const onClick: PropSpec = { type: 'function', description: 'Called on click or tap' }
 
 export const components: ComponentEntry[] = [
+  // Answer pieces
+  {
+    id: 'case-card', group: 'answer', name: 'Case card', file: 'answer/case-card', exports: ['CaseCard'],
+    description: 'A portfolio case: cover, name, client and why it is worth a look. The whole card opens the case in a new tab.',
+    props: {
+      title: { type: 'string', required: true, description: 'The case' },
+      company: { type: 'string', description: 'Client or context' },
+      description: { type: 'string', description: 'One sentence on why it fits' },
+      href: { type: 'string', required: true, description: 'The case page' },
+      image: { type: 'object[]', description: '{ src, alt }: the cover' },
+      emoji: { type: 'string', description: 'Instead of a cover' },
+    },
+    a2ui: 'CaseCard', a2uiNote: 'by caseId from the library',
+  },
+  {
+    id: 'gallery', group: 'answer', name: 'Gallery', file: 'answer/gallery', exports: ['Gallery'],
+    description: 'Images from one piece of work side by side, to swipe, scroll or step through with the arrows. Each keeps its shape at the same height.',
+    props: { images: { type: 'object[]', required: true, description: '{ src, alt }' }, caption: { type: 'string', description: 'One line under them' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'Gallery', a2uiNote: 'imageIds from the library',
+  },
+  {
+    id: 'before-after', group: 'answer', name: 'Before and after', file: 'answer/before-after', exports: ['BeforeAfter'],
+    description: 'Two images on top of each other with a handle to wipe between them. A range input underneath, so it works with keys and screen readers.',
+    props: { before: { type: 'object[]', required: true, description: '{ src, alt, label? }' }, after: { type: 'object[]', required: true, description: '{ src, alt, label? }' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'BeforeAfter', a2uiNote: 'by comparisonId from the library',
+  },
+  {
+    id: 'data-table', group: 'answer', name: 'Data table', file: 'answer/data-table', exports: ['DataTable'],
+    description: 'A small table of short text. The first column names the row. Scrolls sideways on narrow screens.',
+    props: { columns: { type: 'string[]', required: true, description: 'Headings' }, rows: { type: 'object[]', required: true, description: 'string[] per row' }, caption: { type: 'string', description: 'For screen readers' } },
+    a2ui: 'Table',
+  },
+  {
+    id: 'bar-chart', group: 'answer', name: 'Bar chart', file: 'answer/bar-chart', exports: ['BarChart'],
+    description: 'A few values of one kind as horizontal bars: one color, 12px bars with a 4px rounded end, the value at the tip, a tooltip on hover and a table for screen readers.',
+    props: { title: { type: 'string', description: 'What is measured' }, items: { type: 'object[]', required: true, description: '{ label, value, valueText? }' }, max: { type: 'number', description: 'Right end of the scale' } },
+    a2ui: 'BarChart',
+  },
+  {
+    id: 'meter', group: 'answer', name: 'Meter', file: 'answer/meter', exports: ['Meter'],
+    description: 'Where something sits on a scale: a value filled in and/or named markers. reverse for scales where lower is better.',
+    props: {
+      label: { type: 'string', required: true, description: 'What is measured' },
+      value: { type: 'number', description: 'Filled up to here' },
+      valueText: { type: 'string', description: 'How to say it' },
+      min: { type: 'number', default: 0, description: 'Low end' },
+      max: { type: 'number', default: 100, description: 'High end' },
+      reverse: { type: 'boolean', default: false, description: 'Lower is better: min at the right' },
+      startLabel: { type: 'string', description: 'Under the left end' },
+      endLabel: { type: 'string', description: 'Under the right end' },
+      markers: { type: 'object[]', description: '{ value, label }' },
+    },
+    a2ui: 'Meter',
+  },
+  {
+    id: 'matrix', group: 'answer', name: 'Matrix', file: 'answer/matrix', exports: ['Matrix'],
+    description: 'A 2×2: two axes and four quadrants with a title and a few items each.',
+    props: { xAxis: { type: 'string', required: true, description: 'Grows to the right' }, yAxis: { type: 'string', required: true, description: 'Grows upward' }, quadrants: { type: 'object[]', required: true, description: '{ title, items? } ×4, top left first' } },
+    a2ui: 'Matrix',
+  },
+  {
+    id: 'checklist', group: 'answer', name: 'Checklist', file: 'answer/checklist', exports: ['Checklist'],
+    description: 'Things to tick off, with how many are done.',
+    props: { title: { type: 'string', description: 'What it is for' }, items: { type: 'string[]', required: true, description: 'The things' }, checked: { type: 'string[]', description: 'Controlled ticks' }, onCheckedChange: { type: 'function', description: 'Called with the ticked items' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'Checklist',
+  },
+  {
+    id: 'swatch', group: 'answer', name: 'Swatch', file: 'answer/swatch', exports: ['SwatchGroup'],
+    description: 'Colors from the design system with their live values. With onTry the visitor can try the site in a color.',
+    props: {
+      colors: { type: 'object[]', required: true, description: '{ token, label, note? }' },
+      tryable: { type: 'string[]', description: 'Tokens the site may be tried in' },
+      accent: { type: 'string', description: 'The token the site is tried in now' },
+      onTry: { type: 'function', description: 'Try a token, null goes back' },
+      language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' },
+    },
+    a2ui: 'Swatch',
+  },
+  {
+    id: 'quote', group: 'answer', name: 'Quote', file: 'answer/quote', exports: ['Quote'],
+    description: 'What someone who worked with Max says about him. Only real quotes, with permission.',
+    props: { text: { type: 'string', required: true, description: 'The quote' }, author: { type: 'string', required: true, description: 'Who said it' }, role: { type: 'string', description: 'Their role' } },
+    a2ui: 'Quote', a2uiNote: 'by quoteId; none in the library yet',
+  },
+  {
+    id: 'quiz', group: 'answer', name: 'Quiz', file: 'answer/quiz', exports: ['Quiz'],
+    description: 'A few questions, one at a time, checked at once with a line on why. A score and a go again at the end. Nothing is sent.',
+    props: { title: { type: 'string', description: 'Above the questions' }, questions: { type: 'object[]', required: true, description: '{ question, options, answer, explanation? }' }, results: { type: 'string[]', description: 'What the score means, none right to all right' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'Quiz',
+  },
+  {
+    id: 'poll', group: 'answer', name: 'Poll', file: 'answer/poll', exports: ['Poll'],
+    description: 'A question everyone can answer, then everyone’s answers as bars with the visitor’s own marked. Whoever uses it counts the votes.',
+    props: {
+      question: { type: 'string', required: true, description: 'The question' },
+      options: { type: 'object[]', required: true, description: '{ value, label }' },
+      counts: { type: 'object[]', description: 'Votes per value' },
+      chosen: { type: 'string', description: 'The visitor’s vote' },
+      onVote: { type: 'function', required: true, description: 'Called with the value' },
+      failed: { type: 'boolean', default: false, description: 'The vote didn’t go through' },
+      language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' },
+    },
+    a2ui: 'Poll', a2uiNote: 'by pollId; votes counted by the edge function',
+  },
+  {
+    id: 'profile-card', group: 'answer', name: 'Profile card', file: 'answer/profile-card', exports: ['ProfileCard'],
+    description: 'Someone with a name: a round photo or an emoji, the name and a line. Max or his rabbits, never other people.',
+    props: { name: { type: 'string', required: true, description: 'The name' }, description: { type: 'string', description: 'One line' }, image: { type: 'object[]', description: '{ src, alt }' }, emoji: { type: 'string', description: 'Instead of a photo' } },
+    a2ui: 'ProfileCard',
+  },
+  {
+    id: 'tile', group: 'answer', name: 'Tile', file: 'answer/tile', exports: ['Tile'],
+    description: 'One small fact in a grid: an emoji or a photo, a label and a short value. A button when it has onClick.',
+    props: { label: { type: 'string', required: true, description: 'What it is' }, value: { type: 'string', description: 'The fact' }, emoji: { type: 'string', description: 'One emoji' }, image: { type: 'object[]', description: '{ src, alt }' }, onClick },
+    a2ui: 'Tile', a2uiNote: 'in a Grid',
+  },
+  {
+    id: 'reveal-card', group: 'answer', name: 'Reveal card', file: 'answer/reveal-card', exports: ['RevealCard'],
+    description: 'Turns over when tapped: an emoji and a title on the front, a line on the back. Fades instead with reduced motion.',
+    props: { emoji: { type: 'string', description: 'On the front' }, title: { type: 'string', required: true, description: 'The front' }, text: { type: 'string', required: true, description: 'The back' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'RevealCard', a2uiNote: 'in a Grid',
+  },
+  {
+    id: 'type-tester', group: 'answer', name: 'Type tester', file: 'answer/type-tester', exports: ['TypeTester', 'TYPE_TESTER_FONTS'],
+    description: 'Try one of Max’s typefaces: type and see it set, in the heading sizes of the type scale.',
+    props: { font: { type: 'string', enum: ['miranda-sans'], required: true, description: 'The typeface' }, sample: { type: 'string', description: 'The text it starts with' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'TypeTester',
+  },
+  {
+    id: 'countdown', group: 'answer', name: 'Countdown', file: 'answer/countdown', exports: ['Countdown', 'daysUntil'],
+    description: 'Days until a yearly date, like a birthday, counted in the browser. With a birth year it says how old he turns.',
+    props: { month: { type: 'number', required: true, description: '1–12' }, day: { type: 'number', required: true, description: 'Day of the month' }, label: { type: 'string', required: true, description: 'What it counts down to' }, birthYear: { type: 'number', description: 'Adds the age' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: 'Countdown',
+  },
+
   // Base
   {
     id: 'button', group: 'base', name: 'Button', file: 'ui/button', exports: ['Button'],
@@ -308,7 +445,13 @@ export const components: ComponentEntry[] = [
       onClick, disabled,
     },
     a2ui: null, a2uiNote: 'Host UI', hostOnly: true,
+  },  {
+    id: 'helpful-prompt', group: 'chat', name: 'Helpful prompt', file: 'chat/helpful-prompt', exports: ['HelpfulPrompt'],
+    description: '“Was this helpful?” with a thumb up and down, under UI the agent built. One answer, then thanks. The chat sends the answer to analytics with the pattern and component names, never the content.',
+    props: { onAnswer: { type: 'function', required: true, description: 'Called with true or false' }, language: { type: 'string', enum: ['en', 'sv'], default: 'en', description: 'For the words it writes itself' } },
+    a2ui: null, hostOnly: true,
   },
+
 
   // Layout
   {

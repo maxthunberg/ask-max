@@ -84,6 +84,14 @@ export const colorGroups: { title: string; description?: string; tokens: ColorTo
     ],
   },
   {
+    title: 'Favorites',
+    description: 'Max’s favorite colors, purple and orange. Content, not UI: the Swatch in answers shows them, and lets the visitor try the site in them for a while. gray-3 text on them passes (6.5:1 and 5.3:1).',
+    tokens: [
+      c('Favorite purple', 'favorite-purple', 'bg', '#7c3aed', 'Max’s favorite purple. Swatch only'),
+      c('Favorite orange', 'favorite-orange', 'bg', '#c2410c', 'Max’s favorite orange. Swatch only'),
+    ],
+  },
+  {
     title: 'Feedback and lines',
     tokens: [
       c('Error', 'error', 'text', '#ff9a9a', 'Errors: something went wrong', '#b42318'),

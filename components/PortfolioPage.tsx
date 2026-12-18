@@ -110,6 +110,7 @@ export function PortfolioPage() {
                 surfaceProps={chat.surfaceProps}
                 contactSurface={chat.contactSurface}
                 onCloseContact={chat.closeContact}
+                onUiFeedback={chat.uiFeedback}
               />
 
               {/* Search input - fixed at bottom */}

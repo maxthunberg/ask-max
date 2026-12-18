@@ -31,3 +31,16 @@ test('the edge function has the current action rules', () => {
   try { current = readFileSync(actionsFile, 'utf8').replace(/\r\n/g, '\n'); } catch {}
   expect(current, 'Run npm run a2ui:guide').toBe(actionsExpected);
 });
+
+const libraryFile = 'supabase/functions/make-server-2b0a7158/a2ui-library.ts';
+const libraryExpected = `// Copied by npm run a2ui:guide from design-system/a2ui/library.ts. Don't
+// edit: change that file and run the script again.
+
+${readFileSync('design-system/a2ui/library.ts', 'utf8').replace(/\r\n/g, '\n')}`;
+
+test('the edge function has the current library', () => {
+  if (process.env.WRITE_AGENT_GUIDE) writeFileSync(libraryFile, libraryExpected);
+  let current = '';
+  try { current = readFileSync(libraryFile, 'utf8').replace(/\r\n/g, '\n'); } catch {}
+  expect(current, 'Run npm run a2ui:guide').toBe(libraryExpected);
+});

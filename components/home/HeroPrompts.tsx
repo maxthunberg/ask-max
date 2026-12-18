@@ -117,6 +117,9 @@ export function ContinueConversationCard({ conversation, language, disabled, onC
     <ContextMenu>
       <ContextMenuTrigger asChild disabled={disabled}>
         <PromptCard
+          // Takes the room left beside the "Why should … hire me?" card, up to
+          // its own width, and shortens the quote; below 220px it wraps under it
+          className="flex-1 max-w-max"
           onClick={onContinue}
           disabled={disabled}
           icon={<PromptCardIcon>💬</PromptCardIcon>}

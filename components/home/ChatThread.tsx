@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { createdSurfaceIds, SurfaceView, type Surfaces, type SurfaceViewProps } from '@/design-system/a2ui';
+import { createdSurfaceIds, SurfaceView, type Surface, type Surfaces, type SurfaceViewProps } from '@/design-system/a2ui';
+import { A2uiHostProvider } from '@/design-system/a2ui/host';
+import { HelpfulPrompt } from '@/design-system/chat/helpful-prompt';
 import { ChatMessage as MessageBubble } from '@/design-system/chat/chat-message';
 import { LinkCard, LinkCardGroup } from '@/design-system/chat/link-card';
 import { QuickReply } from '@/design-system/chat/quick-reply';
@@ -13,6 +15,7 @@ import { fitCheckReply as fitCheckReplyIn, type ChatEntry, type Language } from 
 import { FitCheckCard } from '../FitCheckCard';
 import { HandoffForm, type HandoffContact } from '../HandoffForm';
 import { ThinkingStatus } from '../ThinkingStatus';
+import { useAgentUiHost } from './useAgentUiHost';
 import { MessageContent, stripSuggestionHeading } from './MessageContent';
 
 type ChatThreadProps = {
@@ -29,6 +32,8 @@ type ChatThreadProps = {
   // The surface whose "contact Max" was tapped: the hand-off form goes under it
   contactSurface: string | null;
   onCloseContact: () => void;
+  // The visitor answered "Was this helpful?" under UI the agent built
+  onUiFeedback: (surface: Surface, helpful: boolean) => void;
 };
 
 const CONTACT_INTRO = {
@@ -38,7 +43,7 @@ const CONTACT_INTRO = {
 
 // The conversation: answers with their link cards, fit check and the offer to
 // do one, and the thinking indicator while an answer is on its way
-export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff, surfaces, surfaceProps, contactSurface, onCloseContact }: ChatThreadProps) {
+export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFitCheck, onHandoff, surfaces, surfaceProps, contactSurface, onCloseContact, onUiFeedback }: ChatThreadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Which answer each surface belongs to: the last one that created it
   const surfaceHome = useMemo(() => {
@@ -49,6 +54,8 @@ export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFi
     return home;
   }, [messages]);
   const fitCheckReply = fitCheckReplyIn(language);
+  // What the agent's UI may use from the page: language, polls, the site's color
+  const host = useAgentUiHost(language);
 
   // Scroll to the newest message
   useEffect(() => {
@@ -94,7 +101,13 @@ export function ChatThread({ messages, isLoading, language, fitCheckStatus, onFi
               .filter((surface) => surfaceHome[surface.surfaceId] === index)
               .map((surface) => (
                 <div key={surface.surfaceId} className="flex w-full flex-col gap-2.5">
-                  <SurfaceView surface={surface} className="w-full" {...surfaceProps(surface.surfaceId)} />
+                  <A2uiHostProvider value={host}>
+                    <SurfaceView surface={surface} className="w-full" {...surfaceProps(surface.surfaceId)} />
+                  </A2uiHostProvider>
+                  {/* Only UI the agent built itself has a pattern; link cards and the like don't ask */}
+                  {typeof surface.metadata?.pattern === 'string' && (
+                    <HelpfulPrompt language={language} onAnswer={(helpful) => onUiFeedback(surface, helpful)} />
+                  )}
                   {contactSurface === surface.surfaceId && (
                     <Card className="w-full max-w-120 p-4">
                       <HandoffForm language={language} intro={CONTACT_INTRO[language]} onHandoff={onHandoff} onCancel={onCloseContact} />

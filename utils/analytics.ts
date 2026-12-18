@@ -11,6 +11,7 @@
 //   chat_language, message_number, response_type (assistant only)
 // - chat_end: chat_id, messages_total, duration_seconds
 // - chat_error: chat_id, error_type, error_message
+// - ui_feedback: chat_id, ui_pattern, ui_components, helpful
 
 declare global {
   interface Window {
@@ -131,6 +132,20 @@ export function trackChatError(sessionId: string, errorType: 'quota_exceeded' | 
     chat_id: sessionId,
     error_type: errorType,
     error_message: errorMessage,
+  });
+}
+
+/**
+ * "Was this helpful?" under UI Digital Max built: which pattern and which
+ * components, and the answer. Never what the UI said.
+ */
+export function trackUiFeedback(sessionId: string, pattern: string, components: string[], helpful: boolean) {
+  sendEvent('ui_feedback', {
+    event_category: 'engagement',
+    chat_id: sessionId,
+    ui_pattern: pattern,
+    ui_components: [...new Set(components)].sort().join(',').slice(0, 100),
+    helpful,
   });
 }
 

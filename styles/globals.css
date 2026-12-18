@@ -12,6 +12,8 @@
    gray scale and the Theme editor always work */
 @theme static {
   --font-sans: 'Gunilla Sans', system-ui, sans-serif;
+  /* Max's own typeface, only for showing it off (the TypeTester in answers) */
+  --font-miranda: 'Miranda Sans', system-ui, sans-serif;
 
   /* Gray scale. The step is how dark it is: gray-0 is white, gray-100 black.
      Orange toward both ends, built like in Figma: a neutral gray with an
@@ -72,6 +74,11 @@
   --color-highlight: #ebd421;           /* Beta tag, link hover */
   --color-highlight-foreground: var(--color-gray-97);
   --color-link: #8fd1a6;
+
+  /* Max's favorite colors: content, not UI. The Swatch in answers shows them
+     and can try the site in them. gray-3 text on them: 6.5:1 and 5.3:1 */
+  --color-favorite-purple: #7c3aed;
+  --color-favorite-orange: #c2410c;
 
   /* Feedback: error, warning, info and success. Each is text on the page
      and a fill with its own text on it */
@@ -219,6 +226,16 @@
   src: url('/fonts/GunillaSans-Italic[wght].woff2') format('woff2-variations');
   font-weight: 400 700;
   font-style: italic;
+  font-display: swap;
+}
+
+/* Miranda Sans, Max's typeface (OFL, from Google Fonts). Latin only, åäö
+   included. Downloaded only when something uses font-miranda */
+@font-face {
+  font-family: 'Miranda Sans';
+  src: url('/fonts/MirandaSans[wght].woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-style: normal;
   font-display: swap;
 }
 

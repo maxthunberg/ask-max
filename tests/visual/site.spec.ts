@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { png } from './png';
 
 // A saved conversation, so the "Continue" card and the chat can be shown
 // without calling the AI. Neutral example content.
@@ -86,6 +87,10 @@ test('mobile menu', async ({ page }) => {
 });
 
 test('design system page', async ({ page }) => {
+  // The answer demos: Max's work as plain images of a fixed size, and the
+  // countdown on a fixed day, so the page looks the same every day
+  await page.route(/res\.cloudinary\.com|maxthunberg\.com\/images/, (route) => route.fulfill({ contentType: 'image/png', body: png(600, 400, [90, 90, 90]) }));
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
   await page.goto('/design-system');
   await page.waitForTimeout(500);
   // The photo demo picks its file for the mode once the page runs
@@ -93,6 +98,9 @@ test('design system page', async ({ page }) => {
     const photo = document.querySelector<HTMLImageElement>('img[alt="Max Thunberg"]');
     return !!photo?.getAttribute('src') && photo.complete && photo.naturalWidth > 0;
   });
+  // Lazy images further down load once scrolled to
+  await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((img) => ((img as HTMLImageElement).loading = 'eager')));
+  await page.waitForFunction(() => [...document.images].every((img) => img.complete));
   // The gray scale editor's previews are live pages with moving cables
   await expect(page).toHaveScreenshot('design-system.png', { fullPage: true, mask: [page.locator('iframe')] });
 });

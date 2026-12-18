@@ -6,6 +6,7 @@
 // named there are drawn, anything else is left out.
 
 import { agentActionProblem } from "./a2ui-actions.ts";
+import { libraryCase, libraryComparison, libraryImage, libraryPoll, libraryQuote, SWATCH_TOKENS } from "./a2ui-library.ts";
 
 export const A2UI_VERSION = "1.0";
 export const ASK_MAX_CATALOG = "ask-max:v1";
@@ -64,6 +65,8 @@ export function linkCardsSurface(surfaceId: string, links: Link[], title = "Want
 export const MAX_AGENT_COMPONENTS = 12;
 // One component as JSON: far above any honest one, stops a model gone long
 export const MAX_COMPONENT_SIZE = 4000;
+// A quiz holds all its questions in one component
+const MAX_QUIZ_SIZE = 8000;
 
 // Text fields that would ask for what never belongs in a chat: passwords,
 // payment details, ID numbers, and contact details, which go to Max through
@@ -115,8 +118,27 @@ export function sanitizeAgentUi(raw: unknown, limits: AgentUiLimits): { componen
       dropped.push("image not in the library");
       continue;
     }
-    if (JSON.stringify(c).length > MAX_COMPONENT_SIZE) {
+    if (JSON.stringify(c).length > (c.component === "Quiz" ? MAX_QUIZ_SIZE : MAX_COMPONENT_SIZE)) {
       dropped.push(`${c.component} too large`);
+      continue;
+    }
+    // Named by id: only what the library has
+    const missing = libraryProblem(c);
+    if (missing) {
+      dropped.push(missing);
+      continue;
+    }
+    const kept = keepFromLibrary(c, dropped);
+    if (!kept) continue;
+    if (kept.component === "Tile" && kept.action !== undefined) {
+      const problem = agentActionProblem(kept.action);
+      if (problem) {
+        dropped.push(`Tile: ${problem}`);
+        delete kept.action;
+      }
+    }
+    if (kept !== c) {
+      byId.set(kept.id, kept);
       continue;
     }
     if (c.component === "Button" || c.component === "QuickReply") {
@@ -198,9 +220,62 @@ export function sanitizeAgentUi(raw: unknown, limits: AgentUiLimits): { componen
   return { components: [...byId.values()].filter((c) => reached.has(c.id)), dropped };
 }
 
-// The model's components as one surface for this answer
-export function answerSurface(surfaceId: string, components: Component[]) {
-  return [{ version: A2UI_VERSION, createSurface: { surfaceId, catalogId: ASK_MAX_CATALOG, components } }];
+// The model's components as one surface for this answer. The pattern goes
+// along as metadata, so the site can say which pattern a visitor found helpful
+export function answerSurface(surfaceId: string, components: Component[], pattern?: unknown) {
+  const metadata = typeof pattern === "string" && /^[a-z-]{1,40}$/.test(pattern) ? { metadata: { pattern } } : {};
+  return [{ version: A2UI_VERSION, createSurface: { surfaceId, catalogId: ASK_MAX_CATALOG, components, ...metadata } }];
+}
+
+// A component that names one thing in the library by id
+const BY_ID: Record<string, [string, (id: unknown) => unknown]> = {
+  CaseCard: ["caseId", libraryCase],
+  Quote: ["quoteId", libraryQuote],
+  Poll: ["pollId", libraryPoll],
+  BeforeAfter: ["comparisonId", libraryComparison],
+};
+
+// Why it can't stay, or null
+function libraryProblem(c: Component): string | null {
+  const check = BY_ID[c.component];
+  if (!check) return null;
+  const [prop, find] = check;
+  return find(c[prop]) ? null : `${c.component}: ${prop} not in the library`;
+}
+
+// Lists of ids keep what the library has, and a photo that isn't there is
+// taken off while the rest of the component stays. Returns a new component
+// when something changed, the same one when nothing did, null when nothing
+// usable is left.
+function keepFromLibrary(c: Component, dropped: string[]): Component | null {
+  if (c.component === "Gallery") {
+    const all = Array.isArray(c.imageIds) ? c.imageIds : [];
+    const ids = all.filter((id) => libraryImage(id));
+    if (ids.length < 2) {
+      dropped.push("Gallery: fewer than 2 images in the library");
+      return null;
+    }
+    if (ids.length === all.length && ids.length <= 6) return c;
+    if (ids.length !== all.length) dropped.push("Gallery: image not in the library");
+    return { ...c, imageIds: ids.slice(0, 6) };
+  }
+  if ((c.component === "ProfileCard" || c.component === "Tile") && c.imageId !== undefined && !libraryImage(c.imageId)) {
+    dropped.push(`${c.component}: image not in the library`);
+    const { imageId: _gone, ...rest } = c;
+    return rest as Component;
+  }
+  if (c.component === "Tile" && c.action !== undefined && agentActionProblem(c.action)) return { ...c };
+  if (c.component === "Swatch") {
+    const allowed: readonly string[] = SWATCH_TOKENS;
+    const all = Array.isArray(c.colors) ? c.colors : [];
+    const colors = all.filter((color) => !!color && typeof color === "object" && allowed.includes(String((color as { token?: unknown }).token)));
+    if (!colors.length) {
+      dropped.push("Swatch: no known colors");
+      return null;
+    }
+    return colors.length === all.length && colors.length <= 4 ? c : { ...c, colors: colors.slice(0, 4) };
+  }
+  return c;
 }
 
 export interface LibraryLink {
@@ -225,7 +300,7 @@ Buttons and QuickReplies take an action from the guide's "actions", nothing else
 === LINK LIBRARY (the only URLs a LinkCard may use, copy them exactly) ===
 ${links.map((link) => `- ${link.url}\n  ${link.about}`).join("\n")}
 
-Images may only use URLs from the IMAGE LIBRARY.
+Images may only use URLs from the IMAGE LIBRARY. CaseCard, Gallery, BeforeAfter, Poll, Quote, ProfileCard and Tile name things by id from the guide's "library" (photos of Max and of his work, portfolio cases, before-and-afters, polls, quotes): copy an id exactly, never a URL. Anything not in the library is dropped.
 
 === A2UI GUIDE ===
 ${JSON.stringify(guide)}`;

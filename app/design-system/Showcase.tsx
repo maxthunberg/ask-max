@@ -62,6 +62,27 @@ import { ThinkingIndicator } from '@/design-system/chat/thinking-indicator';
 import { FitCheck } from '@/design-system/chat/fit-check';
 import { QuickReply } from '@/design-system/chat/quick-reply';
 import { PromptCard, PromptCardIcon } from '@/design-system/chat/prompt-card';
+import { HelpfulPrompt } from '@/design-system/chat/helpful-prompt';
+import { A2uiHostProvider, type A2uiHost } from '@/design-system/a2ui/host';
+import { LIBRARY_COMPARISONS, LIBRARY_IMAGES, PREVIEW_TOKENS, libraryImage } from '@/design-system/a2ui/library';
+import { BarChart } from '@/design-system/answer/bar-chart';
+import { BeforeAfter } from '@/design-system/answer/before-after';
+import { CaseCard } from '@/design-system/answer/case-card';
+import { Checklist } from '@/design-system/answer/checklist';
+import { Countdown } from '@/design-system/answer/countdown';
+import { DataTable } from '@/design-system/answer/data-table';
+import { Gallery } from '@/design-system/answer/gallery';
+import { Matrix } from '@/design-system/answer/matrix';
+import { Meter } from '@/design-system/answer/meter';
+import { Poll } from '@/design-system/answer/poll';
+import { ProfileCard } from '@/design-system/answer/profile-card';
+import { Quiz } from '@/design-system/answer/quiz';
+import { Quote } from '@/design-system/answer/quote';
+import { RevealCard } from '@/design-system/answer/reveal-card';
+import { SwatchGroup } from '@/design-system/answer/swatch';
+import { Tile } from '@/design-system/answer/tile';
+import { TypeTester } from '@/design-system/answer/type-tester';
+import { useAgentUiHost } from '@/components/home/useAgentUiHost';
 
 const byId = Object.fromEntries(components.map((c) => [c.id, c])) as Record<string, ComponentEntry>;
 
@@ -475,7 +496,9 @@ function PatternExample({ pattern }: { pattern: Pattern }) {
 }
 
 function Guidelines() {
+  const host = useShowcaseHost('en');
   return (
+    <A2uiHostProvider value={host}>
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
         <Heading size="subtitle">Rules</Heading>
@@ -512,7 +535,15 @@ function Guidelines() {
         </div>
       </div>
     </div>
+    </A2uiHostProvider>
   );
+}
+
+// What the agent's UI gets on this page: the site's real color preview, but
+// polls counted in memory, so trying them never votes on the live site
+function useShowcaseHost(language: 'en' | 'sv'): A2uiHost {
+  const live = useAgentUiHost(language);
+  return useMemo(() => ({ ...live, vote: undefined, pollCounts: undefined }), [live]);
 }
 
 // ---------------------------------------------------------------------------
@@ -531,6 +562,12 @@ const nav = [
   { id: 'a2ui-playground', label: 'A2UI playground' },
 ];
 
+const exampleGroups = [
+  { id: 'protocol', title: 'How A2UI works' },
+  { id: 'work', title: 'Scenarios: work' },
+  { id: 'personal', title: 'Scenarios: Max as a person' },
+] as const;
+
 // Paste or pick agent messages and see them drawn. Everything the site would
 // send back to the agent (actions, errors) shows up in the log.
 function Playground() {
@@ -538,6 +575,8 @@ function Playground() {
   const [json, setJson] = useState(() => JSON.stringify(examples[0].messages, null, 2));
   const [parseError, setParseError] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const [language, setLanguage] = useState<'en' | 'sv'>(examples[0].language ?? 'en');
+  const host = useShowcaseHost(language);
   const { surfaces, receive, reset, viewProps } = useA2ui({
     send: (out) => setLog((l) => [JSON.stringify(out.message, null, 2), ...l].slice(0, 20)),
   });
@@ -561,6 +600,7 @@ function Playground() {
     if (!example) return;
     const text = JSON.stringify(example.messages, null, 2);
     setExampleId(id);
+    setLanguage(example.language ?? 'en');
     setJson(text);
     run(text);
   };
@@ -568,9 +608,14 @@ function Playground() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ToggleGroup type="single" variant="outline" className="flex-wrap justify-start" value={exampleId} onValueChange={(v) => v && pick(v)}>
-        {examples.map((e) => <ToggleGroupItem key={e.id} value={e.id}>{e.title}</ToggleGroupItem>)}
-      </ToggleGroup>
+      {exampleGroups.map((group) => (
+        <div key={group.id} className="flex flex-col gap-2">
+          <Text size="xs" tone="subtle" className="font-semibold uppercase tracking-wide">{group.title}</Text>
+          <ToggleGroup type="single" variant="outline" className="flex-wrap justify-start" value={exampleId} onValueChange={(v) => v && pick(v)}>
+            {examples.filter((e) => (e.group ?? 'protocol') === group.id).map((e) => <ToggleGroupItem key={e.id} value={e.id}>{e.title}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </div>
+      ))}
       {current && <Text size="sm" tone="muted">{current.description}</Text>}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
@@ -583,11 +628,19 @@ function Playground() {
           {parseError && <Text size="sm" tone="destructive" role="alert">{parseError}</Text>}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <span className="text-sm font-semibold">Rendered</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">Rendered</span>
+            <ToggleGroup type="single" variant="outline" size="sm" value={language} onValueChange={(v) => v && setLanguage(v as 'en' | 'sv')} aria-label="The visitor's language">
+              <ToggleGroupItem value="en">EN</ToggleGroupItem>
+              <ToggleGroupItem value="sv">SV</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           <div className="flex min-h-40 flex-col gap-6 rounded-lg border border-border-subtle p-4" data-name="A2UI playground output">
-            {Object.values(surfaces).map((surface) => (
-              <SurfaceView key={surface.surfaceId} surface={surface} {...viewProps(surface.surfaceId)} />
-            ))}
+            <A2uiHostProvider value={host}>
+              {Object.values(surfaces).map((surface) => (
+                <SurfaceView key={surface.surfaceId} surface={surface} {...viewProps(surface.surfaceId)} />
+              ))}
+            </A2uiHostProvider>
             {Object.keys(surfaces).length === 0 && <Text size="sm" tone="subtle">No surfaces.</Text>}
           </div>
           {Object.values(surfaces).map((surface) => (
@@ -605,6 +658,128 @@ function Playground() {
         </div>
       </div>
     </div>
+  );
+}
+
+// The answer pieces with real library content. In chat they come from the
+// agent through the A2UI catalog; here they're used directly.
+const img = (id: string) => {
+  const image = libraryImage(id)!;
+  return { src: image.url, alt: image.alt.en };
+};
+
+function PollDemo() {
+  const [counts, setCounts] = useState<Record<string, number>>({ lemon: 4, pomodoro: 6, onion: 3, mushroom: 2 });
+  const [chosen, setChosen] = useState<string | null>(null);
+  return (
+    <Poll
+      question="Which pasta wins?"
+      options={[{ value: 'lemon', label: 'Lemon pasta' }, { value: 'pomodoro', label: 'Pasta pomodoro' }, { value: 'onion', label: 'Creamy onion pasta' }, { value: 'mushroom', label: 'Mushroom pasta' }]}
+      counts={chosen ? counts : undefined}
+      chosen={chosen}
+      onVote={(v) => { setCounts((c) => ({ ...c, [v]: (c[v] ?? 0) + 1 })); setChosen(v); }}
+    />
+  );
+}
+
+function SwatchDemo() {
+  const host = useAgentUiHost('en');
+  return (
+    <SwatchGroup
+      colors={[{ token: 'favorite-purple', label: 'Purple', note: 'Max’s favorite' }, { token: 'favorite-orange', label: 'Orange', note: 'And this one' }, { token: 'primary', label: 'Primary' }]}
+      tryable={PREVIEW_TOKENS}
+      accent={host.accent}
+      onTry={host.previewAccent}
+    />
+  );
+}
+
+function AnswerDemos() {
+  const checkout = LIBRARY_COMPARISONS[0];
+  return (
+    <>
+      <ComponentDoc id="case-card">
+        <div className="flex w-full flex-col gap-2">
+          <CaseCard title="Checkout optimisation" company="Skyltmax" href="https://maxthunberg.com/projects/checkout-page-optimisation/" image={img('checkout-cover')} description="A/B-tested checkout: +6.91% conversion, +18.85% on mobile." />
+          <CaseCard title="Miranda Sans" company="Own project" href="https://maxthunberg.com/projects/miranda-sans/" emoji="🔤" description="Without a cover, the emoji stands in." />
+        </div>
+      </ComponentDoc>
+      <ComponentDoc id="gallery">
+        <Gallery images={['express-delivery-start', 'express-delivery-services', 'express-delivery-products'].map(img)} caption="Express Delivery: start page, services and products." />
+      </ComponentDoc>
+      <ComponentDoc id="before-after">
+        <BeforeAfter before={{ ...img(checkout.before.imageId), label: checkout.before.label.en }} after={{ ...img(checkout.after.imageId), label: checkout.after.label.en }} />
+      </ComponentDoc>
+      <ComponentDoc id="data-table">
+        <DataTable
+          caption="Example: three roles compared"
+          columns={['Example: role', 'Focus', 'Team']}
+          rows={[['Designer', 'Example: flows and UI', '1–3'], ['Lead', 'Example: direction and people', '4–8'], ['Head of', 'Example: strategy', '8+']]}
+        />
+      </ComponentDoc>
+      <ComponentDoc id="bar-chart">
+        <BarChart title="Conversion lift" items={[{ label: 'Checkout, all', value: 6.91, valueText: '+6.91%' }, { label: 'Checkout, mobile', value: 18.85, valueText: '+18.85%' }, { label: 'Image archive', value: 18.92, valueText: '+18.92%' }]} />
+      </ComponentDoc>
+      <ComponentDoc id="meter">
+        <div className="flex w-full flex-col gap-8">
+          <Meter label="Golf handicap today" value={2.8} valueText="2.8" min={-2} max={36} reverse startLabel="36" endLabel="+2" markers={[{ value: -0.5, label: '+0.5, his best' }]} />
+          <Meter label="How much Max likes…" startLabel="Not my thing" endLabel="Love it" markers={[{ value: 100, label: 'Pasta 🍝' }, { value: 4, label: 'Jogging 🏃' }]} />
+        </div>
+      </ComponentDoc>
+      <ComponentDoc id="matrix">
+        <Matrix xAxis="Effort" yAxis="Effect" quadrants={[{ title: 'Do first', items: ['Big effect, small effort'] }, { title: 'Plan it' }, { title: 'If there’s time' }, { title: 'Skip it' }]} />
+      </ComponentDoc>
+      <ComponentDoc id="checklist">
+        <Checklist id="ds-checklist" title="Before we talk" items={['The role and team in two sentences', 'Your biggest challenge', 'A few times that work']} />
+      </ComponentDoc>
+      <ComponentDoc id="swatch">
+        <SwatchDemo />
+      </ComponentDoc>
+      <ComponentDoc id="quote">
+        <Quote text="Example: what a colleague says about working with Max." author="Example: a name" role="Example: their role" />
+      </ComponentDoc>
+      <ComponentDoc id="quiz">
+        <Quiz
+          title="How well do you know Max?"
+          questions={[
+            { question: 'What are Max’s rabbits called?', options: ['Mysan and Bosse', 'Lilla My and Benny', 'Benny and Björn'], answer: 1, explanation: 'Lilla My, called Mysan, and Benny.' },
+            { question: 'What is his golf handicap today?', options: ['2.8', '12', '+0.5'], answer: 0, explanation: '2.8 today, +0.5 at his best.' },
+          ]}
+          results={['Let’s get to know each other!', 'Not bad!', 'Full marks!']}
+        />
+      </ComponentDoc>
+      <ComponentDoc id="poll">
+        <PollDemo />
+      </ComponentDoc>
+      <ComponentDoc id="profile-card">
+        <div className="grid w-full max-w-160 grid-cols-1 gap-3 sm:grid-cols-2">
+          <ProfileCard name="Max" description="In purple, one of his favorites" image={img('max-portrait-purple')} />
+          <ProfileCard name="Lilla My" description="Called Mysan" emoji="🐰" />
+        </div>
+      </ComponentDoc>
+      <ComponentDoc id="tile">
+        <div className="grid w-full max-w-160 grid-cols-2 gap-3">
+          <Tile image={img('max-portrait')} label="Max" value="Grew up in Växjö" />
+          <Tile emoji="🍝" label="Favorite food" value="Pasta, any kind" onClick={() => {}} />
+          <Tile emoji="⛳" label="Golf" value="Handicap 2.8" onClick={() => {}} />
+          <Tile emoji="🏃" label="Not my thing" value="Jogging" />
+        </div>
+      </ComponentDoc>
+      <ComponentDoc id="reveal-card">
+        <div className="grid w-full max-w-160 grid-cols-2 gap-3 sm:grid-cols-3">
+          <RevealCard emoji="🎹" title="An instrument" text="Max plays the piano, though the keyboard gathers some dust." />
+          <RevealCard emoji="🧩" title="A puzzle" text="He can solve a Rubik’s cube." />
+          <RevealCard emoji="🔤" title="Letters" text="He designed a typeface, Miranda Sans." />
+        </div>
+      </ComponentDoc>
+      <ComponentDoc id="type-tester">
+        <TypeTester id="ds-type-tester" font="miranda-sans" sample="Hello from Miranda Sans" />
+      </ComponentDoc>
+      <ComponentDoc id="countdown">
+        <Countdown month={5} day={17} label="until Max’s birthday, 17 May" birthYear={1991} />
+      </ComponentDoc>
+      <Text size="xs" tone="subtle">{LIBRARY_IMAGES.length} images in the library: photos of Max and of his work.</Text>
+    </>
   );
 }
 
@@ -789,6 +964,14 @@ export function Showcase() {
               <PromptCard icon={<PromptCardIcon>💬</PromptCardIcon>} title="Continue the conversation" description={<span className="block max-w-65 truncate">“What do you work with?”</span>} />
               <PromptCard icon={<PromptCardIcon>🤔</PromptCardIcon>} title="Why should Acme hire me?" description="Quick pitch, portfolio & CV" />
             </ComponentDoc>
+
+            <ComponentDoc id="helpful-prompt">
+              <HelpfulPrompt onAnswer={() => {}} />
+            </ComponentDoc>
+          </Section>
+
+          <Section id="answer" title={groups.find((g) => g.id === 'answer')!.title} intro={groups.find((g) => g.id === 'answer')!.intro}>
+            <AnswerDemos />
           </Section>
 
           <Section

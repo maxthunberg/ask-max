@@ -6,6 +6,7 @@ import { AIRON_KNOWLEDGE_BASE, KNOWLEDGE_BASE, type KnowledgeAudience } from "./
 import { agentUiPrompt, answerSurface, canRenderA2ui, linkCardsSurface, newSurfaceId, sanitizeAgentUi, type LibraryLink } from "./a2ui.ts";
 import { AGENT_GUIDE } from "./agent-guide.ts";
 import { parseVisitorAction, submitPrompt } from "./a2ui-actions.ts";
+import { LIBRARY_IMAGES, libraryPoll } from "./a2ui-library.ts";
 
 const app = new Hono();
 
@@ -1352,6 +1353,48 @@ app.get("/make-server-2b0a7158/health", (c) => {
 });
 
 /**
+ * Polls in the agent's UI (design-system/a2ui/library.ts): the counts so far,
+ * and a vote. Only polls and options in the library are counted. One vote per
+ * visitor and poll a day (the visitor is a daily hash of the IP, never the IP
+ * itself), and at most 5000 votes a day in all.
+ */
+const POLL_VOTES_PER_DAY = 5000;
+const pollKey = (pollId: string, option: string) => `poll_${pollId}_${option}`;
+
+async function pollCounts(pollId: string): Promise<Record<string, number>> {
+  const poll = libraryPoll(pollId);
+  if (!poll) return {};
+  const values = await Promise.all(poll.options.map((option) => kv.get(pollKey(poll.id, option.value)).catch(() => 0)));
+  return Object.fromEntries(poll.options.map((option, i) => [option.value, Number(values[i]) || 0]));
+}
+
+app.get("/make-server-2b0a7158/poll", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const poll = libraryPoll(c.req.query("id"));
+  if (!poll) return c.json({ error: "UNKNOWN_POLL" }, 404);
+  return c.json({ counts: await pollCounts(poll.id) });
+});
+
+app.post("/make-server-2b0a7158/poll", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const body = await c.req.json().catch(() => null) as { pollId?: unknown; option?: unknown } | null;
+  const poll = libraryPoll(body?.pollId);
+  const option = poll?.options.find((o) => o.value === body?.option);
+  if (!poll || !option) return c.json({ error: "UNKNOWN_POLL" }, 400);
+  try {
+    const voter = `poll_voter_${poll.id}_${await visitorId(c)}_${today()}`;
+    const first = await kv.increment(voter, 1);
+    if (first && await withinLimit("poll_votes", POLL_VOTES_PER_DAY)) {
+      await kv.increment(pollKey(poll.id, option.value), Number.MAX_SAFE_INTEGER);
+    }
+    return c.json({ counts: await pollCounts(poll.id) });
+  } catch (error) {
+    console.error("Poll vote failed:", error);
+    return c.json({ error: "VOTE_FAILED" }, 500);
+  }
+});
+
+/**
  * Company profile for ?who=&listing=&role=, looked up fresh on every visit.
  * The browser keeps it for the visit and sends it back with each message.
  */
@@ -1389,12 +1432,12 @@ function readAgentAnswer(text: string): { message: string; a2ui?: unknown[] } {
   const ui = sanitizeAgentUi(parsed.ui, {
     components: Object.keys(AGENT_GUIDE.components),
     linkUrls: LINK_LIBRARY.map((link) => link.url),
-    imageUrls: IMAGE_LIBRARY.map((image) => IMAGE_BASE_URL + image.file),
+    imageUrls: [...IMAGE_LIBRARY.map((image) => IMAGE_BASE_URL + image.file), ...LIBRARY_IMAGES.map((image) => image.url)],
   });
   // Only the pattern and what was dropped are logged, never what the visitor wrote
   const dropped = ui?.dropped.length ? `, dropped: ${ui.dropped.join("; ")}` : "";
   console.log(`Agent UI: pattern ${String(parsed.pattern ?? "none")}, ${ui ? ui.components.length : 0} components${dropped}`);
-  return ui ? { message: parsed.message, a2ui: answerSurface(newSurfaceId("answer"), ui.components) } : { message: parsed.message };
+  return ui ? { message: parsed.message, a2ui: answerSurface(newSurfaceId("answer"), ui.components, parsed.pattern) } : { message: parsed.message };
 }
 
 async function generateAnswer(messages: { role: string; content: string }[], agentUi = false): Promise<string> {

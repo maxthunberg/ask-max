@@ -1,7 +1,19 @@
-// Example agent messages: for the playground on /design-system, for tests,
-// and later as examples in the agent's prompt. Neutral example content.
+// Example agent messages: for the playground on /design-system and for tests.
+// protocol: how A2UI itself works, neutral content. work and personal: the
+// scenarios to practise on, with real content from the knowledge base and
+// the library, as Digital Max could send it. Never sent to the agent.
 
-export type A2uiExample = { id: string; title: string; description: string; messages: unknown[] }
+import { scenarios } from './scenarios'
+
+export type A2uiExample = {
+  id: string
+  title: string
+  description: string
+  messages: unknown[]
+  group?: 'protocol' | 'work' | 'personal'
+  /** The visitor's language for the components' own words */
+  language?: 'en' | 'sv'
+}
 
 export const examples: A2uiExample[] = [
   {
@@ -162,4 +174,5 @@ export const examples: A2uiExample[] = [
       { version: '0.8', surfaceUpdate: {} },
     ],
   },
+  ...scenarios,
 ]

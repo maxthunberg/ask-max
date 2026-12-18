@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { sendChatMessage, sendHandoff, type ChatMessage, type FitCheckStatus, type VisitorBrief } from '@/utils/chat-api';
-import { detectUnknownResponse, generateSessionId, rememberVisitorName, trackChatEnd, trackChatError, trackChatMessage, trackChatStarted } from '@/utils/analytics';
+import { detectUnknownResponse, generateSessionId, rememberVisitorName, trackChatEnd, trackChatError, trackChatMessage, trackChatStarted, trackUiFeedback } from '@/utils/analytics';
 import { deleteSavedConversation, entryToHistoryText, fitCheckReply, loadSavedConversation, looksSwedish, saveConversation, type ChatEntry, type SavedConversation } from '@/utils/conversation';
 import { quotaMessage } from '@/utils/quota-messages';
-import { submitMessage, submittedFields, useA2ui, type Outgoing, type VisitorAction } from '@/design-system/a2ui';
+import { submitMessage, submittedFields, useA2ui, type Outgoing, type Surface, type VisitorAction } from '@/design-system/a2ui';
 import type { SiteLanguage } from './useSiteLanguage';
 import type { WhoProfile } from './useWhoProfile';
 
@@ -257,5 +257,8 @@ export function useChat({ lang, who, focusInput }: UseChatOptions) {
     question, setQuestion, messages, isLoading, isChatMode, savedConversation, fitCheckStatus,
     surfaces: a2ui.surfaces, surfaceProps: a2ui.viewProps, contactSurface, closeContact: () => setContactSurface(null),
     submit, continueConversation, deleteSaved, handoff, goHome,
+    // Which pattern and components, and whether it helped: never what it said
+    uiFeedback: (surface: Surface, helpful: boolean) =>
+      trackUiFeedback(sessionId, String(surface.metadata?.pattern ?? 'unknown'), Object.values(surface.components).map((c) => c.component), helpful),
   };
 }

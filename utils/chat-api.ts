@@ -185,3 +185,28 @@ export async function sendHandoff(request: HandoffRequest): Promise<void> {
     throw new Error(error.error || 'SEND_FAILED');
   }
 }
+
+// Polls in Digital Max's UI (design-system/a2ui/library.ts): votes per option
+export type PollCounts = Record<string, number>;
+
+const pollUrl = () => `https://${projectId}.supabase.co/functions/v1/make-server-2b0a7158/poll`;
+
+export async function fetchPollCounts(pollId: string): Promise<PollCounts> {
+  const response = await fetch(`${pollUrl()}?id=${encodeURIComponent(pollId)}`, {
+    headers: { 'Authorization': `Bearer ${publicAnonKey}` },
+    cache: 'no-store',
+  });
+  if (!response.ok) throw new Error('POLL_FAILED');
+  return (await response.json()).counts ?? {};
+}
+
+/** Votes, and returns the counts after the vote */
+export async function votePoll(pollId: string, option: string): Promise<PollCounts> {
+  const response = await fetch(pollUrl(), {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${publicAnonKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pollId, option }),
+  });
+  if (!response.ok) throw new Error('VOTE_FAILED');
+  return (await response.json()).counts ?? {};
+}

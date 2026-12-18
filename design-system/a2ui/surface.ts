@@ -18,6 +18,8 @@ export type Surface = {
   sendDataModel: boolean
   components: Record<string, ComponentInstance>
   dataModel: DataModel
+  /** What the agent said about the surface, like the pattern it used */
+  metadata?: Record<string, unknown>
 }
 
 export type Surfaces = Record<string, Surface>
@@ -62,7 +64,7 @@ export function applyMessage(state: Surfaces, message: unknown): { state: Surfac
   const m = msg as ServerMessage
 
   if ('createSurface' in m) {
-    const { surfaceId, catalogId, sendDataModel, components, dataModel } = m.createSurface
+    const { surfaceId, catalogId, sendDataModel, components, dataModel, metadata } = m.createSurface
     if (typeof surfaceId !== 'string' || !surfaceId) return { state, errors: [error('VALIDATION_FAILED', 'createSurface needs a surfaceId')] }
     if (state[surfaceId]) return { state, errors: [error('INTEGRITY_ERROR', 'surface already exists; delete it first', surfaceId)] }
     if (Object.keys(state).length >= LIMITS.surfaces) return { state, errors: [error('VALIDATION_FAILED', `more than ${LIMITS.surfaces} surfaces`, surfaceId)] }
@@ -73,6 +75,7 @@ export function applyMessage(state: Surfaces, message: unknown): { state: Surfac
       sendDataModel: !!sendDataModel,
       components: {},
       dataModel: dataModel && typeof dataModel === 'object' ? dataModel : {},
+      ...(metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? { metadata } : {}),
     }
     if (components) surface = addComponents(surface, components, errors)
     return { state: { ...state, [surfaceId]: surface }, errors }

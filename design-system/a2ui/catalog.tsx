@@ -36,9 +36,31 @@ import { FeatureItem } from '@/design-system/layout/feature-item'
 import { Stat } from '@/design-system/layout/stat'
 import { Timeline } from '@/design-system/layout/timeline'
 import { Accordion, AccordionItem } from '@/design-system/ui/accordion'
+import { BarChart } from '@/design-system/answer/bar-chart'
+import { BeforeAfter } from '@/design-system/answer/before-after'
+import { CaseCard } from '@/design-system/answer/case-card'
+import { Checklist } from '@/design-system/answer/checklist'
+import { Countdown } from '@/design-system/answer/countdown'
+import { DataTable } from '@/design-system/answer/data-table'
+import { Gallery } from '@/design-system/answer/gallery'
+import { Matrix } from '@/design-system/answer/matrix'
+import { Meter } from '@/design-system/answer/meter'
+import { Poll } from '@/design-system/answer/poll'
+import { ProfileCard } from '@/design-system/answer/profile-card'
+import { Quiz, type QuizQuestion } from '@/design-system/answer/quiz'
+import { Quote } from '@/design-system/answer/quote'
+import { RevealCard } from '@/design-system/answer/reveal-card'
+import { SwatchGroup } from '@/design-system/answer/swatch'
+import { Tile } from '@/design-system/answer/tile'
+import { TYPE_TESTER_FONTS, TypeTester, type TypeTesterFont } from '@/design-system/answer/type-tester'
 import { cn } from '@/design-system/lib/utils'
 
 import { functions, safeHref, type Scope } from './data'
+import { useA2uiHost, type PollCounts } from './host'
+import {
+  LIBRARY_CASES, LIBRARY_COMPARISONS, LIBRARY_IMAGES, LIBRARY_POLLS, LIBRARY_QUOTES, PREVIEW_TOKENS, SWATCH_TOKENS,
+  libraryCase, libraryComparison, libraryImage, libraryPoll, libraryQuote, pick,
+} from './library'
 import { A2UI_VERSION, type ComponentInstance } from './types'
 
 export const CATALOG_ID = 'ask-max:v1'
@@ -214,6 +236,185 @@ function ModalView({ api }: { api: RenderApi }) {
     </Dialog>
   )
 }
+
+// ---------------------------------------------------------------------------
+// Views for the components that need the host (language, votes, the site's
+// color) or keep their own state. Render functions run inside the renderer's
+// render, so anything with hooks is its own component.
+// ---------------------------------------------------------------------------
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+const strings = (value: unknown, max: number): string[] =>
+  list(value).filter((v): v is string | number => typeof v === 'string' || typeof v === 'number').map(String).slice(0, max)
+
+/** A library image as src and alt in the visitor's language, or nothing */
+function useLibraryImage(id: unknown) {
+  const { language } = useA2uiHost()
+  const image = libraryImage(id)
+  return image ? { src: image.url, alt: pick(image.alt, language) } : undefined
+}
+
+function CaseCardView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const item = libraryCase(api.c.caseId)
+  const image = useLibraryImage(item?.imageId)
+  if (!item) return null
+  return <CaseCard title={pick(item.title, language)} company={pick(item.company, language)} href={item.url} image={image} emoji={item.emoji} description={api.str('description') || undefined} />
+}
+
+function QuoteView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const quote = libraryQuote(api.c.quoteId)
+  return quote ? <Quote text={pick(quote.text, language)} author={quote.author} role={pick(quote.role, language)} /> : null
+}
+
+function GalleryView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const images = strings(api.c.imageIds, 6)
+    .map((id) => libraryImage(id))
+    .filter((image) => !!image)
+    .map((image) => ({ src: image.url, alt: pick(image.alt, language) }))
+  return <Gallery images={images} caption={api.str('caption') || undefined} language={language} />
+}
+
+function BeforeAfterView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const pair = libraryComparison(api.c.comparisonId)
+  const before = libraryImage(pair?.before.imageId)
+  const after = libraryImage(pair?.after.imageId)
+  if (!pair || !before || !after) return null
+  return (
+    <BeforeAfter
+      language={language}
+      before={{ src: before.url, alt: pick(before.alt, language), label: pick(pair.before.label, language) }}
+      after={{ src: after.url, alt: pick(after.alt, language), label: pick(pair.after.label, language) }}
+    />
+  )
+}
+
+function ChecklistView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const bound = typeof api.c.value === 'object' && api.c.value !== null
+  const { value, set } = api.bind('value')
+  return (
+    <Checklist
+      id={api.domId}
+      title={api.str('title') || undefined}
+      items={strings(api.value('items'), MAX_ITEMS)}
+      language={language}
+      {...(bound ? { checked: strings(value, MAX_ITEMS), onCheckedChange: (next: string[]) => set(next) } : {})}
+    />
+  )
+}
+
+function SwatchView({ api }: { api: RenderApi }) {
+  const host = useA2uiHost()
+  const colors = list(api.value('colors'))
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object')
+    .filter((c) => (SWATCH_TOKENS as readonly string[]).includes(String(c.token)))
+    .slice(0, 4)
+    .map((c) => ({ token: String(c.token), label: api.text(c.label) || String(c.token), note: api.text(c.note) || undefined }))
+  const canTry = api.c.tryOnSite === true && !!host.previewAccent
+  return (
+    <SwatchGroup
+      colors={colors}
+      language={host.language}
+      tryable={canTry ? PREVIEW_TOKENS : []}
+      accent={host.accent}
+      onTry={canTry ? host.previewAccent : undefined}
+    />
+  )
+}
+
+function QuizView({ api }: { api: RenderApi }) {
+  const { language } = useA2uiHost()
+  const questions: QuizQuestion[] = list(api.value('questions'))
+    .filter((q): q is Record<string, unknown> => !!q && typeof q === 'object')
+    .slice(0, 5)
+    .map((q) => ({ question: api.text(q.question), options: strings(q.options, 4), answer: Number(q.answer), explanation: api.text(q.explanation) || undefined }))
+    .filter((q) => q.question && q.options.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length)
+  if (!questions.length) return null
+  return <Quiz title={api.str('title') || undefined} questions={questions} results={strings(api.value('results'), 4)} language={language} />
+}
+
+// Votes: the host counts them on the server. Without a host (the design
+// system page) they're counted here, in memory. The visitor's own vote is
+// remembered in the browser, so a poll they've answered shows the results.
+const localPolls: Record<string, PollCounts> = {}
+const pollKey = (id: string) => `ask-max-poll-${id}`
+
+function PollView({ api }: { api: RenderApi }) {
+  const host = useA2uiHost()
+  const poll = libraryPoll(api.c.pollId)
+  const [counts, setCounts] = React.useState<PollCounts | undefined>()
+  const [chosen, setChosen] = React.useState<string | null>(null)
+  const [failed, setFailed] = React.useState(false)
+  const id = poll?.id
+  // The host object is new on every render; the counts are fetched once
+  const fetchCounts = React.useRef(host.pollCounts)
+  fetchCounts.current = host.pollCounts
+
+  React.useEffect(() => {
+    if (!id) return
+    let mine: string | null = null
+    try { mine = localStorage.getItem(pollKey(id)) } catch {}
+    if (!mine) return
+    const own = mine
+    setChosen(own)
+    if (fetchCounts.current) fetchCounts.current(id).then(setCounts, () => setCounts({ [own]: 1 }))
+    else setCounts(localPolls[id] ?? { [own]: 1 })
+  }, [id])
+
+  if (!poll) return null
+  const vote = async (value: string) => {
+    setFailed(false)
+    try {
+      const next = host.vote
+        ? await host.vote(poll.id, value)
+        : (localPolls[poll.id] = { ...localPolls[poll.id], [value]: (localPolls[poll.id]?.[value] ?? 0) + 1 })
+      setCounts(next)
+      setChosen(value)
+      try { localStorage.setItem(pollKey(poll.id), value) } catch {}
+    } catch {
+      setFailed(true)
+    }
+  }
+  return (
+    <Poll
+      question={pick(poll.question, host.language)}
+      options={poll.options.map((o) => ({ value: o.value, label: pick(o.label, host.language) }))}
+      counts={counts}
+      chosen={chosen}
+      failed={failed}
+      onVote={vote}
+      language={host.language}
+    />
+  )
+}
+
+function ProfileCardView({ api }: { api: RenderApi }) {
+  const image = useLibraryImage(api.c.imageId)
+  return <ProfileCard name={api.str('name')} description={api.str('description') || undefined} image={image} emoji={api.str('emoji') || undefined} />
+}
+
+function TileView({ api }: { api: RenderApi }) {
+  const image = useLibraryImage(api.c.imageId)
+  return (
+    <Tile
+      label={api.str('label')}
+      value={api.str('value') || undefined}
+      emoji={api.str('emoji') || undefined}
+      image={image}
+      onClick={api.c.action ? () => api.fire(api.c.action) : undefined}
+    />
+  )
+}
+
+function LanguageView({ children }: { children: (language: 'en' | 'sv') => React.ReactNode }) {
+  return <>{children(useA2uiHost().language)}</>
+}
+
+const ids = (items: { id: string }[]) => items.map((item) => item.id)
 
 export const catalogEntries: CatalogEntry[] = [
   // ----- Basic catalog -----------------------------------------------------
@@ -660,6 +861,266 @@ export const catalogEntries: CatalogEntry[] = [
             </AccordionItem>
           ))}
         </Accordion>
+      )
+    },
+  },
+
+  // ----- Answer pieces: more ways to show things ---------------------------
+  {
+    name: 'Grid', origin: 'extension',
+    description: 'Children in a grid: 2 columns, or 3 on wider screens. For Tiles, RevealCards or ProfileCards.',
+    properties: { children: kids('The cells'), columns: { type: 'integer', enum: [2, 3], default: 2, description: 'Columns on wide screens' } },
+    required: ['children'],
+    render: (api) => (
+      <div className={cn('grid w-full max-w-160 grid-cols-2 gap-3', api.num('columns', 2) === 3 && 'sm:grid-cols-3')}>
+        {api.children(api.c.children)}
+      </div>
+    ),
+  },
+  {
+    name: 'Table', origin: 'extension',
+    description: 'A small table: column headings and up to 8 rows of short text. The first column names the row.',
+    properties: {
+      columns: { type: 'array', minItems: 2, maxItems: 5, items: { type: 'string' }, description: 'Column headings' },
+      rows: { type: 'array', minItems: 1, maxItems: MAX_ITEMS, items: { type: 'array', items: { type: 'string' } }, description: 'One list of cells per row, in column order' },
+      caption: dStr('What the table shows, for screen readers'),
+    },
+    required: ['columns', 'rows'],
+    render: (api) => {
+      const columns = strings(api.value('columns'), 5)
+      const rows = list(api.value('rows')).slice(0, MAX_ITEMS).map((row) => strings(row, columns.length))
+      return columns.length >= 2 && rows.length ? <DataTable columns={columns} rows={rows} caption={api.str('caption') || undefined} /> : null
+    },
+  },
+  {
+    name: 'Meter', origin: 'extension',
+    description: 'Where something sits on a scale: a value filled in and/or up to 6 named markers. reverse when lower is better (like a golf handicap), so better is to the right.',
+    properties: {
+      label: dStr('What is measured'),
+      value: { type: 'number', description: 'Filled up to here. Leave out for markers only' },
+      valueText: dStr('How to say the value, like "2.8"'),
+      min: { type: 'number', default: 0 },
+      max: { type: 'number', default: 100 },
+      reverse: { type: 'boolean', default: false, description: 'Lower is better' },
+      startLabel: dStr('Under the left end'),
+      endLabel: dStr('Under the right end'),
+      markers: {
+        type: 'array', maxItems: 6,
+        items: { type: 'object', properties: { value: { type: 'number' }, label: { type: 'string' } }, required: ['value', 'label'] },
+        description: 'Named points on the scale',
+      },
+    },
+    required: ['label'],
+    render: (api) => {
+      const markers = list(api.value('markers'))
+        .filter((m): m is Record<string, unknown> => !!m && typeof m === 'object' && Number.isFinite(Number((m as Record<string, unknown>).value)))
+        .slice(0, 6)
+        .map((m) => ({ value: Number(m.value), label: api.text(m.label) }))
+      const value = api.c.value === undefined ? undefined : api.num('value')
+      return (
+        <Meter
+          label={api.str('label')}
+          value={value}
+          valueText={api.str('valueText') || undefined}
+          min={api.num('min', 0)}
+          max={api.num('max', 100)}
+          reverse={api.bool('reverse')}
+          startLabel={api.str('startLabel') || undefined}
+          endLabel={api.str('endLabel') || undefined}
+          markers={markers}
+        />
+      )
+    },
+  },
+  {
+    name: 'BarChart', origin: 'extension',
+    description: 'Two to eight values of the same kind as horizontal bars, the value at each tip. Only numbers from the knowledge base.',
+    properties: {
+      title: dStr('What is measured'),
+      items: {
+        type: 'array', minItems: 2, maxItems: MAX_ITEMS,
+        items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'number' }, valueText: { type: 'string', description: 'Like +18.85%' } }, required: ['label', 'value'] },
+      },
+      max: { type: 'number', description: 'The right end of the scale, like 100 for percent' },
+    },
+    required: ['items'],
+    render: (api) => {
+      const items = list(api.value('items'))
+        .filter((i): i is Record<string, unknown> => !!i && typeof i === 'object' && Number.isFinite(Number((i as Record<string, unknown>).value)))
+        .slice(0, MAX_ITEMS)
+        .map((i) => ({ label: api.text(i.label), value: Number(i.value), valueText: api.text(i.valueText) || undefined }))
+      return items.length ? <BarChart title={api.str('title') || undefined} items={items} max={api.c.max === undefined ? undefined : api.num('max')} /> : null
+    },
+  },
+  {
+    name: 'CaseCard', origin: 'extension',
+    description: 'A portfolio case from the library, by id: its cover, name and client, and your one sentence on why it fits. Opens the case.',
+    properties: { caseId: oneOf(ids(LIBRARY_CASES), 'A case in the library'), description: dStr('Why this case fits the question, one sentence') },
+    required: ['caseId'],
+    render: (api) => <CaseCardView api={api} />,
+  },
+  {
+    name: 'Quote', origin: 'extension',
+    description: 'A real quote about Max from the library, by id, with the person’s name and role.',
+    properties: { quoteId: LIBRARY_QUOTES.length ? oneOf(ids(LIBRARY_QUOTES), 'A quote in the library') : { type: 'string', description: 'A quote in the library' } },
+    required: ['quoteId'],
+    render: (api) => <QuoteView api={api} />,
+  },
+  {
+    name: 'Gallery', origin: 'extension',
+    description: 'Two to six images from the library, side by side to swipe through: the work itself.',
+    properties: {
+      imageIds: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'string', enum: ids(LIBRARY_IMAGES) }, description: 'Images in the library, in order' },
+      caption: dStr('One line under the images'),
+    },
+    required: ['imageIds'],
+    render: (api) => <GalleryView api={api} />,
+  },
+  {
+    name: 'BeforeAfter', origin: 'extension',
+    description: 'A before and an after from the library, on top of each other with a handle to wipe between them.',
+    properties: { comparisonId: oneOf(ids(LIBRARY_COMPARISONS), 'A comparison in the library') },
+    required: ['comparisonId'],
+    render: (api) => <BeforeAfterView api={api} />,
+  },
+  {
+    name: 'Checklist', origin: 'extension',
+    description: 'Up to 8 things to tick off, with how many are done. Ticking sends nothing; bind value to /form/… to send the ticks with a submit Button.',
+    properties: {
+      title: dStr('What the list is for'),
+      items: { type: 'array', minItems: 2, maxItems: MAX_ITEMS, items: { type: 'string' } },
+      value: ref('DynamicStringList', 'Optional: bind to the data model to send the ticked items'),
+    },
+    required: ['items'],
+    render: (api) => <ChecklistView api={api} />,
+  },
+  {
+    name: 'Swatch', origin: 'extension',
+    description: 'Up to four colors from the design system, each with its real value. tryOnSite lets the visitor try the whole site in Max’s favorite colors for a while.',
+    properties: {
+      colors: {
+        type: 'array', minItems: 1, maxItems: 4,
+        items: { type: 'object', properties: { token: { type: 'string', enum: [...SWATCH_TOKENS] }, label: { type: 'string' }, note: { type: 'string' } }, required: ['token', 'label'] },
+      },
+      tryOnSite: { type: 'boolean', default: false, description: 'Buttons to try the site in favorite-purple or favorite-orange' },
+    },
+    required: ['colors'],
+    render: (api) => <SwatchView api={api} />,
+  },
+  {
+    name: 'Matrix', origin: 'extension',
+    description: 'A 2×2: what grows to the right, what grows upward, and four quadrants with a title and up to 3 items each. Quadrants in reading order: top left, top right, bottom left, bottom right.',
+    properties: {
+      xAxis: dStr('What grows to the right, like "Effort"'),
+      yAxis: dStr('What grows upward, like "Effect"'),
+      quadrants: {
+        type: 'array', minItems: 4, maxItems: 4,
+        items: { type: 'object', properties: { title: { type: 'string' }, items: { type: 'array', maxItems: 3, items: { type: 'string' } } }, required: ['title'] },
+      },
+    },
+    required: ['xAxis', 'yAxis', 'quadrants'],
+    render: (api) => {
+      const quadrants = list(api.value('quadrants'))
+        .slice(0, 4)
+        .map((q) => (q && typeof q === 'object' ? { title: api.text((q as Record<string, unknown>).title), items: strings((q as Record<string, unknown>).items, 3) } : { title: '' }))
+      return quadrants.length === 4 ? <Matrix xAxis={api.str('xAxis')} yAxis={api.str('yAxis')} quadrants={quadrants} /> : null
+    },
+  },
+  {
+    name: 'Quiz', origin: 'extension',
+    description: 'Up to five questions, one at a time, answered with a tap and checked at once. Every right answer must be a fact from the knowledge base. Nothing is sent.',
+    properties: {
+      title: dStr('Like "How well do you know Max?"'),
+      questions: {
+        type: 'array', minItems: 1, maxItems: 5,
+        items: {
+          type: 'object',
+          properties: {
+            question: { type: 'string' },
+            options: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'string' } },
+            answer: { type: 'integer', minimum: 0, description: 'Index of the right option' },
+            explanation: { type: 'string', description: 'One line shown after answering, from the knowledge base' },
+          },
+          required: ['question', 'options', 'answer'],
+        },
+      },
+      results: { type: 'array', maxItems: 4, items: { type: 'string' }, description: 'What the score means, from none right to all right' },
+    },
+    required: ['questions'],
+    render: (api) => <QuizView api={api} />,
+  },
+  {
+    name: 'Poll', origin: 'extension',
+    description: 'A poll from the library, by id. Visitors vote and see how everyone has voted.',
+    properties: { pollId: oneOf(ids(LIBRARY_POLLS), 'A poll in the library') },
+    required: ['pollId'],
+    render: (api) => <PollView api={api} />,
+  },
+  {
+    name: 'ProfileCard', origin: 'extension',
+    description: 'Someone with a name: a photo from the library or an emoji, the name and a line about them. Max, or his rabbits.',
+    properties: {
+      name: dStr('The name'),
+      description: dStr('One line about them'),
+      imageId: oneOf(ids(LIBRARY_IMAGES), 'A photo in the library'),
+      emoji: dStr('Instead of a photo'),
+    },
+    required: ['name'],
+    render: (api) => <ProfileCardView api={api} />,
+  },
+  {
+    name: 'TypeTester', origin: 'extension',
+    description: 'Try one of Max’s typefaces: the visitor types and sees it set, in sizes from the type scale.',
+    properties: { font: oneOf(Object.keys(TYPE_TESTER_FONTS), 'The typeface'), sample: dStr('The text it starts with') },
+    required: ['font'],
+    render: (api) => (
+      <LanguageView>
+        {(language) => <TypeTester id={api.domId} font={api.str('font') as TypeTesterFont} sample={api.str('sample') || undefined} language={language} />}
+      </LanguageView>
+    ),
+  },
+  {
+    name: 'RevealCard', origin: 'extension',
+    description: 'A card that turns over when tapped: an emoji and a title on the front, a line on the back. For small surprises, two to six in a Grid.',
+    properties: { emoji: dStr('One emoji'), title: dStr('The front'), text: dStr('The back, one or two sentences') },
+    required: ['title', 'text'],
+    render: (api) => (
+      <LanguageView>
+        {(language) => <RevealCard emoji={api.str('emoji') || undefined} title={api.str('title')} text={api.str('text')} language={language} />}
+      </LanguageView>
+    ),
+  },
+  {
+    name: 'Tile', origin: 'extension',
+    description: 'One small fact in a Grid: an emoji or a photo from the library, a label and a short value. With the reply action a tap asks about it.',
+    properties: {
+      label: dStr('What it is, like "Favorite food"'),
+      value: dStr('The fact, a few words'),
+      emoji: dStr('One emoji'),
+      imageId: oneOf(ids(LIBRARY_IMAGES), 'A photo in the library, instead of the emoji'),
+      action: action('Optional: reply, to ask about it'),
+    },
+    required: ['label'],
+    render: (api) => <TileView api={api} />,
+  },
+  {
+    name: 'Countdown', origin: 'extension',
+    description: 'Days until a date that comes back every year, like Max’s birthday, counted in the visitor’s browser. With birthYear it says how old he turns.',
+    properties: {
+      month: { type: 'integer', minimum: 1, maximum: 12 },
+      day: { type: 'integer', minimum: 1, maximum: 31 },
+      label: dStr('What it counts down to'),
+      birthYear: { type: 'integer', description: 'Adds how old he turns' },
+    },
+    required: ['month', 'day', 'label'],
+    render: (api) => {
+      const month = api.num('month')
+      const day = api.num('day')
+      if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null
+      return (
+        <LanguageView>
+          {(language) => <Countdown month={month} day={day} label={api.str('label')} birthYear={api.c.birthYear === undefined ? undefined : api.num('birthYear')} language={language} />}
+        </LanguageView>
       )
     },
   },
